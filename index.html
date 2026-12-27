@@ -111,7 +111,7 @@
 
           <button onclick="openView('create_po')" id="ctaCreateBtn" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer soft-shadow hover:opacity-95 flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Buat PO
+            Buat PR / PO
           </button>
         </div>
       </header>
@@ -139,17 +139,19 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'procureflow_v31_field_control';
+    const STORAGE_KEY = 'procureflow_v32_pr_vendor';
 
     const INITIAL_DATA = () => ({
       role: 'COMPANY',        // COMPANY | APPROVER | MITRA
       view: 'po_list',        // po_list | po_detail | create_po | approvals | mitra | reports | settings
+      createMode: 'PR',       // PR | PO (langsung bisa coba buat PR maupun PO dari awal!)
+      mitraTab: 'vendors',    // vendors | portal (Database Vendor + Portal Mitra dalam 1 menu rapi)
       selectedPoId: 'PO-1',
       poDetailTab: 'items',   // items | receipt | billing | files
       activeMitraId: 'V-01',
       poFilter: 'ALL',
-      showAdvIdx: {},         // Progressive disclosure per baris di Form Buat PO
-      seqPR: 2, seqPO: 3, seqDep: 2, seqRec: 2, seqRet: 1, seqInv: 2, seqPay: 2, seqExp: 2, seqAtt: 5,
+      showAdvIdx: {},
+      seqPR: 2, seqPO: 3, seqDep: 2, seqRec: 2, seqRet: 1, seqInv: 2, seqPay: 2, seqExp: 2, seqAtt: 5, seqVen: 4,
 
       policy: {
         requirePRBeforePO: false,
@@ -176,10 +178,18 @@
       },
 
       vendors: [
-        { id: 'V-01', name: 'PT Bangun Jaya Perkasa', sbu: 'SBU Menengah (PPh Final 2.65%)', npwp: '01.234.567.8-412.000', terms: 30, bank: 'BCA 521-098-1122' },
-        { id: 'V-02', name: 'CV Karya Mandiri Teknik', sbu: 'SBU Kecil (PPh Final 1.75%)', npwp: '02.881.200.4-409.000', terms: 14, bank: 'Mandiri 131-00-4455667' },
-        { id: 'V-03', name: 'Mandor Asep & Tim', sbu: 'Perorangan (PPh 21)', npwp: 'NIK 3204120101850002', terms: 7, bank: 'BRI 0412-01-009876' }
+        { id: 'V-01', name: 'PT Bangun Jaya Perkasa', category: 'Material, Jasa & Labour', sbu: 'SBU Menengah (PPh Final 2.65%)', npwp: '01.234.567.8-412.000', pkp: true, terms: 30, phone: '021-8910-2211', bank: 'BCA 521-098-1122', status: 'ACTIVE' },
+        { id: 'V-02', name: 'CV Karya Mandiri Teknik', category: 'Kontraktor Jasa', sbu: 'SBU Kecil (PPh Final 1.75%)', npwp: '02.881.200.4-409.000', pkp: true, terms: 14, phone: '021-8910-5544', bank: 'Mandiri 131-00-4455667', status: 'ACTIVE' },
+        { id: 'V-03', name: 'Mandor Asep & Tim', category: 'Tenaga Kerja / Mandor', sbu: 'Perorangan (PPh 21)', npwp: 'NIK 3204120101850002', pkp: false, terms: 7, phone: '0812-2233-4455', bank: 'BRI 0412-01-009876', status: 'ACTIVE' }
       ],
+
+      draftPR: {
+        title: '',
+        requiredDate: '2027-01-15',
+        items: [
+          { itemType: 'MATERIAL', desc: 'Semen Portland 50kg', sku: 'MAT-SMN-50', uom: 'SAK', qtyOrdered: 50, unitPrice: 70000, vatCode: 'PPN11', whtCode: 'NONE' }
+        ]
+      },
 
       taxRates: {
         vat: [
@@ -392,9 +402,9 @@
 
     function switchRole(r) {
       state.role = r;
-      if (r === 'MITRA') state.view = 'mitra';
+      if (r === 'MITRA') { state.view = 'mitra'; state.mitraTab = 'portal'; }
       else if (r === 'APPROVER') state.view = 'approvals';
-      else if (state.view === 'mitra') state.view = 'po_list';
+      else if (state.view === 'mitra') state.mitraTab = 'vendors';
       render();
     }
 
@@ -420,7 +430,7 @@
       const nav = [
         { id: 'po_list', label: 'Purchase Order', activeOn: ['po_list', 'po_detail', 'create_po'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' },
         { id: 'approvals', label: 'Persetujuan', badge: pendingApr || null, activeOn: ['approvals'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
-        { id: 'mitra', label: 'Portal Mitra', activeOn: ['mitra'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>' },
+        { id: 'mitra', label: 'Mitra & Vendor', activeOn: ['mitra'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>' },
         { id: 'reports', label: 'Laporan & Struk', activeOn: ['reports'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>' }
       ];
 
@@ -451,10 +461,10 @@
       const titles = {
         po_list:   ['Purchase Order', `Proyek Aktif: ${state.project.name} (${state.project.spk})`],
         po_detail: ['Detail Purchase Order', 'Kelola persetujuan, penerimaan, tagihan, pembayaran & struk dalam 1 halaman'],
-        create_po: ['Buat Purchase Order Baru', 'Isi rincian Material, Jasa, dan Labour — pajak terhitung otomatis'],
-        approvals: ['Persetujuan (Approval)', 'Tinjau dan setujui pengajuan PO, DP, atau kasbon lapangan'],
-        mitra:     ['Portal Mitra / Vendor', 'Sudut pandang mitra untuk konfirmasi PO, kirim invoice & unduh bukti potong'],
-        reports:   ['Laporan Akhir & Arsip Struk', 'Realisasi RAB proyek, kasbon tunai lapangan, arsip lampiran & export CSV'],
+        create_po: ['Buat PR & Purchase Order', 'Mulai dari PR (Permintaan) atau langsung buat PO — PPN & PPh langsung terlihat'],
+        approvals: ['Persetujuan (Approval)', 'Tinjau dan setujui pengajuan PR, PO, atau kasbon lapangan'],
+        mitra:     ['Mitra & Database Vendor', 'Kelola master data vendor (NPWP/PKP/SBU/Blacklist) & simulasi Portal Mitra'],
+        reports:   ['Laporan Akhir & Arsip Struk', 'Realisasi RAB, rekap PPN/PPh, serah terima barang, arsip struk & CSV'],
         settings:  ['Aturan Perusahaan', 'Sesuaikan fitur aktif agar cocok untuk UMKM maupun perusahaan proyek besar']
       };
       const [t, sub] = titles[state.view] || titles.po_list;
@@ -1098,17 +1108,28 @@
     }
 
     // ============================================================
-    // VIEW 3: BUAT PO BARU (SUPER BERSIH + PROGRESSIVE DISCLOSURE)
+    // VIEW 3: BUAT PR & PO DARI AWAL (PPN & PPh SELALU TERLIHAT!)
     // ============================================================
+    function getActiveDraftObj() { return state.createMode === 'PR' ? state.draftPR : state.draftPO; }
+
     function addDraftItem(type) {
-      if (type === 'MATERIAL') state.draftPO.items.push({ itemType: 'MATERIAL', desc: 'Besi Hollow 40x40 (6m)', sku: 'MAT-NEW', uom: 'BTG', qtyOrdered: 20, unitPrice: 125000, vatCode: 'PPN11', whtCode: 'NONE' });
-      else if (type === 'SERVICE') state.draftPO.items.push({ itemType: 'SERVICE', desc: 'Jasa Pengelasan & Finishing', sku: 'SRV-NEW', uom: 'LS', qtyOrdered: 1, unitPrice: 8500000, vatCode: 'PPN11', whtCode: 'PPH23' });
-      else state.draftPO.items.push({ itemType: 'LABOR', desc: 'Tukang Las Harian', sku: 'LBR-NEW', uom: 'HOK', manpower: 2, duration: 6, overtimeHours: 0, overtimeRate: 35000, allowance: 0, qtyOrdered: 12, unitPrice: 250000, vatCode: 'NONE', whtCode: 'PPH21' });
+      const target = getActiveDraftObj();
+      if (type === 'MATERIAL') target.items.push({ itemType: 'MATERIAL', desc: '', sku: 'MAT-NEW', uom: 'PCS', qtyOrdered: 1, unitPrice: 100000, vatCode: 'PPN11', whtCode: 'NONE' });
+      else if (type === 'SERVICE') target.items.push({ itemType: 'SERVICE', desc: '', sku: 'SRV-NEW', uom: 'LS', qtyOrdered: 1, unitPrice: 5000000, vatCode: 'PPN11', whtCode: 'PPH23' });
+      else target.items.push({ itemType: 'LABOR', desc: '', sku: 'LBR-NEW', uom: 'HOK', manpower: 2, duration: 5, overtimeHours: 0, overtimeRate: 35000, allowance: 0, qtyOrdered: 10, unitPrice: 200000, vatCode: 'NONE', whtCode: 'PPH21' });
       render();
     }
-    function removeDraftItem(i) { state.draftPO.items.splice(i, 1); render(); }
+    function removeDraftItem(i) { getActiveDraftObj().items.splice(i, 1); render(); }
+    function clearDraftForm() {
+      const target = getActiveDraftObj();
+      target.items = [];
+      if (state.createMode === 'PR') target.title = '';
+      else target.sourcePrNumber = null;
+      toast(`Form ${state.createMode} dikosongkan — silakan klik + Material / + Jasa / + Labour untuk mulai dari awal!`, 'info');
+      render();
+    }
     function updateDraft(i, f, v) {
-      const it = state.draftPO.items[i]; if (!it) return;
+      const it = getActiveDraftObj().items[i]; if (!it) return;
       if (['qtyOrdered','unitPrice','manpower','duration','overtimeHours','allowance'].includes(f)) {
         it[f] = Number(v) || 0;
         if (it.itemType === 'LABOR' && (f === 'manpower' || f === 'duration')) it.qtyOrdered = (it.manpower || 0) * (it.duration || 0);
@@ -1117,23 +1138,51 @@
     }
     function toggleAdv(i) { state.showAdvIdx[i] = !state.showAdvIdx[i]; render(); }
 
+    function submitDraftPR() {
+      const d = state.draftPR;
+      if (!d.items.length) return toast('Tambahkan minimal 1 item untuk PR.', 'error');
+      const title = (d.title || '').trim() || `Permintaan ${d.items.length} item proyek ${state.project.id}`;
+      const prId = 'PR-' + state.seqPR;
+      const prNum = `PR/2026/12/${String(state.seqPR++).padStart(4, '0')}`;
+      const items = JSON.parse(JSON.stringify(d.items)).map((it, idx) => ({
+        ...it,
+        desc: (it.desc || '').trim() || `${it.itemType} #${idx + 1}`
+      }));
+      const newPR = { id: prId, prNumber: prNum, title, requiredDate: d.requiredDate, status: 'PENDING_APPROVAL', items };
+      const c = calcPO(newPR);
+      state.prs.unshift(newPR);
+      state.approvals.unshift({
+        id: 'APR-' + (state.approvals.length + 1), entityType: 'PR', entityId: prId, docNumber: prNum,
+        title: `PR Lapangan — ${title}`, amount: c.grandTotal, currentStep: 1, totalSteps: 1,
+        stepLabel: 'Tahap 1/1: Project Manager', status: 'PENDING', at: nowStr()
+      });
+      logActivity(null, `${prNum} diajukan (${rp(c.grandTotal)})`);
+      toast(`${prNum} berhasil diajukan! Buka menu Persetujuan untuk menyetujui & konversi jadi PO.`, 'success');
+      openView('approvals');
+    }
+
     function loadFromPR(prId) {
       const pr = state.prs.find(p => p.id === prId); if (!pr) return;
+      state.createMode = 'PO';
       state.draftPO.sourcePrNumber = pr.prNumber;
       state.draftPO.items = JSON.parse(JSON.stringify(pr.items));
-      toast(`Item dari ${pr.prNumber} otomatis diisikan!`, 'success'); render();
+      state.view = 'create_po';
+      toast(`Semua item & pajak dari ${pr.prNumber} otomatis dimuat ke Form Buat PO! Pilih vendor lalu Ajukan PO.`, 'success');
+      render();
     }
 
     function submitDraftPO() {
-      if (state.policy.requirePRBeforePO && !state.draftPO.sourcePrNumber) return toast('Aturan "Wajib PR" aktif — pilih PR di atas terlebih dahulu, atau ubah di Aturan Perusahaan.', 'error');
+      if (state.policy.requirePRBeforePO && !state.draftPO.sourcePrNumber) return toast('Aturan "Wajib PR" aktif — pilih PR disetujui di atas atau buat PR dulu di tab "1. Buat PR".', 'error');
       if (!state.draftPO.items.length) return toast('Tambahkan minimal 1 item.', 'error');
-      const v = state.vendors.find(x => x.id === state.draftPO.vendorId) || state.vendors[0];
+      const activeVendors = state.vendors.filter(v => v.status === 'ACTIVE');
+      const v = activeVendors.find(x => x.id === state.draftPO.vendorId) || activeVendors[0];
+      if (!v) return toast('Tidak ada vendor berstatus AKTIF! Tambahkan vendor dulu di menu Mitra & Vendor.', 'error');
       const poId = 'PO-' + state.seqPO;
       const poNum = `PO/2026/12/${String(state.seqPO++).padStart(4, '0')}`;
       const items = state.draftPO.items.map((it, idx) => ({
         ...it, id: `I-${state.seqPO}${idx}`, qtyFulfilled: 0, qtyReturned: 0,
         vatRate: getRate('vat', it.vatCode), whtRate: getRate('wht', it.whtCode),
-        desc: it.itemType === 'LABOR' && !it.desc.includes('Org') ? `${it.desc} (${it.manpower} Org × ${it.duration} Hari)` : it.desc
+        desc: ((it.desc || '').trim() || `${it.itemType} #${idx + 1}`) + (it.itemType === 'LABOR' && !(it.desc || '').includes('Org') ? ` (${it.manpower} Org × ${it.duration} Hari)` : '')
       }));
       const newPO = {
         id: poId, poNumber: poNum, revisionNo: 0, vendorId: v.id, vendorName: v.name,
@@ -1142,6 +1191,10 @@
         qcStatus: 'PASSED', qcNote: '',
         retentionPct: state.policy.enableRetention ? state.draftPO.retentionPct : 0, landedCost: state.draftPO.landedCost, items
       };
+      if (state.draftPO.sourcePrNumber) {
+        const src = state.prs.find(p => p.prNumber === state.draftPO.sourcePrNumber);
+        if (src) src.status = 'CONVERTED';
+      }
       const c = calcPO(newPO);
       state.pos.unshift(newPO);
       state.project.budgets.MATERIAL.committed += c.subMat;
@@ -1160,45 +1213,79 @@
     }
 
     function renderCreatePO() {
-      const d = state.draftPO;
+      const isPR = state.createMode === 'PR';
+      const d = getActiveDraftObj();
       const c = calcPO(d);
+      const approvedPRs = state.prs.filter(p => p.status === 'APPROVED');
+      const activeVendors = state.vendors.filter(v => v.status === 'ACTIVE');
+
       return `
         <div class="space-y-4 text-xs">
-          <button onclick="openView('po_list')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer">← Kembali ke Daftar PO</button>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="openView('po_list')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer">← Kembali ke Daftar PO</button>
+            <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)] font-medium">
+              <button onclick="state.createMode='PR'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${isPR ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">1. Buat PR (Permintaan)</button>
+              <button onclick="state.createMode='PO'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${!isPR ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">2. Buat PO (Purchase Order)</button>
+            </div>
+          </div>
 
-          ${state.prs.length > 0 ? `
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 flex flex-wrap items-center justify-between gap-2 soft-shadow">
-              <div>
-                <span class="font-bold">Isi Cepat dari PR Lapangan:</span>
-                <span class="text-[var(--muted-foreground)] ml-1">${state.prs[0].prNumber} — ${state.prs[0].title}</span>
-              </div>
-              <button onclick="loadFromPR('${state.prs[0].id}')" class="px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">Gunakan PR Ini</button>
+          <!-- Daftar PR yang Sudah Disetujui (Khusus saat di Tab Buat PO) -->
+          ${!isPR && approvedPRs.length > 0 ? `
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2 soft-shadow">
+              <div class="font-bold">Konversi 1-Klik dari PR yang Sudah Disetujui (${approvedPRs.length}):</div>
+              ${approvedPRs.map(pr => `
+                <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div><strong class="font-mono">${pr.prNumber}</strong> — ${pr.title} <span class="text-[var(--muted-foreground)]">(${pr.items.length} item · Est. ${rp(calcPO(pr).grandTotal)})</span></div>
+                  <button onclick="loadFromPR('${pr.id}')" class="px-3 py-1 rounded-lg tint-primary font-semibold cursor-pointer">Konversi ke PO ↓</button>
+                </div>
+              `).join('')}
             </div>
           ` : ''}
 
           <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-5">
-            <!-- Info Dasar (Hanya 3 Field Penting!) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div>
-                <label class="block text-[var(--muted-foreground)] font-medium mb-1">Mitra / Vendor</label>
-                <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
-                  ${state.vendors.map(v => `<option value="${v.id}" ${d.vendorId===v.id?'selected':''}>${v.name}</option>`).join('')}
-                </select>
+                <h2 class="text-sm font-bold">${isPR ? 'Form Buat PR (Purchase Requisition) dari Awal' : `Form Buat Purchase Order ${d.sourcePrNumber ? `(dari ${d.sourcePrNumber})` : ''}`}</h2>
+                <p class="text-[var(--muted-foreground)]">${isPR ? 'Ajukan permintaan barang/jasa/tenaga kerja dari lapangan → setelah disetujui, langsung dikonversi jadi PO.' : 'Pilih vendor aktif, cek rincian item & pajak (PPN/PPh langsung terlihat), lalu ajukan.'}</p>
               </div>
-              <div>
-                <label class="block text-[var(--muted-foreground)] font-medium mb-1">Lokasi Kirim / Kerja</label>
-                <input value="${d.location}" onchange="state.draftPO.location=this.value" class="input-ui w-full px-3 py-2" />
-              </div>
-              <div>
-                <label class="block text-[var(--muted-foreground)] font-medium mb-1">Target Selesai</label>
-                <input type="date" value="${d.expectedDate}" onchange="state.draftPO.expectedDate=this.value" class="input-ui w-full px-3 py-2" />
-              </div>
+              <button onclick="clearDraftForm()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--error)] hover:text-[var(--error)] font-medium cursor-pointer">↺ Mulai Kosong (Dari 0)</button>
             </div>
 
-            <!-- Rincian Item Bersih -->
+            <!-- Info Header PR vs PO -->
+            ${isPR ? `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div class="sm:col-span-2">
+                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Judul / Keperluan Permintaan (PR)</label>
+                  <input value="${d.title}" onchange="state.draftPR.title=this.value" placeholder="Contoh: Pengadaan pipa, jasa pasang & tukang area utara" class="input-ui w-full px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Tanggal Dibutuhkan</label>
+                  <input type="date" value="${d.requiredDate}" onchange="state.draftPR.requiredDate=this.value" class="input-ui w-full px-3 py-2" />
+                </div>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <div class="flex justify-between mb-1"><label class="text-[var(--muted-foreground)] font-medium">Mitra / Vendor Aktif</label><button onclick="openAddVendorModal()" class="text-[var(--primary)] hover:underline cursor-pointer">+ Vendor Baru</button></div>
+                  <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
+                    ${activeVendors.map(v => `<option value="${v.id}" ${d.vendorId===v.id?'selected':''}>${v.name} (${v.pkp ? 'PKP' : 'Non-PKP'})</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Lokasi Kirim / Kerja</label>
+                  <input value="${d.location}" onchange="state.draftPO.location=this.value" class="input-ui w-full px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Target Selesai</label>
+                  <input type="date" value="${d.expectedDate}" onchange="state.draftPO.expectedDate=this.value" class="input-ui w-full px-3 py-2" />
+                </div>
+              </div>
+            `}
+
+            <!-- Rincian Item + Pajak PPN & PPh Langsung Terlihat -->
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-sm font-bold">Rincian Pekerjaan</h2>
+                <h3 class="text-sm font-bold">Rincian Pekerjaan &amp; Perpajakan</h3>
                 <div class="flex flex-wrap gap-1.5">
                   <button onclick="addDraftItem('MATERIAL')" class="px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">+ Material</button>
                   <button onclick="addDraftItem('SERVICE')" class="px-3 py-1.5 rounded-lg tint-warning font-semibold cursor-pointer">+ Jasa</button>
@@ -1206,96 +1293,98 @@
                 </div>
               </div>
 
-              <div class="space-y-2.5">
-                ${d.items.map((it, i) => {
-                  const base = calcItemBase(it);
-                  const vatRate = getRate('vat', it.vatCode);
-                  const whtRate = getRate('wht', it.whtCode);
-                  const vatAmt = base * (vatRate / 100);
-                  const whtAmt = base * (whtRate / 100);
-                  const adv = !!state.showAdvIdx[i];
-                  return `
-                    <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
-                      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
-                        <div class="md:col-span-5 space-y-1">
-                          <div class="flex flex-wrap items-center gap-2">
-                            ${badgeType(it.itemType)}
-                            ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `<button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup lembur' : '+ Lembur / Makan'}</button>` : ''}
-                          </div>
-                          <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" class="input-ui w-full px-2.5 py-1.5 font-medium" />
-                        </div>
-                        <div class="md:col-span-3">
-                          ${it.itemType === 'LABOR' ? `
-                            <div class="flex items-center gap-1 text-[var(--muted-foreground)]">
-                              <input type="number" min="1" value="${it.manpower||1}" onchange="updateDraft(${i},'manpower',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
-                              <span>org ×</span>
-                              <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
-                              <span>hr = <strong>${it.qtyOrdered}</strong></span>
+              ${d.items.length === 0 ? `<div class="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Form masih kosong. Klik tombol <strong>+ Material</strong>, <strong>+ Jasa</strong>, atau <strong>+ Labour</strong> di atas untuk menambahkan baris item.</div>` : `
+                <div class="space-y-2.5">
+                  ${d.items.map((it, i) => {
+                    const base = calcItemBase(it);
+                    const vatAmt = base * (getRate('vat', it.vatCode) / 100);
+                    const whtAmt = base * (getRate('wht', it.whtCode) / 100);
+                    const adv = !!state.showAdvIdx[i];
+                    return `
+                      <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                          <div class="md:col-span-5 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              ${badgeType(it.itemType)}
+                              ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `<button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup lembur' : '+ Lembur / Makan'}</button>` : ''}
                             </div>
-                          ` : `
-                            <div class="flex items-center gap-1.5">
-                              <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-20 px-2.5 py-1.5 text-right tabular" />
-                              <span class="font-mono text-[var(--muted-foreground)]">${it.uom}</span>
-                            </div>
-                          `}
-                        </div>
-                        <div class="md:col-span-2">
-                          <input type="number" min="0" step="1000" value="${it.unitPrice}" onchange="updateDraft(${i},'unitPrice',this.value)" class="input-ui w-full px-2.5 py-1.5 text-right tabular" />
-                        </div>
-                        <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 tabular">
-                          <div class="text-right">
-                            <strong class="text-sm">${rp(base + vatAmt)}</strong>
-                            ${whtAmt > 0 ? `<div class="text-[var(--warning)] text-xs">PPh -${rp(whtAmt)}</div>` : ''}
+                            <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" placeholder="Ketik nama barang / jasa / pekerjaan..." class="input-ui w-full px-2.5 py-1.5 font-medium" />
                           </div>
-                          <button onclick="removeDraftItem(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+                          <div class="md:col-span-3">
+                            ${it.itemType === 'LABOR' ? `
+                              <div class="flex items-center gap-1 text-[var(--muted-foreground)]">
+                                <input type="number" min="1" value="${it.manpower||1}" onchange="updateDraft(${i},'manpower',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
+                                <span>org ×</span>
+                                <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
+                                <span>hr = <strong>${it.qtyOrdered}</strong></span>
+                              </div>
+                            ` : `
+                              <div class="flex items-center gap-1.5">
+                                <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-20 px-2.5 py-1.5 text-right tabular" />
+                                <input value="${it.uom}" onchange="updateDraft(${i},'uom',this.value)" class="input-ui w-14 px-1.5 py-1.5 font-mono text-center" />
+                              </div>
+                            `}
+                          </div>
+                          <div class="md:col-span-2">
+                            <input type="number" min="0" step="1000" value="${it.unitPrice}" onchange="updateDraft(${i},'unitPrice',this.value)" class="input-ui w-full px-2.5 py-1.5 text-right tabular" />
+                          </div>
+                          <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 tabular">
+                            <div class="text-right">
+                              <strong class="text-sm">${rp(base + vatAmt)}</strong>
+                              ${whtAmt > 0 ? `<div class="text-[var(--warning)] text-xs">PPh -${rp(whtAmt)}</div>` : ''}
+                            </div>
+                            <button onclick="removeDraftItem(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+                          </div>
                         </div>
-                      </div>
 
-                      <!-- Baris Perpajakan Langsung Terlihat & Mudah Diubah -->
-                      <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div class="flex flex-wrap items-center gap-2.5">
-                          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                            <span>PPN:</span>
-                            <select onchange="updateDraft(${i},'vatCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.vat.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
-                          </label>
-                          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                            <span>PPh:</span>
-                            <select onchange="updateDraft(${i},'whtCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.wht.map(t=>`<option value="${t.code}" ${it.whtCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
-                          </label>
+                        <!-- Pajak PPN & PPh Selalu Terlihat Jelas -->
+                        <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div class="flex flex-wrap items-center gap-2.5">
+                            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                              <span>PPN:</span>
+                              <select onchange="updateDraft(${i},'vatCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.vat.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
+                            </label>
+                            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                              <span>PPh:</span>
+                              <select onchange="updateDraft(${i},'whtCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.wht.map(t=>`<option value="${t.code}" ${it.whtCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
+                            </label>
+                          </div>
+                          <div class="text-[var(--muted-foreground)] tabular">
+                            DPP: ${rp(base)} · PPN: +${rp(vatAmt)} · PPh: -${rp(whtAmt)}
+                          </div>
                         </div>
-                        <div class="text-[var(--muted-foreground)] tabular">
-                          DPP: ${rp(base)} · PPN: +${rp(vatAmt)} · PPh: -${rp(whtAmt)}
-                        </div>
-                      </div>
 
-                      ${adv && it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `
-                        <div class="pt-2 border-t border-[var(--border)] flex flex-wrap gap-3 items-center">
-                          <label class="flex items-center gap-1.5">Lembur (Jam): <input type="number" min="0" value="${it.overtimeHours||0}" onchange="updateDraft(${i},'overtimeHours',this.value)" class="input-ui w-16 px-2 py-1 tabular" /></label>
-                          <label class="flex items-center gap-1.5">Uang Makan / Transport: <input type="number" min="0" step="50000" value="${it.allowance||0}" onchange="updateDraft(${i},'allowance',this.value)" class="input-ui w-24 px-2 py-1 tabular" /></label>
-                        </div>
-                      ` : ''}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+                        ${adv && it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `
+                          <div class="pt-2 border-t border-[var(--border)] flex flex-wrap gap-3 items-center">
+                            <label class="flex items-center gap-1.5">Lembur (Jam): <input type="number" min="0" value="${it.overtimeHours||0}" onchange="updateDraft(${i},'overtimeHours',this.value)" class="input-ui w-16 px-2 py-1 tabular" /></label>
+                            <label class="flex items-center gap-1.5">Uang Makan / Transport: <input type="number" min="0" step="50000" value="${it.allowance||0}" onchange="updateDraft(${i},'allowance',this.value)" class="input-ui w-24 px-2 py-1 tabular" /></label>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
             </div>
 
-            <!-- Ringkasan Pajak & Total yang Jelas -->
+            <!-- Ringkasan Pajak & Tombol Submit -->
             <div class="pt-4 border-t border-[var(--border)] grid grid-cols-1 lg:grid-cols-2 gap-4 items-end">
               <div class="space-y-1.5 text-[var(--muted-foreground)]">
                 <div class="font-semibold text-[var(--foreground)]">Ringkasan per Kategori</div>
                 <div>Material: <strong>${rp(c.subMat)}</strong> · Jasa: <strong>${rp(c.subSrv)}</strong> · Labour: <strong>${rp(c.subLab)}</strong></div>
-                <div>Catatan Pajak: PPN menambah nilai kontrak/PO; PPh (PPh 21 / PPh 23 / PPh Final) memotong pembayaran saat pelunasan tagihan.</div>
+                <div>PPN menambah Grand Total; PPh (21 / 23 / Final) otomatis memotong pembayaran saat pelunasan.</div>
               </div>
               <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-1.5 tabular">
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Subtotal (DPP)</span><span>${rp(c.subtotal)}</span></div>
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Total PPN (+)</span><strong>${rp(c.vat)}</strong></div>
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Bea Materai (+)</span><span>${rp(c.stamp)}</span></div>
-                <div class="flex justify-between font-bold text-sm border-t border-[var(--border)] pt-1.5"><span>Grand Total PO</span><span>${rp(c.grandTotal)}</span></div>
+                <div class="flex justify-between font-bold text-sm border-t border-[var(--border)] pt-1.5"><span>${isPR ? 'Estimasi Total PR' : 'Grand Total PO'}</span><span>${rp(c.grandTotal)}</span></div>
                 <div class="flex justify-between text-[var(--warning)]"><span>Estimasi Potong PPh (-)</span><span>-${rp(c.wht)}</span></div>
-                ${c.retention > 0 ? `<div class="flex justify-between text-[var(--primary)]"><span>Retensi Jasa ${d.retentionPct}% (-)</span><span>-${rp(c.retention)}</span></div>` : ''}
-                <div class="flex justify-between font-bold text-[var(--success)] border-t border-[var(--border)] pt-1.5"><span>Estimasi Net Bayar ke Mitra</span><span>${rp(c.netEst)}</span></div>
-                <button onclick="submitDraftPO()" class="mt-2 w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer soft-shadow">Ajukan PO →</button>
+                ${!isPR && c.retention > 0 ? `<div class="flex justify-between text-[var(--primary)]"><span>Retensi Jasa ${d.retentionPct}% (-)</span><span>-${rp(c.retention)}</span></div>` : ''}
+                <div class="flex justify-between font-bold text-[var(--success)] border-t border-[var(--border)] pt-1.5"><span>Estimasi Net Bayar</span><span>${rp(c.netEst)}</span></div>
+                ${isPR
+                  ? `<button onclick="submitDraftPR()" class="mt-2 w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer soft-shadow">Ajukan PR ke Persetujuan →</button>`
+                  : `<button onclick="submitDraftPO()" class="mt-2 w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer soft-shadow">Ajukan PO ke Persetujuan →</button>`}
               </div>
             </div>
           </section>
@@ -1304,7 +1393,7 @@
     }
 
     // ============================================================
-    // VIEW 4: PERSETUJUAN (APPROVAL INBOX)
+    // VIEW 4: PERSETUJUAN (PR, PO & KASBON)
     // ============================================================
     function actApproval(aprId, decision) {
       const apr = state.approvals.find(a => a.id === aprId); if (!apr || apr.status !== 'PENDING') return;
@@ -1313,7 +1402,11 @@
         toast(`${apr.docNumber} lolos Tahap 1! Menunggu persetujuan Tahap 2 (Direktur).`, 'info'); render(); return;
       }
       apr.status = decision;
-      if (apr.entityType === 'PO') {
+      if (apr.entityType === 'PR') {
+        const pr = state.prs.find(p => p.id === apr.entityId);
+        if (pr) pr.status = decision === 'APPROVED' ? 'APPROVED' : 'REJECTED';
+        logActivity(null, `${apr.docNumber} ${decision === 'APPROVED' ? 'disetujui (siap dikonversi ke PO)' : 'ditolak'}`);
+      } else if (apr.entityType === 'PO') {
         const po = state.pos.find(p => p.id === apr.entityId);
         if (po) {
           po.status = decision === 'APPROVED' ? 'APPROVED' : 'REJECTED';
@@ -1329,32 +1422,101 @@
 
     function renderApprovals() {
       const pending = state.approvals.filter(a => a.status === 'PENDING');
+      const approvedPRs = state.prs.filter(p => p.status === 'APPROVED');
       return `
-        <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3 text-xs">
-          <h2 class="text-sm font-bold">Menunggu Persetujuan (${pending.length})</h2>
-          ${pending.length === 0 ? `<div class="rounded-xl bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Tidak ada pengajuan yang menunggu persetujuan ✓</div>` : pending.map(a => `
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <strong class="font-mono text-sm">${a.docNumber}</strong>
-                  <span class="px-2 py-0.5 rounded-full tint-warning font-medium">${a.stepLabel}</span>
+        <div class="space-y-4 text-xs">
+          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
+            <h2 class="text-sm font-bold">Menunggu Persetujuan (${pending.length})</h2>
+            ${pending.length === 0 ? `<div class="rounded-xl bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Tidak ada pengajuan yang menunggu persetujuan ✓</div>` : pending.map(a => `
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-full tint-primary font-mono font-semibold">${a.entityType}</span>
+                    <strong class="font-mono text-sm">${a.docNumber}</strong>
+                    <span class="px-2 py-0.5 rounded-full tint-warning font-medium">${a.stepLabel}</span>
+                  </div>
+                  <div>${a.title} · <strong class="tabular">${rp(a.amount)}</strong></div>
                 </div>
-                <div>${a.title} · <strong class="tabular">${rp(a.amount)}</strong></div>
+                <div class="flex gap-2 shrink-0">
+                  ${a.entityType === 'PO' ? `<button onclick="openView('po_detail','${a.entityId}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">Lihat PO</button>` : ''}
+                  <button onclick="actApproval('${a.id}','APPROVED')" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">✓ Setujui</button>
+                  <button onclick="actApproval('${a.id}','REJECTED')" class="px-3 py-1.5 rounded-lg tint-error font-semibold cursor-pointer">Tolak</button>
+                </div>
               </div>
-              <div class="flex gap-2 shrink-0">
-                ${a.entityType === 'PO' ? `<button onclick="openView('po_detail','${a.entityId}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">Lihat PO</button>` : ''}
-                <button onclick="actApproval('${a.id}','APPROVED')" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">✓ Setujui</button>
-                <button onclick="actApproval('${a.id}','REJECTED')" class="px-3 py-1.5 rounded-lg tint-error font-semibold cursor-pointer">Tolak</button>
-              </div>
-            </div>
-          `).join('')}
-        </section>
+            `).join('')}
+          </section>
+
+          ${approvedPRs.length > 0 ? `
+            <section class="rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-5 soft-shadow space-y-2.5">
+              <h2 class="text-sm font-bold text-[var(--primary)]">PR Sudah Disetujui — Siap Dikonversi Jadi PO (${approvedPRs.length})</h2>
+              ${approvedPRs.map(pr => `
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <div><strong class="font-mono">${pr.prNumber}</strong> — ${pr.title} (${rp(calcPO(pr).grandTotal)})</div>
+                  <button onclick="loadFromPR('${pr.id}')" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Konversi PR Jadi PO →</button>
+                </div>
+              `).join('')}
+            </section>
+          ` : ''}
+        </div>
       `;
     }
 
     // ============================================================
-    // VIEW 5: PORTAL MITRA (SUPER BERSIH & RINGKAS)
+    // VIEW 5: MITRA & DATABASE VENDOR (MASTER VENDOR + PORTAL MITRA)
     // ============================================================
+    function openAddVendorModal() {
+      document.getElementById('modalTitle').textContent = 'Tambah Data Vendor / Mitra Baru';
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Nama Perusahaan / Mandor</label><input id="vName" placeholder="Contoh: PT Baja Utama Mandiri" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Kategori Mitra</label><select id="vCat" class="input-ui w-full px-3 py-2"><option>Material &amp; Supplier</option><option>Kontraktor Jasa</option><option>Tenaga Kerja / Mandor</option><option>Material, Jasa &amp; Labour</option></select></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--muted-foreground)] mb-1">NPWP / NIK</label><input id="vNpwp" placeholder="01.999.888.7-412.000" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Kualifikasi SBU / Pajak</label><select id="vSbu" class="input-ui w-full px-3 py-2"><option>SBU Menengah (PPh Final 2.65%)</option><option>SBU Kecil (PPh Final 1.75%)</option><option>Jasa Umum (PPh 23 2%)</option><option>Perorangan (PPh 21)</option></select></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Termin (Hari)</label><input id="vTerms" type="number" value="30" class="input-ui w-full px-3 py-2 tabular" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">No. Telepon / WA</label><input id="vPhone" placeholder="0812-xxxx-xxxx" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--muted-foreground)] mb-1">Status PKP</label><select id="vPkp" class="input-ui w-full px-3 py-2"><option value="true">PKP (Kena PPN)</option><option value="false">Non-PKP</option></select></div>
+          </div>
+          <div><label class="block text-[var(--muted-foreground)] mb-1">Rekening Bank Pembayaran</label><input id="vBank" placeholder="BCA 123-456-7890 a.n. PT Baja Utama" class="input-ui w-full px-3 py-2" /></div>
+          <div class="flex justify-end pt-2"><button onclick="saveNewVendor()" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Simpan Data Vendor</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveNewVendor() {
+      const name = (document.getElementById('vName').value || '').trim();
+      if (!name) return toast('Nama vendor wajib diisi.', 'error');
+      const vId = 'V-0' + state.seqVen++;
+      state.vendors.unshift({
+        id: vId, name,
+        category: document.getElementById('vCat').value,
+        npwp: (document.getElementById('vNpwp').value || '').trim() || '-',
+        sbu: document.getElementById('vSbu').value,
+        terms: Number(document.getElementById('vTerms').value) || 30,
+        phone: (document.getElementById('vPhone').value || '').trim() || '-',
+        pkp: document.getElementById('vPkp').value === 'true',
+        bank: (document.getElementById('vBank').value || '').trim() || '-',
+        status: 'ACTIVE'
+      });
+      state.draftPO.vendorId = vId;
+      closeModal();
+      toast(`Vendor "${name}" berhasil ditambahkan & langsung tersedia di form Buat PO!`, 'success');
+      render();
+    }
+
+    function toggleVendorStatus(vId) {
+      const v = state.vendors.find(x => x.id === vId); if (!v) return;
+      v.status = v.status === 'ACTIVE' ? 'ON_HOLD' : 'ACTIVE';
+      toast(`Status ${v.name}: ${v.status === 'ACTIVE' ? 'AKTIF (bisa dipilih di PO)' : 'ON-HOLD / DIBLOKIR (tidak bisa dibuatkan PO baru)'}.`, v.status === 'ACTIVE' ? 'success' : 'warn');
+      render();
+    }
+
     function mitraAck(poId) {
       const po = state.pos.find(p => p.id === poId); if (!po) return;
       po.mitraAck = true; logActivity(po.id, `PO dikonfirmasi oleh ${po.vendorName}`);
@@ -1362,45 +1524,92 @@
     }
 
     function renderMitra() {
+      const isVendors = state.mitraTab === 'vendors';
       const m = state.vendors.find(v => v.id === state.activeMitraId) || state.vendors[0];
       const mPOs = state.pos.filter(p => p.vendorId === m.id && !['DRAFT','REJECTED'].includes(p.status));
       const mInvs = state.invoices.filter(i => i.vendorId === m.id);
+
       return `
         <div class="space-y-4 text-xs">
-          <div class="rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-4 flex flex-wrap justify-between items-center gap-3 soft-shadow">
-            <div>
-              <div class="font-bold text-sm">${m.name}</div>
-              <div class="text-[var(--muted-foreground)]">${m.sbu} · ${m.bank}</div>
+          <!-- Sub-tab Switch: Database Vendor vs Portal Mitra -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)] font-medium">
+              <button onclick="state.mitraTab='vendors'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${isVendors ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">1. Database Vendor (${state.vendors.length})</button>
+              <button onclick="state.mitraTab='portal'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${!isVendors ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">2. Portal Mitra (Sisi Vendor)</button>
             </div>
-            <select onchange="state.activeMitraId=this.value; render();" class="input-ui px-3 py-1.5">
-              ${state.vendors.map(v => `<option value="${v.id}" ${v.id===m.id?'selected':''}>Mitra: ${v.name}</option>`).join('')}
-            </select>
+            ${isVendors ? `<button onclick="openAddVendorModal()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">+ Tambah Vendor Baru</button>` : ''}
           </div>
 
-          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
-            <h3 class="text-sm font-bold">PO Masuk (${mPOs.length})</h3>
-            ${mPOs.map(po => `
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-wrap justify-between items-center gap-3">
-                <div><strong class="font-mono text-sm">${po.poNumber}</strong> ${badgeStatus(po.status)}<div class="text-[var(--muted-foreground)] mt-0.5">Nilai: <strong>${rp(calcPO(po).grandTotal)}</strong></div></div>
-                <div class="flex flex-wrap gap-2">
-                  <button onclick="openPOModal('${po.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">🖨 Cetak PO</button>
-                  ${!po.mitraAck ? `<button onclick="mitraAck('${po.id}')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">✓ Konfirmasi PO</button>` : `<span class="px-2.5 py-1.5 rounded-lg tint-success font-semibold">✓ Dikonfirmasi</span>`}
-                  <button onclick="createInvoiceForPO('${po.id}','MATCH')" class="px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">Kirim Invoice</button>
-                  <label class="px-3 py-1.5 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] cursor-pointer">📎 Upload Struk<input type="file" multiple class="hidden" onchange="uploadFile(this,'${po.id}','${po.poNumber}','Lampiran Mitra')" /></label>
-                </div>
+          ${isVendors ? `
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
+              <div>
+                <h2 class="text-sm font-bold">Master Data Vendor / Mitra</h2>
+                <p class="text-[var(--muted-foreground)]">Menyimpan NPWP/NIK, status PKP, kualifikasi SBU (penentu PPh), rekening bank, serta status Aktif/On-Hold.</p>
               </div>
-            `).join('')}
-          </section>
+              <div class="space-y-2.5">
+                ${state.vendors.map(v => {
+                  const poCount = state.pos.filter(p => p.vendorId === v.id).length;
+                  const poTotal = state.pos.filter(p => p.vendorId === v.id).reduce((s, p) => s + calcPO(p).grandTotal, 0);
+                  return `
+                    <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <strong class="text-sm">${v.name}</strong>
+                          <span class="px-2 py-0.5 rounded-full ${v.status==='ACTIVE'?'tint-success':'tint-error'} font-semibold">${v.status==='ACTIVE'?'AKTIF':'ON-HOLD / BLOKIR'}</span>
+                          <span class="px-2 py-0.5 rounded-full ${v.pkp?'tint-primary':'tint-muted'} font-semibold">${v.pkp?'PKP':'Non-PKP'}</span>
+                        </div>
+                        <div class="text-[var(--muted-foreground)]">${v.category} · ${v.sbu} · ${v.npwp}</div>
+                        <div class="text-[var(--muted-foreground)]">Termin NET ${v.terms} · Telp: ${v.phone || '-'} · Bank: ${v.bank}</div>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 shrink-0 tabular">
+                        <div class="text-right mr-2">
+                          <div class="font-bold">${poCount} PO (${rp(poTotal)})</div>
+                          <div class="text-[var(--muted-foreground)]">Histori transaksi</div>
+                        </div>
+                        <button onclick="state.activeMitraId='${v.id}'; state.mitraTab='portal'; render();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">Buka Portal</button>
+                        <button onclick="toggleVendorStatus('${v.id}')" class="px-3 py-1.5 rounded-lg ${v.status==='ACTIVE'?'tint-error':'tint-success'} font-semibold cursor-pointer">${v.status==='ACTIVE'?'Blokir':'Aktifkan'}</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : `
+            <div class="rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-4 flex flex-wrap justify-between items-center gap-3 soft-shadow">
+              <div>
+                <div class="font-bold text-sm">${m.name}</div>
+                <div class="text-[var(--muted-foreground)]">${m.sbu} · ${m.npwp} · ${m.bank}</div>
+              </div>
+              <select onchange="state.activeMitraId=this.value; render();" class="input-ui px-3 py-1.5">
+                ${state.vendors.map(v => `<option value="${v.id}" ${v.id===m.id?'selected':''}>Mitra: ${v.name}</option>`).join('')}
+              </select>
+            </div>
 
-          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-2.5">
-            <h3 class="text-sm font-bold">Tagihan &amp; Bukti Potong Pajak (e-Bupot)</h3>
-            ${mInvs.length === 0 ? `<div class="text-[var(--muted-foreground)]">Belum ada tagihan dikirim. Klik "Kirim Invoice" pada salah satu PO di atas.</div>` : mInvs.map(inv => `
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-wrap justify-between items-center gap-2">
-                <div><strong class="font-mono">${inv.invoiceNumber}</strong> · Net: <strong>${rp(inv.netPayable)}</strong> ${inv.ebupotNo ? `<span class="text-[var(--success)] font-mono ml-2">✓ ${inv.ebupotNo}</span>` : ''}</div>
-                <div class="flex items-center gap-2">${badgeStatus(inv.paymentStatus)}<button onclick="openInvoiceModal('${inv.id}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">🖨 Cetak</button></div>
-              </div>
-            `).join('')}
-          </section>
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
+              <h3 class="text-sm font-bold">PO Masuk (${mPOs.length})</h3>
+              ${mPOs.length === 0 ? `<div class="text-[var(--muted-foreground)]">Belum ada PO aktif untuk mitra ini.</div>` : mPOs.map(po => `
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-wrap justify-between items-center gap-3">
+                  <div><strong class="font-mono text-sm">${po.poNumber}</strong> ${badgeStatus(po.status)}<div class="text-[var(--muted-foreground)] mt-0.5">Nilai: <strong>${rp(calcPO(po).grandTotal)}</strong></div></div>
+                  <div class="flex flex-wrap gap-2">
+                    <button onclick="openPOModal('${po.id}')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">🖨 Cetak PO</button>
+                    ${!po.mitraAck ? `<button onclick="mitraAck('${po.id}')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">✓ Konfirmasi PO</button>` : `<span class="px-2.5 py-1.5 rounded-lg tint-success font-semibold">✓ Dikonfirmasi</span>`}
+                    <button onclick="createInvoiceForPO('${po.id}','MATCH')" class="px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">Kirim Invoice</button>
+                    <label class="px-3 py-1.5 rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)] cursor-pointer">📎 Upload Struk<input type="file" multiple class="hidden" onchange="uploadFile(this,'${po.id}','${po.poNumber}','Lampiran Mitra')" /></label>
+                  </div>
+                </div>
+              `).join('')}
+            </section>
+
+            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-2.5">
+              <h3 class="text-sm font-bold">Tagihan &amp; Bukti Potong Pajak (e-Bupot)</h3>
+              ${mInvs.length === 0 ? `<div class="text-[var(--muted-foreground)]">Belum ada tagihan dikirim. Klik "Kirim Invoice" pada salah satu PO di atas.</div>` : mInvs.map(inv => `
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex flex-wrap justify-between items-center gap-2">
+                  <div><strong class="font-mono">${inv.invoiceNumber}</strong> · Net: <strong>${rp(inv.netPayable)}</strong> ${inv.ebupotNo ? `<span class="text-[var(--success)] font-mono ml-2">✓ ${inv.ebupotNo}</span>` : ''}</div>
+                  <div class="flex items-center gap-2">${badgeStatus(inv.paymentStatus)}<button onclick="openInvoiceModal('${inv.id}')" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">🖨 Cetak</button></div>
+                </div>
+              `).join('')}
+            </section>
+          `}
         </div>
       `;
     }
