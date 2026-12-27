@@ -849,22 +849,38 @@
         const group = (title, type) => {
           const arr = po.items.filter(i => i.itemType === type);
           if (!arr.length) return '';
+          const colDesc  = type === 'MATERIAL' ? 'Nama Material' : type === 'SERVICE' ? 'Deskripsi Jasa / Pekerjaan' : 'Jenis Tenaga Kerja (Labour)';
+          const colQty   = type === 'LABOR' ? 'HOK (Org × Hari)' : 'Qty & Satuan';
+          const colPrice = type === 'LABOR' ? 'Tarif / HOK' : 'Harga Satuan';
+          const colFul   = type === 'MATERIAL' ? 'Diterima (GRN)' : type === 'SERVICE' ? 'Progres (BAST)' : 'Hadir (Timesheet)';
           return `
             <div class="space-y-2">
               <div class="flex items-center gap-2">${badgeType(type)}<span class="font-bold text-xs">${title}</span></div>
-              <div class="rounded-xl border border-[var(--border)] overflow-hidden">
-                ${arr.map(i => `
-                  <div class="p-3 bg-[var(--background)] border-b last:border-b-0 border-[var(--border)] flex flex-wrap justify-between items-center gap-2 text-xs">
-                    <div>
-                      <div class="font-semibold">${i.desc}</div>
-                      <div class="text-[var(--muted-foreground)]">${i.qtyOrdered} ${i.uom} × ${rp(i.unitPrice)} · PPN ${i.vatRate}%${i.whtRate ? ` · PPh ${i.whtRate}%` : ''}</div>
-                    </div>
-                    <div class="text-right tabular">
-                      <div class="font-bold">${rp(calcItemBase(i))}</div>
-                      <div class="text-[var(--muted-foreground)]">Diterima: ${i.qtyFulfilled}/${i.qtyOrdered} ${i.uom}</div>
-                    </div>
-                  </div>
-                `).join('')}
+              <div class="rounded-xl border border-[var(--border)] overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs tabular">
+                  <thead>
+                    <tr class="bg-[var(--content)]/60 border-b border-[var(--border)] text-[var(--muted-foreground)] font-semibold">
+                      <th class="p-2.5">${colDesc}</th>
+                      <th class="p-2.5 text-right whitespace-nowrap">${colQty}</th>
+                      <th class="p-2.5 text-right whitespace-nowrap">${colPrice}</th>
+                      <th class="p-2.5 whitespace-nowrap">Pajak (PPN / PPh)</th>
+                      <th class="p-2.5 text-right whitespace-nowrap">${colFul}</th>
+                      <th class="p-2.5 text-right whitespace-nowrap">Subtotal (DPP)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${arr.map(i => `
+                      <tr class="bg-[var(--background)] border-b last:border-b-0 border-[var(--border)]">
+                        <td class="p-2.5 font-semibold">${i.desc}</td>
+                        <td class="p-2.5 text-right whitespace-nowrap">${i.qtyOrdered} ${i.uom}</td>
+                        <td class="p-2.5 text-right whitespace-nowrap">${rp(i.unitPrice)}</td>
+                        <td class="p-2.5 whitespace-nowrap text-[var(--muted-foreground)]">PPN ${i.vatRate}%${i.whtRate ? ` · PPh ${i.whtRate}%` : ''}</td>
+                        <td class="p-2.5 text-right whitespace-nowrap text-[var(--muted-foreground)]">${i.qtyFulfilled}/${i.qtyOrdered} ${i.uom}</td>
+                        <td class="p-2.5 text-right font-bold whitespace-nowrap">${rp(calcItemBase(i))}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
               </div>
             </div>
           `;
@@ -1294,46 +1310,62 @@
               </div>
 
               ${d.items.length === 0 ? `<div class="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Form masih kosong. Klik tombol <strong>+ Material</strong>, <strong>+ Jasa</strong>, atau <strong>+ Labour</strong> di atas untuk menambahkan baris item.</div>` : `
+                <!-- Judul Kolom Desktop -->
+                <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-3.5 py-2 rounded-lg bg-[var(--content)]/60 border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)]">
+                  <div class="md:col-span-5">Kategori &amp; Nama Material / Jasa / Labour</div>
+                  <div class="md:col-span-3">Qty &amp; Satuan / Org × Hari (HOK)</div>
+                  <div class="md:col-span-2 text-right">Harga / Tarif Satuan</div>
+                  <div class="md:col-span-2 text-right">Total (+PPN)</div>
+                </div>
                 <div class="space-y-2.5">
                   ${d.items.map((it, i) => {
                     const base = calcItemBase(it);
                     const vatAmt = base * (getRate('vat', it.vatCode) / 100);
                     const whtAmt = base * (getRate('wht', it.whtCode) / 100);
                     const adv = !!state.showAdvIdx[i];
+                    const lblDesc  = it.itemType === 'MATERIAL' ? 'Nama Material' : it.itemType === 'SERVICE' ? 'Nama Pekerjaan Jasa' : 'Jenis Tenaga Kerja (Labour)';
+                    const lblQty   = it.itemType === 'LABOR' ? 'Jumlah Orang × Hari = HOK' : 'Qty & Satuan';
+                    const lblPrice = it.itemType === 'LABOR' ? 'Tarif per HOK (Rp)' : 'Harga Satuan (Rp)';
                     return `
                       <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
                           <div class="md:col-span-5 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                               ${badgeType(it.itemType)}
+                              <span class="text-[var(--muted-foreground)] font-medium">${lblDesc}</span>
                               ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `<button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup lembur' : '+ Lembur / Makan'}</button>` : ''}
                             </div>
-                            <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" placeholder="Ketik nama barang / jasa / pekerjaan..." class="input-ui w-full px-2.5 py-1.5 font-medium" />
+                            <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" placeholder="Ketik ${lblDesc.toLowerCase()}..." class="input-ui w-full px-2.5 py-1.5 font-medium" />
                           </div>
-                          <div class="md:col-span-3">
+                          <div class="md:col-span-3 space-y-1">
+                            <label class="block text-[var(--muted-foreground)] font-medium">${lblQty}</label>
                             ${it.itemType === 'LABOR' ? `
                               <div class="flex items-center gap-1 text-[var(--muted-foreground)]">
-                                <input type="number" min="1" value="${it.manpower||1}" onchange="updateDraft(${i},'manpower',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
+                                <input type="number" min="1" value="${it.manpower||1}" onchange="updateDraft(${i},'manpower',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" title="Jumlah Orang" />
                                 <span>org ×</span>
-                                <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" />
-                                <span>hr = <strong>${it.qtyOrdered}</strong></span>
+                                <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" title="Jumlah Hari" />
+                                <span>hr = <strong>${it.qtyOrdered} HOK</strong></span>
                               </div>
                             ` : `
                               <div class="flex items-center gap-1.5">
-                                <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-20 px-2.5 py-1.5 text-right tabular" />
-                                <input value="${it.uom}" onchange="updateDraft(${i},'uom',this.value)" class="input-ui w-14 px-1.5 py-1.5 font-mono text-center" />
+                                <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-20 px-2.5 py-1.5 text-right tabular" title="Jumlah / Qty" />
+                                <input value="${it.uom}" onchange="updateDraft(${i},'uom',this.value)" class="input-ui w-16 px-1.5 py-1.5 font-mono text-center" title="Satuan (PCS/SAK/LS/M2)" />
                               </div>
                             `}
                           </div>
-                          <div class="md:col-span-2">
+                          <div class="md:col-span-2 space-y-1">
+                            <label class="block text-[var(--muted-foreground)] font-medium md:text-right">${lblPrice}</label>
                             <input type="number" min="0" step="1000" value="${it.unitPrice}" onchange="updateDraft(${i},'unitPrice',this.value)" class="input-ui w-full px-2.5 py-1.5 text-right tabular" />
                           </div>
-                          <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 tabular">
-                            <div class="text-right">
-                              <strong class="text-sm">${rp(base + vatAmt)}</strong>
-                              ${whtAmt > 0 ? `<div class="text-[var(--warning)] text-xs">PPh -${rp(whtAmt)}</div>` : ''}
+                          <div class="md:col-span-2 space-y-1">
+                            <label class="block text-[var(--muted-foreground)] font-medium md:text-right">Total (+PPN)</label>
+                            <div class="flex items-center justify-between md:justify-end gap-2 tabular py-1">
+                              <div class="text-right">
+                                <strong class="text-sm">${rp(base + vatAmt)}</strong>
+                                ${whtAmt > 0 ? `<div class="text-[var(--warning)] text-xs">PPh -${rp(whtAmt)}</div>` : ''}
+                              </div>
+                              <button onclick="removeDraftItem(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer" title="Hapus baris">✕</button>
                             </div>
-                            <button onclick="removeDraftItem(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
                           </div>
                         </div>
 
@@ -1809,7 +1841,10 @@
       const sec = (t, type) => {
         const arr = po.items.filter(i => i.itemType === type);
         if (!arr.length) return '';
-        return `<div class="space-y-1"><div class="font-bold py-1 px-2.5 bg-[var(--content)] rounded-lg">${t}</div><table class="w-full text-left border-collapse tabular"><tbody>${arr.map(i=>`<tr class="border-b border-[var(--border)]"><td class="p-2">${i.desc}</td><td class="p-2 text-right">${i.qtyOrdered} ${i.uom}</td><td class="p-2 text-right">${rp(i.unitPrice)}</td><td class="p-2 text-right font-semibold">${rp(calcItemBase(i))}</td></tr>`).join('')}</tbody></table></div>`;
+        const colDesc  = type === 'MATERIAL' ? 'Nama Material' : type === 'SERVICE' ? 'Deskripsi Jasa / Pekerjaan' : 'Jenis Tenaga Kerja (Labour)';
+        const colQty   = type === 'LABOR' ? 'HOK (Org × Hari)' : 'Qty & Satuan';
+        const colPrice = type === 'LABOR' ? 'Tarif / HOK' : 'Harga Satuan';
+        return `<div class="space-y-1"><div class="font-bold py-1.5 px-2.5 bg-[var(--content)] rounded-lg">${t}</div><table class="w-full text-left border-collapse tabular"><thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] font-semibold"><th class="p-2">${colDesc}</th><th class="p-2 text-right">${colQty}</th><th class="p-2 text-right">${colPrice}</th><th class="p-2 text-right">PPN / PPh</th><th class="p-2 text-right">Subtotal (DPP)</th></tr></thead><tbody>${arr.map(i=>`<tr class="border-b border-[var(--border)]"><td class="p-2">${i.desc}</td><td class="p-2 text-right whitespace-nowrap">${i.qtyOrdered} ${i.uom}</td><td class="p-2 text-right whitespace-nowrap">${rp(i.unitPrice)}</td><td class="p-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${i.vatRate}% / ${i.whtRate}%</td><td class="p-2 text-right font-semibold whitespace-nowrap">${rp(calcItemBase(i))}</td></tr>`).join('')}</tbody></table></div>`;
       };
       document.getElementById('modalTitle').textContent = `Cetak PO — ${po.poNumber}`;
       document.getElementById('modalPrintBtn').classList.remove('hidden');
@@ -1845,7 +1880,10 @@
             <div><div class="text-lg font-bold text-[var(--primary)]">INVOICE TAGIHAN</div><div class="font-mono font-bold">${inv.invoiceNumber}</div><div class="text-[var(--muted-foreground)]">NSFP: ${inv.nsfp} ${inv.ebupotNo ? `· e-Bupot: ${inv.ebupotNo}` : ''}</div></div>
             <div class="text-right">${badgeStatus(inv.paymentStatus)}<div class="mt-1 font-bold">${inv.vendorName}</div></div>
           </div>
-          <table class="w-full text-left border-collapse"><tbody>${inv.items.map(it=>`<tr class="border-b border-[var(--border)]"><td class="p-2">${badgeType(it.itemType)} ${it.desc}</td><td class="p-2 text-right">${it.qty} ${it.uom}</td><td class="p-2 text-right font-semibold">${rp(it.qty*it.unitPrice)}</td></tr>`).join('')}</tbody></table>
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="bg-[var(--content)]/60 border-b border-[var(--border)] text-[var(--muted-foreground)] font-semibold"><th class="p-2">Kategori</th><th class="p-2">Deskripsi Item Ditagih</th><th class="p-2 text-right">Qty &amp; Satuan</th><th class="p-2 text-right">Harga Satuan</th><th class="p-2 text-right">Subtotal</th></tr></thead>
+            <tbody>${inv.items.map(it=>`<tr class="border-b border-[var(--border)]"><td class="p-2">${badgeType(it.itemType)}</td><td class="p-2 font-medium">${it.desc}</td><td class="p-2 text-right whitespace-nowrap">${it.qty} ${it.uom}</td><td class="p-2 text-right whitespace-nowrap">${rp(it.unitPrice)}</td><td class="p-2 text-right font-semibold whitespace-nowrap">${rp(it.qty*it.unitPrice)}</td></tr>`).join('')}</tbody>
+          </table>
           <div class="flex justify-end"><div class="w-72 rounded-xl border border-[var(--border)] p-3.5 space-y-1">
             <div class="flex justify-between"><span>Total Bruto (+PPN &amp; Materai)</span><span>${rp(inv.total)}</span></div>
             <div class="flex justify-between text-[var(--warning)]"><span>Potongan PPh (-)</span><span>-${rp(inv.wht)}</span></div>
