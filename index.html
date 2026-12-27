@@ -59,7 +59,7 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
-  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
+  <div id="app" class="pb-10 flex flex-col lg:flex-row">
 
     <!-- CLEAN MINIMAL SIDEBAR (Hanya 4 Menu Utama + Pengaturan di Bawah) -->
     <aside class="no-print lg:w-60 lg:shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col justify-between">
@@ -1154,6 +1154,175 @@
     }
     function toggleAdv(i) { state.showAdvIdx[i] = !state.showAdvIdx[i]; render(); }
 
+    // ============================================================
+    // MASTER SATUAN (UoM) — SEARCHABLE DROPDOWN / COMBOBOX
+    // ============================================================
+    const UOM_CATALOG = [
+      // Material / Barang Umum
+      { code: 'PCS',   label: 'Pieces / Buah',         types: ['MATERIAL'],            kw: 'buah biji satuan' },
+      { code: 'UNIT',  label: 'Unit',                  types: ['MATERIAL', 'SERVICE'], kw: 'alat mesin barang' },
+      { code: 'SET',   label: 'Set / Pasang',          types: ['MATERIAL', 'SERVICE'], kw: 'pasang paket' },
+      { code: 'BOX',   label: 'Box / Dus / Karton',    types: ['MATERIAL'],            kw: 'dus karton kotak' },
+      { code: 'PACK',  label: 'Pack / Bungkus',        types: ['MATERIAL'],            kw: 'bungkus pak' },
+      { code: 'LSN',   label: 'Lusin (12 pcs)',        types: ['MATERIAL'],            kw: 'lusin dozen' },
+      { code: 'BTG',   label: 'Batang (Pipa / Besi)',  types: ['MATERIAL'],            kw: 'pipa besi kayu panjang' },
+      { code: 'LBR',   label: 'Lembar (Plat / Triplek)', types: ['MATERIAL'],          kw: 'lembar plat seng papan' },
+      { code: 'ROLL',  label: 'Roll / Gulung',         types: ['MATERIAL'],            kw: 'gulung kabel selang' },
+      { code: 'SAK',   label: 'Sak / Zak (Semen)',     types: ['MATERIAL'],            kw: 'zak semen mortar' },
+      { code: 'INCH',  label: 'Inch (Inci)',           types: ['MATERIAL'],            kw: 'inci in diameter pipa' },
+      { code: 'M',     label: 'Meter (Panjang / m\')', types: ['MATERIAL', 'SERVICE'], kw: 'meter lari panjang' },
+      { code: 'CM',    label: 'Sentimeter (cm)',       types: ['MATERIAL'],            kw: 'centimeter' },
+      { code: 'MM',    label: 'Milimeter (mm)',        types: ['MATERIAL'],            kw: 'millimeter' },
+      { code: 'FEET',  label: 'Feet / Kaki (ft)',      types: ['MATERIAL'],            kw: 'kaki ft' },
+      { code: 'M2',    label: 'Meter Persegi (m²)',    types: ['MATERIAL', 'SERVICE'], kw: 'luas m2 persegi keramik cat' },
+      { code: 'M3',    label: 'Meter Kubik (m³)',      types: ['MATERIAL', 'SERVICE'], kw: 'volume m3 kubik beton pasir' },
+      { code: 'KG',    label: 'Kilogram (kg)',         types: ['MATERIAL'],            kw: 'kilo berat besi' },
+      { code: 'GR',    label: 'Gram (g)',              types: ['MATERIAL'],            kw: 'gram berat' },
+      { code: 'TON',   label: 'Ton',                   types: ['MATERIAL'],            kw: 'tonase berat' },
+      { code: 'LTR',   label: 'Liter (L)',             types: ['MATERIAL'],            kw: 'liter cair bbm cat' },
+      { code: 'GALON', label: 'Galon / Pail / Kaleng', types: ['MATERIAL'],            kw: 'pail kaleng cat' },
+      { code: 'DRUM',  label: 'Drum',                  types: ['MATERIAL'],            kw: 'drum oli aspal' },
+      { code: 'BOTOL', label: 'Botol',                 types: ['MATERIAL'],            kw: 'botol kimia' },
+      { code: 'TUBE',  label: 'Tube / Tabung',         types: ['MATERIAL'],            kw: 'tabung sealant lem gas' },
+      { code: 'RIT',   label: 'Rit / Truk',            types: ['MATERIAL'],            kw: 'truk angkut pasir batu' },
+      // Jasa / Borongan
+      { code: 'LS',     label: 'Lump Sum (Borongan)',  types: ['SERVICE'],             kw: 'borongan paket jasa' },
+      { code: 'PAKET',  label: 'Paket Pekerjaan',      types: ['SERVICE'],             kw: 'paket jasa borongan' },
+      { code: 'TITIK',  label: 'Titik (Instalasi)',    types: ['SERVICE'],             kw: 'titik lampu stopkontak pipa' },
+      { code: 'LOT',    label: 'Lot',                  types: ['SERVICE', 'MATERIAL'], kw: 'lot borongan' },
+      { code: 'KALI',   label: 'Per Kali / Kunjungan', types: ['SERVICE'],             kw: 'kunjungan trip inspeksi' },
+      { code: 'PROYEK', label: 'Per Proyek',           types: ['SERVICE'],             kw: 'proyek project' },
+      // Labour / Tenaga Kerja & Waktu
+      { code: 'HOK',    label: 'Hari Orang Kerja (Org × Hari)', types: ['LABOR'],            kw: 'tukang harian man day manday' },
+      { code: 'JAM',    label: 'Jam Kerja (Man-Hour)',          types: ['LABOR', 'SERVICE'], kw: 'jam hour sewa lembur' },
+      { code: 'SHIFT',  label: 'Shift Kerja',                   types: ['LABOR'],            kw: 'shift regu' },
+      { code: 'HARI',   label: 'Hari (Harian / Sewa)',          types: ['LABOR', 'SERVICE'], kw: 'hari harian sewa alat' },
+      { code: 'MINGGU', label: 'Minggu (Mingguan)',             types: ['LABOR', 'SERVICE'], kw: 'minggu week' },
+      { code: 'BULAN',  label: 'Bulan (Bulanan / Man-Month)',   types: ['LABOR', 'SERVICE'], kw: 'bulan month retainer' },
+      { code: 'ORANG',  label: 'Orang / Personil',              types: ['LABOR'],            kw: 'orang personil pax pekerja' }
+    ];
+
+    function escHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function buildUomMenuHtml(idx, itemType, query, currentVal) {
+      const q = (query || '').trim().toLowerCase();
+      const matches = UOM_CATALOG.filter(u => {
+        if (!q) return true;
+        return u.code.toLowerCase().includes(q) || u.label.toLowerCase().includes(q) || (u.kw || '').toLowerCase().includes(q);
+      });
+      const rec = matches.filter(u => u.types.includes(itemType));
+      const oth = matches.filter(u => !u.types.includes(itemType));
+      const catLabel = itemType === 'MATERIAL' ? 'Material' : itemType === 'SERVICE' ? 'Jasa' : 'Labour';
+
+      const renderRow = (u) => {
+        const isSel = (currentVal || '').toUpperCase() === u.code;
+        return `<button type="button" onmousedown="event.preventDefault(); selectUom(${idx}, '${u.code}')" class="w-full px-2.5 py-1.5 text-left flex items-center justify-between gap-2 text-xs hover:bg-[var(--content)] cursor-pointer ${isSel ? 'tint-primary font-semibold' : ''}">
+          <span class="truncate"><strong class="font-mono">${u.code}</strong> <span class="text-[var(--muted-foreground)]">— ${u.label}</span></span>
+          ${isSel ? '<span>✓</span>' : ''}
+        </button>`;
+      };
+
+      let html = '';
+      if (rec.length) {
+        html += `<div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] bg-[var(--content)]/60 sticky top-0">Umum untuk ${catLabel}</div>`;
+        html += rec.map(renderRow).join('');
+      }
+      if (oth.length) {
+        html += `<div class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)] bg-[var(--content)]/60 sticky top-0">Satuan Umum Lainnya</div>`;
+        html += oth.map(renderRow).join('');
+      }
+      const exactExists = UOM_CATALOG.some(u => u.code.toLowerCase() === q);
+      if (q && !exactExists) {
+        const cleanCustom = query.trim().toUpperCase().replace(/['"<>\\]/g, '').slice(0, 12);
+        if (cleanCustom) {
+          html += `<button type="button" onmousedown="event.preventDefault(); selectUom(${idx}, '${cleanCustom}')" class="w-full px-2.5 py-2 text-left text-xs border-t border-[var(--border)] tint-primary font-semibold cursor-pointer">+ Pakai satuan "${escHtml(cleanCustom)}"</button>`;
+        }
+      }
+      if (!html) {
+        html = `<div class="px-3 py-2.5 text-xs text-[var(--muted-foreground)]">Tidak ditemukan. Ketik satuan lalu tekan Enter.</div>`;
+      }
+      return html;
+    }
+
+    function openUomDropdown(idx, showAll) {
+      document.querySelectorAll('[id^="uom-menu-"]').forEach(el => {
+        if (el.id !== `uom-menu-${idx}`) el.classList.add('hidden');
+      });
+      const it = getActiveDraftObj().items[idx];
+      const inp = document.getElementById(`uom-input-${idx}`);
+      const menu = document.getElementById(`uom-menu-${idx}`);
+      if (!it || !inp || !menu) return;
+      menu.innerHTML = buildUomMenuHtml(idx, it.itemType, showAll ? '' : inp.value, it.uom);
+      menu.classList.remove('hidden');
+    }
+
+    function filterUomDropdown(idx, query) {
+      const it = getActiveDraftObj().items[idx];
+      const menu = document.getElementById(`uom-menu-${idx}`);
+      if (!it || !menu) return;
+      menu.innerHTML = buildUomMenuHtml(idx, it.itemType, query, it.uom);
+      menu.classList.remove('hidden');
+    }
+
+    function selectUom(idx, code) {
+      const clean = (code || '').trim().toUpperCase();
+      if (!clean) return closeUomDropdown(idx);
+      updateDraft(idx, 'uom', clean);
+    }
+
+    function closeUomDropdown(idx) {
+      const menu = document.getElementById(`uom-menu-${idx}`);
+      if (menu) menu.classList.add('hidden');
+      const it = getActiveDraftObj().items[idx];
+      const inp = document.getElementById(`uom-input-${idx}`);
+      if (it && inp) {
+        const typed = inp.value.trim().toUpperCase();
+        if (typed && typed !== it.uom) updateDraft(idx, 'uom', typed);
+        else inp.value = it.uom;
+      }
+    }
+
+    function handleUomKey(e, idx) {
+      if (e.key === 'Escape') {
+        const it = getActiveDraftObj().items[idx];
+        if (it) e.target.value = it.uom;
+        const menu = document.getElementById(`uom-menu-${idx}`);
+        if (menu) menu.classList.add('hidden');
+        e.target.blur();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = e.target.value.trim();
+        const it = getActiveDraftObj().items[idx];
+        if (!q || !it) return closeUomDropdown(idx);
+        const ql = q.toLowerCase();
+        const match = UOM_CATALOG.find(u => u.code.toLowerCase() === ql)
+          || UOM_CATALOG.find(u => u.types.includes(it.itemType) && (u.code.toLowerCase().includes(ql) || u.label.toLowerCase().includes(ql) || (u.kw || '').toLowerCase().includes(ql)))
+          || UOM_CATALOG.find(u => u.code.toLowerCase().includes(ql) || u.label.toLowerCase().includes(ql) || (u.kw || '').toLowerCase().includes(ql));
+        selectUom(idx, match ? match.code : q.toUpperCase().slice(0, 12));
+      }
+    }
+
+    function renderUomCombobox(idx, uomVal) {
+      return `
+        <div class="relative flex-1 min-w-[92px]">
+          <input id="uom-input-${idx}" type="text" autocomplete="off" value="${escHtml(uomVal)}"
+            onfocus="openUomDropdown(${idx}, true); this.select();"
+            oninput="filterUomDropdown(${idx}, this.value)"
+            onkeydown="handleUomKey(event, ${idx})"
+            onblur="setTimeout(() => closeUomDropdown(${idx}), 120)"
+            placeholder="Cari satuan..."
+            title="Klik atau ketik untuk mencari satuan (contoh: PCS, INCH, M2, LS, HOK)"
+            class="input-ui w-full pl-2.5 pr-6 py-1.5 font-mono text-xs font-semibold uppercase" />
+          <button type="button" tabindex="-1" onmousedown="event.preventDefault(); const inp=document.getElementById('uom-input-${idx}'); if(inp){ inp.focus(); openUomDropdown(${idx}, true); }" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer p-0.5" title="Buka daftar satuan">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="uom-menu-${idx}" class="hidden absolute left-0 sm:right-0 sm:left-auto z-40 mt-1 w-64 max-h-56 overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--card)] soft-shadow"></div>
+        </div>
+      `;
+    }
+
     function submitDraftPR() {
       const d = state.draftPR;
       if (!d.items.length) return toast('Tambahkan minimal 1 item untuk PR.', 'error');
@@ -1312,8 +1481,8 @@
               ${d.items.length === 0 ? `<div class="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Form masih kosong. Klik tombol <strong>+ Material</strong>, <strong>+ Jasa</strong>, atau <strong>+ Labour</strong> di atas untuk menambahkan baris item.</div>` : `
                 <!-- Judul Kolom Desktop -->
                 <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-3.5 py-2 rounded-lg bg-[var(--content)]/60 border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)]">
-                  <div class="md:col-span-5">Kategori &amp; Nama Material / Jasa / Labour</div>
-                  <div class="md:col-span-3">Qty &amp; Satuan / Org × Hari (HOK)</div>
+                  <div class="md:col-span-4">Kategori &amp; Nama Material / Jasa / Labour</div>
+                  <div class="md:col-span-4">Qty &amp; Satuan (Bisa Ketik Cari)</div>
                   <div class="md:col-span-2 text-right">Harga / Tarif Satuan</div>
                   <div class="md:col-span-2 text-right">Total (+PPN)</div>
                 </div>
@@ -1324,32 +1493,33 @@
                     const whtAmt = base * (getRate('wht', it.whtCode) / 100);
                     const adv = !!state.showAdvIdx[i];
                     const lblDesc  = it.itemType === 'MATERIAL' ? 'Nama Material' : it.itemType === 'SERVICE' ? 'Nama Pekerjaan Jasa' : 'Jenis Tenaga Kerja (Labour)';
-                    const lblQty   = it.itemType === 'LABOR' ? 'Jumlah Orang × Hari = HOK' : 'Qty & Satuan';
-                    const lblPrice = it.itemType === 'LABOR' ? 'Tarif per HOK (Rp)' : 'Harga Satuan (Rp)';
+                    const lblQty   = it.itemType === 'LABOR' ? 'Org × Durasi & Satuan (Cari)' : 'Qty & Satuan (Pilih / Ketik Cari)';
+                    const lblPrice = it.itemType === 'LABOR' ? `Tarif per ${it.uom || 'HOK'} (Rp)` : `Harga per ${it.uom || 'Satuan'} (Rp)`;
                     return `
                       <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
-                          <div class="md:col-span-5 space-y-1">
+                          <div class="md:col-span-4 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                               ${badgeType(it.itemType)}
                               <span class="text-[var(--muted-foreground)] font-medium">${lblDesc}</span>
                               ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `<button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup lembur' : '+ Lembur / Makan'}</button>` : ''}
                             </div>
-                            <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" placeholder="Ketik ${lblDesc.toLowerCase()}..." class="input-ui w-full px-2.5 py-1.5 font-medium" />
+                            <input value="${escHtml(it.desc)}" onchange="updateDraft(${i},'desc',this.value)" placeholder="Ketik ${lblDesc.toLowerCase()}..." class="input-ui w-full px-2.5 py-1.5 font-medium" />
                           </div>
-                          <div class="md:col-span-3 space-y-1">
+                          <div class="md:col-span-4 space-y-1">
                             <label class="block text-[var(--muted-foreground)] font-medium">${lblQty}</label>
                             ${it.itemType === 'LABOR' ? `
-                              <div class="flex items-center gap-1 text-[var(--muted-foreground)]">
+                              <div class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
                                 <input type="number" min="1" value="${it.manpower||1}" onchange="updateDraft(${i},'manpower',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" title="Jumlah Orang" />
-                                <span>org ×</span>
-                                <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" title="Jumlah Hari" />
-                                <span>hr = <strong>${it.qtyOrdered} HOK</strong></span>
+                                <span class="shrink-0">×</span>
+                                <input type="number" min="1" value="${it.duration||1}" onchange="updateDraft(${i},'duration',this.value)" class="input-ui w-12 px-1.5 py-1.5 text-center tabular" title="Jumlah Hari / Durasi" />
+                                <span class="shrink-0">= <strong class="text-[var(--foreground)] tabular">${it.qtyOrdered}</strong></span>
+                                ${renderUomCombobox(i, it.uom || 'HOK')}
                               </div>
                             ` : `
                               <div class="flex items-center gap-1.5">
-                                <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-20 px-2.5 py-1.5 text-right tabular" title="Jumlah / Qty" />
-                                <input value="${it.uom}" onchange="updateDraft(${i},'uom',this.value)" class="input-ui w-16 px-1.5 py-1.5 font-mono text-center" title="Satuan (PCS/SAK/LS/M2)" />
+                                <input type="number" min="1" value="${it.qtyOrdered}" onchange="updateDraft(${i},'qtyOrdered',this.value)" class="input-ui w-24 px-2.5 py-1.5 text-right tabular" title="Jumlah / Qty" />
+                                ${renderUomCombobox(i, it.uom)}
                               </div>
                             `}
                           </div>
