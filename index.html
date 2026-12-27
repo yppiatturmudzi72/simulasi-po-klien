@@ -866,10 +866,14 @@
             ${group('Labour / Tenaga Kerja (Non-Stok · Timesheet)', 'LABOR')}
             <div class="flex justify-end pt-2">
               <div class="w-full sm:w-80 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-1.5 text-xs tabular">
-                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Subtotal + Ongkir + PPN + Materai</span><strong>${rp(c.grandTotal)}</strong></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Subtotal (Mat / Jasa / Labour)</span><span>${rp(c.subtotal)}</span></div>
+                ${c.landed > 0 ? `<div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Ongkir / Landed Cost</span><span>${rp(c.landed)}</span></div>` : ''}
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">PPN (+)</span><strong>${rp(c.vat)}</strong></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Bea Materai (+)</span><span>${rp(c.stamp)}</span></div>
+                <div class="flex justify-between font-bold text-sm border-t border-[var(--border)] pt-2"><span>Grand Total PO</span><span>${rp(c.grandTotal)}</span></div>
                 <div class="flex justify-between text-[var(--warning)]"><span>Estimasi Potongan PPh (-)</span><span>-${rp(c.wht)}</span></div>
                 ${c.retention > 0 ? `<div class="flex justify-between text-[var(--primary)]"><span>Retensi Jasa ${po.retentionPct}% (-)</span><span>-${rp(c.retention)}</span></div>` : ''}
-                <div class="flex justify-between font-bold text-sm border-t border-[var(--border)] pt-2"><span>Estimasi Net Bayar</span><span>${rp(c.netEst)}</span></div>
+                <div class="flex justify-between font-bold border-t border-[var(--border)] pt-1.5 text-[var(--success)]"><span>Estimasi Net Bayar ke Mitra</span><span>${rp(c.netEst)}</span></div>
               </div>
             </div>
           </div>
@@ -1205,12 +1209,19 @@
               <div class="space-y-2.5">
                 ${d.items.map((it, i) => {
                   const base = calcItemBase(it);
+                  const vatRate = getRate('vat', it.vatCode);
+                  const whtRate = getRate('wht', it.whtCode);
+                  const vatAmt = base * (vatRate / 100);
+                  const whtAmt = base * (whtRate / 100);
                   const adv = !!state.showAdvIdx[i];
                   return `
                     <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
                       <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                         <div class="md:col-span-5 space-y-1">
-                          <div class="flex items-center gap-2">${badgeType(it.itemType)} <button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup opsi' : '⚙ Pajak / Lembur'}</button></div>
+                          <div class="flex flex-wrap items-center gap-2">
+                            ${badgeType(it.itemType)}
+                            ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `<button onclick="toggleAdv(${i})" class="text-[var(--primary)] hover:underline cursor-pointer">${adv ? 'Tutup lembur' : '+ Lembur / Makan'}</button>` : ''}
+                          </div>
                           <input value="${it.desc}" onchange="updateDraft(${i},'desc',this.value)" class="input-ui w-full px-2.5 py-1.5 font-medium" />
                         </div>
                         <div class="md:col-span-3">
@@ -1232,23 +1243,35 @@
                           <input type="number" min="0" step="1000" value="${it.unitPrice}" onchange="updateDraft(${i},'unitPrice',this.value)" class="input-ui w-full px-2.5 py-1.5 text-right tabular" />
                         </div>
                         <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 tabular">
-                          <strong class="text-sm">${rp(base)}</strong>
+                          <div class="text-right">
+                            <strong class="text-sm">${rp(base + vatAmt)}</strong>
+                            ${whtAmt > 0 ? `<div class="text-[var(--warning)] text-xs">PPh -${rp(whtAmt)}</div>` : ''}
+                          </div>
                           <button onclick="removeDraftItem(${i})" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
                         </div>
                       </div>
 
-                      ${adv ? `
-                        <div class="pt-2.5 border-t border-[var(--border)] flex flex-wrap gap-3 items-center">
-                          <label class="flex items-center gap-1.5">PPN:
-                            <select onchange="updateDraft(${i},'vatCode',this.value)" class="input-ui px-2 py-1">${state.taxRates.vat.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
+                      <!-- Baris Perpajakan Langsung Terlihat & Mudah Diubah -->
+                      <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                            <span>PPN:</span>
+                            <select onchange="updateDraft(${i},'vatCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.vat.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
                           </label>
-                          <label class="flex items-center gap-1.5">PPh:
-                            <select onchange="updateDraft(${i},'whtCode',this.value)" class="input-ui px-2 py-1">${state.taxRates.wht.map(t=>`<option value="${t.code}" ${it.whtCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
+                          <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                            <span>PPh:</span>
+                            <select onchange="updateDraft(${i},'whtCode',this.value)" class="input-ui px-2 py-1 text-xs">${state.taxRates.wht.map(t=>`<option value="${t.code}" ${it.whtCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
                           </label>
-                          ${it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `
-                            <label class="flex items-center gap-1.5">Lembur (Jam): <input type="number" min="0" value="${it.overtimeHours||0}" onchange="updateDraft(${i},'overtimeHours',this.value)" class="input-ui w-16 px-2 py-1 tabular" /></label>
-                            <label class="flex items-center gap-1.5">Uang Makan: <input type="number" min="0" step="50000" value="${it.allowance||0}" onchange="updateDraft(${i},'allowance',this.value)" class="input-ui w-24 px-2 py-1 tabular" /></label>
-                          ` : ''}
+                        </div>
+                        <div class="text-[var(--muted-foreground)] tabular">
+                          DPP: ${rp(base)} · PPN: +${rp(vatAmt)} · PPh: -${rp(whtAmt)}
+                        </div>
+                      </div>
+
+                      ${adv && it.itemType === 'LABOR' && state.policy.enableLaborOvertime ? `
+                        <div class="pt-2 border-t border-[var(--border)] flex flex-wrap gap-3 items-center">
+                          <label class="flex items-center gap-1.5">Lembur (Jam): <input type="number" min="0" value="${it.overtimeHours||0}" onchange="updateDraft(${i},'overtimeHours',this.value)" class="input-ui w-16 px-2 py-1 tabular" /></label>
+                          <label class="flex items-center gap-1.5">Uang Makan / Transport: <input type="number" min="0" step="50000" value="${it.allowance||0}" onchange="updateDraft(${i},'allowance',this.value)" class="input-ui w-24 px-2 py-1 tabular" /></label>
                         </div>
                       ` : ''}
                     </div>
@@ -1257,18 +1280,22 @@
               </div>
             </div>
 
-            <!-- Ringkasan Bersih + Tombol Submit -->
-            <div class="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div class="space-y-1 text-[var(--muted-foreground)]">
-                <div>Subtotal: Material <strong>${rp(c.subMat)}</strong> · Jasa <strong>${rp(c.subSrv)}</strong> · Labour <strong>${rp(c.subLab)}</strong></div>
-                <div>PPN + Materai: <strong>${rp(c.vat + c.stamp)}</strong> · Est. Potong PPh: <strong class="text-[var(--warning)]">-${rp(c.wht)}</strong>${c.retention > 0 ? ` · Retensi 5%: <strong>-${rp(c.retention)}</strong>` : ''}</div>
+            <!-- Ringkasan Pajak & Total yang Jelas -->
+            <div class="pt-4 border-t border-[var(--border)] grid grid-cols-1 lg:grid-cols-2 gap-4 items-end">
+              <div class="space-y-1.5 text-[var(--muted-foreground)]">
+                <div class="font-semibold text-[var(--foreground)]">Ringkasan per Kategori</div>
+                <div>Material: <strong>${rp(c.subMat)}</strong> · Jasa: <strong>${rp(c.subSrv)}</strong> · Labour: <strong>${rp(c.subLab)}</strong></div>
+                <div>Catatan Pajak: PPN menambah nilai kontrak/PO; PPh (PPh 21 / PPh 23 / PPh Final) memotong pembayaran saat pelunasan tagihan.</div>
               </div>
-              <div class="flex items-center gap-4">
-                <div class="text-right tabular">
-                  <div class="text-[var(--muted-foreground)]">Grand Total PO</div>
-                  <div class="text-lg font-bold">${rp(c.grandTotal)}</div>
-                </div>
-                <button onclick="submitDraftPO()" class="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer soft-shadow">Ajukan PO →</button>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-1.5 tabular">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Subtotal (DPP)</span><span>${rp(c.subtotal)}</span></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Total PPN (+)</span><strong>${rp(c.vat)}</strong></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Bea Materai (+)</span><span>${rp(c.stamp)}</span></div>
+                <div class="flex justify-between font-bold text-sm border-t border-[var(--border)] pt-1.5"><span>Grand Total PO</span><span>${rp(c.grandTotal)}</span></div>
+                <div class="flex justify-between text-[var(--warning)]"><span>Estimasi Potong PPh (-)</span><span>-${rp(c.wht)}</span></div>
+                ${c.retention > 0 ? `<div class="flex justify-between text-[var(--primary)]"><span>Retensi Jasa ${d.retentionPct}% (-)</span><span>-${rp(c.retention)}</span></div>` : ''}
+                <div class="flex justify-between font-bold text-[var(--success)] border-t border-[var(--border)] pt-1.5"><span>Estimasi Net Bayar ke Mitra</span><span>${rp(c.netEst)}</span></div>
+                <button onclick="submitDraftPO()" class="mt-2 w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer soft-shadow">Ajukan PO →</button>
               </div>
             </div>
           </section>
@@ -1418,16 +1445,32 @@
     }
 
     function exportCSV() {
-      const lines = ['Nomor,Tipe,Mitra_Toko,Status,Total'];
-      state.pos.forEach(p => lines.push(`${p.poNumber},PO,"${p.vendorName}",${p.status},${Math.round(calcPO(p).grandTotal)}`));
-      state.directExpenses.forEach(e => lines.push(`${e.expenseNumber},KASBON,"${e.merchant}",${e.status},${e.amount}`));
+      const lines = ['Nomor,Tipe,Mitra_Toko,Status,DPP,PPN,Estimasi_PPh,Materai,Grand_Total'];
+      state.pos.forEach(p => {
+        const c = calcPO(p);
+        lines.push(`${p.poNumber},PO,"${p.vendorName}",${p.status},${Math.round(c.subtotal)},${Math.round(c.vat)},${Math.round(c.wht)},${Math.round(c.stamp)},${Math.round(c.grandTotal)}`);
+      });
+      state.directExpenses.forEach(e => lines.push(`${e.expenseNumber},KASBON,"${e.merchant}",${e.status},${e.amount},0,0,0,${e.amount}`));
       const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
       const a = document.createElement('a'); a.href = url; a.download = `Laporan_Akhir_${state.project.id}.csv`; a.click(); URL.revokeObjectURL(url);
-      toast('CSV Laporan Akhir berhasil diunduh!', 'success');
+      toast('CSV Laporan Akhir (+ PPN & PPh) berhasil diunduh!', 'success');
     }
 
     function renderReports() {
       const b = state.project.budgets;
+      // Hitung Rekap Perpajakan dari semua PO aktif
+      let totPPN = 0, totPPh21 = 0, totPPh23 = 0, totPPhFinal = 0, totMaterai = 0;
+      state.pos.filter(p => p.status !== 'REJECTED').forEach(po => {
+        const c = calcPO(po);
+        totPPN += c.vat; totMaterai += c.stamp;
+        po.items.forEach(it => {
+          const amt = calcItemBase(it) * ((it.whtRate || 0) / 100);
+          if (it.whtCode === 'PPH21') totPPh21 += amt;
+          else if (it.whtCode === 'PPH23') totPPh23 += amt;
+          else if ((it.whtCode || '').startsWith('PPH4_2')) totPPhFinal += amt;
+        });
+      });
+
       const row = (lbl, k) => {
         const x = b[k]; const pct = Math.min(100, Math.round(((x.committed + x.spent) / x.allocated) * 100));
         return `
@@ -1461,7 +1504,33 @@
           </section>
 
           <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
-            <h3 class="text-sm font-bold">2. Kendali Barang Dipakai Pegawai &amp; Log Kerja Lapangan</h3>
+            <h3 class="text-sm font-bold">2. Rekap Perpajakan (PPN Masukan, PPh &amp; Materai)</h3>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular">
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+                <div class="text-[var(--muted-foreground)]">Total PPN Masukan</div>
+                <div class="text-sm font-bold mt-1 text-[var(--primary)]">${rp(totPPN)}</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">Bea Materai: ${rp(totMaterai)}</div>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+                <div class="text-[var(--muted-foreground)]">PPh 21 (Labour / Pegawai)</div>
+                <div class="text-sm font-bold mt-1 text-[var(--warning)]">${rp(totPPh21)}</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">Tenaga kerja perorangan</div>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+                <div class="text-[var(--muted-foreground)]">PPh 23 (Jasa Umum 2%)</div>
+                <div class="text-sm font-bold mt-1 text-[var(--warning)]">${rp(totPPh23)}</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">Jasa teknik / non-konstruksi</div>
+              </div>
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5">
+                <div class="text-[var(--muted-foreground)]">PPh Final Ps. 4(2)</div>
+                <div class="text-sm font-bold mt-1 text-[var(--warning)]">${rp(totPPhFinal)}</div>
+                <div class="text-[var(--muted-foreground)] mt-0.5">Jasa konstruksi sesuai SBU</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
+            <h3 class="text-sm font-bold">3. Kendali Barang Dipakai Pegawai &amp; Log Kerja Lapangan</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1.5">
                 <div class="font-bold">Serah Terima Barang (${state.materialHandovers.length})</div>
@@ -1476,7 +1545,7 @@
 
           <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
             <div class="flex justify-between items-center">
-              <h3 class="text-sm font-bold">3. Arsip Struk &amp; Lampiran (${state.attachments.length} File)</h3>
+              <h3 class="text-sm font-bold">4. Arsip Struk &amp; Lampiran (${state.attachments.length} File)</h3>
               <label class="no-print px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">+ Upload Struk<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadFile(this,null,'${state.project.id}','Struk Tambahan')" /></label>
             </div>
             <div class="space-y-2">
@@ -1542,9 +1611,13 @@
             <div class="text-right">${badgeStatus(po.status)}<div class="mt-1 font-bold">${po.vendorName}</div><div class="text-[var(--muted-foreground)]">${po.orderDate}</div></div>
           </div>
           ${sec('A. MATERIAL', 'MATERIAL')}${sec('B. JASA', 'SERVICE')}${sec('C. LABOUR / TENAGA KERJA', 'LABOR')}
-          <div class="flex justify-end"><div class="w-72 rounded-xl border border-[var(--border)] p-3.5 space-y-1 tabular">
-            <div class="flex justify-between"><span>Grand Total (+PPN &amp; Materai)</span><strong>${rp(c.grandTotal)}</strong></div>
-            <div class="flex justify-between text-[var(--warning)]"><span>Estimasi PPh (-)</span><span>-${rp(c.wht)}</span></div>
+          <div class="flex justify-end"><div class="w-80 rounded-xl border border-[var(--border)] p-3.5 space-y-1 tabular">
+            <div class="flex justify-between"><span>Subtotal (DPP)</span><span>${rp(c.subtotal)}</span></div>
+            ${c.landed > 0 ? `<div class="flex justify-between"><span>Ongkir / Landed Cost</span><span>${rp(c.landed)}</span></div>` : ''}
+            <div class="flex justify-between"><span>PPN (+)</span><strong>${rp(c.vat)}</strong></div>
+            <div class="flex justify-between"><span>Bea Materai (+)</span><span>${rp(c.stamp)}</span></div>
+            <div class="flex justify-between font-bold border-t border-[var(--border)] pt-1"><span>Grand Total PO</span><span>${rp(c.grandTotal)}</span></div>
+            <div class="flex justify-between text-[var(--warning)]"><span>Estimasi Potong PPh (-)</span><span>-${rp(c.wht)}</span></div>
             ${c.retention > 0 ? `<div class="flex justify-between text-[var(--primary)]"><span>Retensi ${po.retentionPct}% (-)</span><span>-${rp(c.retention)}</span></div>` : ''}
             <div class="flex justify-between font-bold border-t border-[var(--border)] pt-1.5"><span>Estimasi Net Bayar</span><span>${rp(c.netEst)}</span></div>
           </div></div>
