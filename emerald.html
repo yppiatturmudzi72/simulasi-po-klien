@@ -754,6 +754,17 @@
       state.view = v;
       render();
     }
+    function openCreateMode(mode) {
+      const u = currentUser();
+      if (u.id === 'MITRA' || u.id === 'CLIENT') {
+        toast('🔒 Portal Eksternal terisolasi dari workspace ERP internal.', 'warn');
+        state.view = 'portal';
+        return render();
+      }
+      state.createMode = (mode === 'PR' || mode === 'PO') ? mode : 'PR';
+      state.view = 'po_create';
+      render();
+    }
     function setSearch(q) { state.searchQuery = q || ''; render(); }
     function resetDemo() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} state = INITIAL_DATA(); state.screen = 'app'; toast('Data demo dikembalikan ke awal.', 'info'); render(); }
 
@@ -1717,19 +1728,20 @@
       `;
     }
 
-    // LAYAR 4A: DAFTAR PURCHASE ORDERS
+    // LAYAR 4A: DAFTAR PR & PURCHASE ORDERS
     function renderPOList() {
       const q = (state.searchQuery || '').toLowerCase();
       const rows = state.pos.filter(p => {
         const v = vendorById(p.vendorId);
         return (state.poFilter === 'ALL' || p.poType === state.poFilter) && (!q || p.poNumber.toLowerCase().includes(q) || v.name.toLowerCase().includes(q));
       });
+      const prRows = (state.prs || []).filter(pr => !q || pr.prNumber.toLowerCase().includes(q) || (pr.title || '').toLowerCase().includes(q) || (pr.requester || '').toLowerCase().includes(q));
       return `
-        <div class="space-y-5">
+        <div class="space-y-6">
           <div class="flex flex-wrap justify-between items-end gap-3">
             <div>
-              <div class="font-mono text-xs text-[var(--primary)] font-semibold">MULTI-TIPE: MATERIAL · JASA · LABOUR · MIXED</div>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">DAFTAR PURCHASE ORDERS</h1>
+              <div class="font-mono text-xs text-[var(--primary)] font-semibold">ALUR PENGADAAN · PR INTERNAL → PO VENDOR (MATERIAL · JASA · LABOUR · MIXED)</div>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">DAFTAR PR &amp; PURCHASE ORDERS</h1>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex gap-1 text-xs">
@@ -1737,14 +1749,64 @@
                   <button onclick="state.poFilter='${k}'; render();" class="px-3 py-1.5 rounded-[8px] cursor-pointer ${state.poFilter===k?'bg-[var(--primary)] text-[var(--on-primary)] font-semibold':'bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--on-surface-variant)]'}">${l}</button>
                 `).join('')}
               </div>
-              <button onclick="openScreenView('po_create')" class="px-4 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">+ Buat PO Baru</button>
+              <button onclick="openCreateMode('PR')" class="px-4 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] text-xs font-semibold cursor-pointer">+ Buat PR (Permintaan)</button>
+              <button onclick="openCreateMode('PO')" class="px-4 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">+ Buat PO Baru</button>
             </div>
           </div>
 
+          <!-- BAGIAN 1: DAFTAR PR (PERMINTAAN INTERNAL) -->
+          <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+            <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <div class="font-semibold text-xs">1. Daftar Purchase Request / PR (Permintaan Internal)</div>
+                <div class="text-[11px] text-[var(--on-surface-variant)]">Kebutuhan barang/jasa/labour dari tim lapangan. Setelah disetujui PM, klik <strong>Konversi → PO</strong> untuk diterbitkan ke Vendor.</div>
+              </div>
+              <button onclick="openCreateMode('PR')" class="px-3 py-1 rounded-[8px] border border-[var(--secondary)] text-[var(--secondary)] bg-[var(--surface-container-lowest)] text-xs font-semibold cursor-pointer">+ Buat PR Baru</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] bg-[var(--surface-container-lowest)]">
+                    <th class="p-3 font-semibold">Nomor PR</th>
+                    <th class="p-3 font-semibold">Keperluan &amp; Pengaju</th>
+                    <th class="p-3 font-semibold">Status</th>
+                    <th class="p-3 font-semibold text-right">Estimasi Total</th>
+                    <th class="p-3 font-semibold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                  ${prRows.length ? prRows.map(pr => {
+                    const c = calcPO(pr);
+                    return `
+                      <tr class="hover:bg-[var(--surface-container-low)]/60">
+                        <td class="p-3 font-mono font-semibold whitespace-nowrap"><div>${pr.prNumber}</div><div class="text-[11px] font-normal text-[var(--on-surface-variant)]">Butuh: ${fmtDate(pr.requiredDate)}</div></td>
+                        <td class="p-3"><div class="font-semibold">${escHtml(pr.title)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(pr.requester)} · ${pr.items.length} baris item</div></td>
+                        <td class="p-3 whitespace-nowrap">${badgeSt(pr.status)}</td>
+                        <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                          ${pr.status === 'APPROVED'
+                            ? `<button onclick="convertPRToPO('${pr.id}')" class="px-3 py-1 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi → PO</button>`
+                            : pr.status === 'PENDING_APPROVAL'
+                            ? `<button onclick="openScreenView('approvals')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Buka Inbox</button>`
+                            : `<span class="text-[11px] text-[var(--on-surface-variant)]">Selesai</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `<tr><td colspan="5" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada PR. Klik <strong>+ Buat PR Baru</strong> untuk mengajukan permintaan internal.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BAGIAN 2: DAFTAR PURCHASE ORDERS (PO KE VENDOR) -->
           <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+            <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+              <div class="font-semibold text-xs">2. Daftar Purchase Orders / PO (Pesanan Resmi ke Vendor)</div>
+              <span class="font-mono text-[11px] text-[var(--on-surface-variant)]">${rows.length} dokumen PO</span>
+            </div>
             <table class="w-full text-left border-collapse text-xs">
               <thead>
-                <tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
+                <tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
                   <th class="p-3 font-semibold">Nomor PO</th>
                   <th class="p-3 font-semibold">Tipe PO</th>
                   <th class="p-3 font-semibold">Vendor &amp; Kualifikasi SBU</th>
@@ -1776,7 +1838,7 @@
       `;
     }
 
-    // LAYAR 4B: EDITOR BUAT PO 2 KOLOM (68% KIRI EDITOR PUTIH / 32% KANAN STICKY RINGKASAN & RAB)
+    // LAYAR 4B: EDITOR BUAT PR & PO 2 KOLOM (68% KIRI EDITOR PUTIH / 32% KANAN STICKY RINGKASAN & RAB)
     function renderPOCreate() {
       const isPR = state.createMode === 'PR';
       const d = activeDraft(); const c = calcPO(d);
@@ -1785,10 +1847,11 @@
       const sisaNow = state.project.rabTotal - Object.values(cats).reduce((s, x) => s + x.committed + x.spent, 0);
       const sisaAfter = sisaNow - c.dpp;
       const safe = sisaAfter >= 0;
+      const needsRoleSwitch = isPR ? !can('CREATE_PR') : !can('CREATE_PO');
       return `
         <div class="space-y-5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button onclick="openScreenView('po_list')" class="font-semibold text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">← Kembali ke Daftar PO</button>
+            <button onclick="openScreenView('po_list')" class="font-semibold text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">← Kembali ke Daftar PR &amp; PO</button>
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
                 <button onclick="state.createMode='PR'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buat PR (Permintaan Internal)</button>
@@ -1797,6 +1860,19 @@
               <button onclick="openScreenView('catalog')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">+ Ambil dari Katalog</button>
             </div>
           </div>
+
+          ${needsRoleSwitch ? `
+            <div class="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/60 p-3.5 flex flex-wrap justify-between items-center gap-3 text-[var(--on-warning-container)]">
+              <div>
+                <strong>🔒 Info Hak Akses (RBAC):</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>.
+                Anda tetap bisa melihat form ${isPR ? 'PR' : 'PO'} ini, namun untuk menyimpan &amp; mengajukan ${isPR ? 'PR' : 'PO'} gunakan peran <strong>${isPR ? 'Pengawas Lapangan atau Staf Pengadaan' : 'Staf Pengadaan'}</strong>.
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                ${isPR ? `<button onclick="loginAs('FIELD_OPS'); openCreateMode('PR');" class="px-3 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Ganti ke Pengawas Lapangan</button>` : ''}
+                <button onclick="loginAs('PROCUREMENT'); openCreateMode('${isPR ? 'PR' : 'PO'}');" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Ganti ke Staf Pengadaan</button>
+              </div>
+            </div>
+          ` : ''}
 
           ${!isPR && approvedPRs.length > 0 ? `
             <div class="rounded-[12px] border border-[var(--secondary)]/30 bg-[var(--secondary-container)]/40 p-3.5 flex flex-wrap justify-between items-center gap-2">
@@ -1951,10 +2027,13 @@
               <div class="font-mono text-xs text-[var(--primary)] font-semibold">VERIFIKASI LAPANGAN · MAC · BAST 1/2 · TIMESHEET</div>
               <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">PENERIMAAN (GRN &amp; BAST)</h1>
             </div>
-            <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
-              <button onclick="state.recTab='grn'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='grn'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. GRN Material (MAC)</button>
-              <button onclick="state.recTab='bast'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='bast'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">2. BAST 1/2 &amp; QC Jasa</button>
-              <button onclick="state.recTab='timesheet'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='timesheet'?'bg-[var(--tertiary)] text-[var(--on-tertiary)]':'text-[var(--on-surface-variant)]'}">3. Timesheet Labour</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
+                <button onclick="state.recTab='grn'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='grn'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. GRN Material (MAC)</button>
+                <button onclick="state.recTab='bast'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='bast'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">2. BAST 1/2 &amp; QC Jasa</button>
+                <button onclick="state.recTab='timesheet'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${state.recTab==='timesheet'?'bg-[var(--tertiary)] text-[var(--on-tertiary)]':'text-[var(--on-surface-variant)]'}">3. Timesheet Labour</button>
+              </div>
+              <button onclick="openCreateMode('PR')" class="px-3.5 py-2 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">+ Buat PR Lapangan</button>
             </div>
           </div>
 
@@ -2323,16 +2402,16 @@
 
       const groups = isUmkm ? [
         { title: 'Menu Inti (UMKM)', items: [
-          { id: 'rab',       label: 'Ringkasan RAB',    icon: 'donut_large' },
-          { id: 'approvals', label: 'Inbox Approval',   icon: 'inbox', badge: pendingApr || null },
-          { id: 'po_list',   label: 'Purchase Orders',  icon: 'receipt_long' },
-          { id: 'policy',    label: 'Policy Engine',    icon: 'tune' }
+          { id: 'rab',       label: 'Ringkasan RAB',        icon: 'donut_large' },
+          { id: 'approvals', label: 'Inbox Approval',       icon: 'inbox', badge: pendingApr || null },
+          { id: 'po_list',   label: 'PR & Purchase Orders', icon: 'receipt_long' },
+          { id: 'policy',    label: 'Policy Engine',        icon: 'tune' }
         ]}
       ] : [
         { title: 'Transaksi Pengadaan', items: [
           { id: 'rab',       label: 'Ringkasan RAB',          icon: 'donut_large' },
           { id: 'approvals', label: 'Inbox Approval',         icon: 'inbox', badge: pendingApr || null },
-          { id: 'po_list',   label: 'Purchase Orders',        icon: 'receipt_long' },
+          { id: 'po_list',   label: 'PR & Purchase Orders',   icon: 'receipt_long' },
           { id: 'receiving', label: 'Penerimaan (GRN & BAST)',icon: 'inventory_2' },
           { id: 'matching',  label: '3-Way Match & DP',       icon: 'account_balance' }
         ]},
@@ -2381,8 +2460,8 @@
       const crumbs = {
         rab: ['Transaksi Pengadaan', 'Ringkasan RAB & Audit Pack'],
         approvals: ['Transaksi Pengadaan', 'Inbox Approval'],
-        po_list: ['Transaksi Pengadaan', 'Purchase Orders'],
-        po_create: ['Transaksi Pengadaan', 'Buat PO Baru (Editor 68/32)'],
+        po_list: ['Transaksi Pengadaan', 'PR & Purchase Orders'],
+        po_create: ['Transaksi Pengadaan', state.createMode === 'PR' ? 'Buat PR Baru (Permintaan Internal)' : 'Buat PO Baru (Editor 68/32)'],
         receiving: ['Transaksi Pengadaan', 'Penerimaan (GRN & BAST)'],
         matching: ['Transaksi Pengadaan', '3-Way Match & DP'],
         catalog: ['Master Data', 'Katalog Item & Jasa'],
@@ -2404,9 +2483,10 @@
 
       const ctaBtn = document.getElementById('ctaNewPoBtn');
       if (ctaBtn) {
-        ctaBtn.classList.toggle('hidden', isExt || (!can('CREATE_PO') && !can('CREATE_PR')) || state.view === 'po_create');
+        ctaBtn.classList.toggle('hidden', isExt || state.view === 'po_create');
+        ctaBtn.setAttribute('onclick', can('CREATE_PO') ? "openScreenView('po_create')" : "openCreateMode('PR')");
         const sp = ctaBtn.querySelector('span:last-child');
-        if (sp) sp.textContent = can('CREATE_PO') ? 'Buat PR / PO' : 'Buat PR';
+        if (sp) sp.textContent = (!can('CREATE_PO') && can('CREATE_PR')) ? 'Buat PR' : 'Buat PR / PO';
       }
 
       document.getElementById('rbacBannerHost').innerHTML = `
