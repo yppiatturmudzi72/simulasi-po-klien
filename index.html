@@ -3,135 +3,262 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProcureFlow — Simulasi Purchase Order (UX Sederhana)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>ProcureFlow — Simulasi Purchase Order (Editorial Design System)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --background: #f8fafc;
-      --sidebar: #ffffff;
-      --card: #ffffff;
-      --content: #e2e8f0;
-      --foreground: #0f172a;
-      --muted-foreground: #64748b;
-      --border: #e2e8f0;
-      --card-border: #e2e8f0;
-      --primary: #2563eb;
-      --primary-foreground: #ffffff;
-      --success: #15803d;
-      --warning: #d97706;
-      --error: #dc2626;
-    }
-    body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 14px; }
-    .tabular { font-variant-numeric: tabular-nums; }
-    .tint-primary { background-color: color-mix(in srgb, var(--primary) 11%, transparent); color: var(--primary); }
-    .tint-success { background-color: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); }
-    .tint-warning { background-color: color-mix(in srgb, var(--warning) 13%, transparent); color: var(--warning); }
-    .tint-error   { background-color: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); }
-    .tint-muted   { background-color: color-mix(in srgb, var(--muted-foreground) 11%, transparent); color: var(--muted-foreground); }
-    .soft-shadow  { box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 6px 16px rgba(0,0,0,0.04); }
-    .nav-active   { background-color: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-weight: 600; }
-    .nav-idle:hover { background-color: color-mix(in srgb, var(--foreground) 5%, transparent); }
-    .input-ui {
+    /* LedgerFlow Editorial Design System V2.0 Tokens (scoped to .lf-editorial) */
+    .lf-editorial {
+      --background: #FAFAFA;
+      --sidebar: #FFFFFF;
+      --card: #FFFFFF;
+      --content: #F4F4F5;
+      --surface-container: #E4E4E7;
+      --foreground: #0A0A0A;
+      --muted-foreground: #52525B;
+      --border: #D4D4D8;
+      --outline: #18181B;
+      --primary: #000000;
+      --primary-container: #18181B;
+      --primary-foreground: #FFFFFF;
+      --success: #14532D;
+      --success-container: #DCFCE7;
+      --warning: #78350F;
+      --warning-container: #FEF3C7;
+      --error: #991B1B;
+      --error-container: #FEE2E2;
+      --on-error-container: #7F1D1D;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
       background-color: var(--background);
-      border: 1px solid var(--border);
       color: var(--foreground);
-      border-radius: 0.625rem;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    /* Typography Hierarchy */
+    .lf-editorial h1,
+    .lf-editorial h2,
+    .lf-editorial h3,
+    .lf-editorial .font-headline {
+      font-family: "Space Grotesk", sans-serif;
+      letter-spacing: -0.02em;
+    }
+    .lf-editorial .font-mono,
+    .lf-editorial .tabular {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    /* Strict 0px Architectural Radius & Zero Drop Shadows */
+    .lf-editorial [class*="rounded-"] { border-radius: 0px !important; }
+    .lf-editorial .status-dot { border-radius: 9999px !important; }
+    .lf-editorial .soft-shadow { box-shadow: none !important; }
+
+    /* Architectural Card Rules (2px #18181B top rule + 1px #D4D4D8 hairlines) */
+    .lf-editorial section.bg-\[var\(--card\)\] {
+      border-top: 2px solid var(--outline) !important;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .lf-card {
+      background-color: var(--card);
+      border-top: 2px solid var(--outline);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .lf-inverted {
+      background-color: #000000;
+      color: #FFFFFF;
+      border: 1px solid #18181B;
+    }
+
+    /* Semantic Status Tints (Strict LedgerFlow State Palette) */
+    .tint-primary {
+      background-color: #E4E4E7;
+      color: #0A0A0A;
+      border: 1px solid #18181B;
+    }
+    .tint-success {
+      background-color: var(--success-container);
+      color: var(--success);
+      border: 1px solid rgba(20, 83, 45, 0.3);
+    }
+    .tint-warning {
+      background-color: var(--warning-container);
+      color: var(--warning);
+      border: 1px solid rgba(120, 53, 15, 0.3);
+    }
+    .tint-error {
+      background-color: var(--error-container);
+      color: var(--on-error-container);
+      border: 1px solid rgba(153, 27, 27, 0.3);
+    }
+    .tint-muted {
+      background-color: var(--content);
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+    }
+
+    /* Editorial Table Headers */
+    .lf-editorial table thead tr {
+      background-color: var(--content) !important;
+      border-bottom: 1px solid var(--outline) !important;
+    }
+    .lf-editorial table thead th {
+      font-family: "Inter", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--foreground) !important;
+    }
+
+    /* Sharp Form Inputs */
+    .input-ui {
+      background-color: #FFFFFF;
+      border: 1px solid var(--outline);
+      color: var(--foreground);
+      border-radius: 0px !important;
+      transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
     }
     .input-ui:focus {
       outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+      border-color: #000000;
+      box-shadow: 0 0 0 1px #18181B;
     }
-    .switch-track { width: 38px; height: 22px; border-radius: 9999px; background-color: var(--border); position: relative; transition: background-color 0.2s; flex-shrink: 0; }
-    .switch-track.on { background-color: var(--primary); }
-    .switch-thumb { width: 18px; height: 18px; border-radius: 9999px; background-color: var(--card); position: absolute; top: 2px; left: 2px; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-    .switch-track.on .switch-thumb { transform: translateX(16px); }
+
+    /* Sharp Architectural Switch (0px) */
+    .switch-track {
+      width: 40px;
+      height: 22px;
+      border-radius: 0px !important;
+      background-color: #F4F4F5;
+      border: 1px solid #18181B;
+      position: relative;
+      transition: background-color 120ms ease-out;
+      flex-shrink: 0;
+    }
+    .switch-track.on { background-color: #000000; }
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 0px !important;
+      background-color: #18181B;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 120ms ease-out, background-color 120ms ease-out;
+    }
+    .switch-track.on .switch-thumb {
+      transform: translateX(18px);
+      background-color: #FFFFFF;
+    }
+
+    /* Primary Button Hover */
+    .lf-editorial button.bg-\[var\(--primary\)\]:hover {
+      background-color: var(--primary-container);
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: white !important; color: black !important; }
       #modalBackdrop { position: static !important; background: transparent !important; padding: 0 !important; }
-      .soft-shadow { box-shadow: none !important; }
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-0 m-0">
-  <div id="app" class="pb-10 flex flex-col lg:flex-row">
+<body class="lf-editorial antialiased p-0 m-0">
+  <div id="app" class="flex flex-col pb-12">
 
-    <!-- CLEAN MINIMAL SIDEBAR (Hanya 4 Menu Utama + Pengaturan di Bawah) -->
-    <aside class="no-print lg:w-60 lg:shrink-0 bg-[var(--sidebar)] border-b lg:border-b-0 lg:border-r border-[var(--border)] flex flex-col justify-between">
-      <div>
-        <div class="px-4 py-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            </div>
-            <div>
-              <div class="font-bold text-sm leading-tight">ProcureFlow</div>
-              <div class="text-xs text-[var(--muted-foreground)]">Simulasi PO · Non-Final</div>
-            </div>
-          </div>
-          <button onclick="resetDemo()" class="lg:hidden px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs cursor-pointer">Reset</button>
+    <!-- SHARED STICKY TOP NAVIGATION BAR (LedgerFlow Editorial Pattern) -->
+    <header class="no-print sticky top-0 z-30 bg-[#FFFFFF] border-b-2 border-[#18181B]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6 lg:gap-8 min-w-0">
+          <button type="button" onclick="openView('po_list')" class="flex items-center gap-2.5 text-[#0A0A0A] cursor-pointer shrink-0">
+            <span class="w-7 h-7 bg-[#000000] text-[#FFFFFF] inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">receipt_long</span>
+            </span>
+            <span class="font-headline text-[20px] font-semibold tracking-tight leading-none">ProcureFlow</span>
+          </button>
+
+          <!-- Primary Horizontal Navigation -->
+          <nav id="navList" aria-label="Primary navigation" class="hidden md:flex items-center gap-5 lg:gap-6"></nav>
         </div>
 
-        <nav id="navList" class="p-2.5 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible whitespace-nowrap text-xs"></nav>
-      </div>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- 3-Way Perspective Switcher (Sharp 0px Monochrome) -->
+          <div class="inline-flex border border-[#18181B] bg-[#FFFFFF] text-xs font-medium" id="rolePills"></div>
 
-      <div class="hidden lg:block p-3 border-t border-[var(--border)] space-y-1.5 text-xs">
-        <button onclick="openView('settings')" id="btnSettingsNav" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[var(--muted-foreground)] nav-idle cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span>Aturan Perusahaan</span>
-        </button>
-        <button onclick="resetDemo()" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[var(--muted-foreground)] nav-idle cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span>Reset Data Demo</span>
-        </button>
-      </div>
-    </aside>
+          <button onclick="openView('create_po')" id="ctaCreateBtn" class="px-3.5 py-2 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+            <span class="hidden sm:inline">Buat PR / PO</span>
+            <span class="sm:hidden">Baru</span>
+          </button>
 
-    <!-- MAIN WORKSPACE -->
-    <div class="flex-1 min-w-0 flex flex-col">
-
-      <!-- Clean Top Header with 3-Role Pill Switcher -->
-      <header class="no-print bg-[var(--card)] border-b border-[var(--border)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 id="headerTitle" class="text-base font-bold tracking-tight">Purchase Order</h1>
-            <span class="px-2 py-0.5 rounded-full tint-muted text-xs">Simulasi Fitur</span>
-          </div>
-          <p id="headerSub" class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">Proyek: Renovasi &amp; Instalasi MEP Gudang B (SPK/YON-VI/2026/088)</p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <!-- 3-Way Perspective Switcher (Sangat Mudah Dipahami Klien) -->
-          <div class="inline-flex rounded-xl p-1 bg-[var(--background)] border border-[var(--border)] text-xs font-medium" id="rolePills"></div>
-
-          <button onclick="openView('create_po')" id="ctaCreateBtn" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer soft-shadow hover:opacity-95 flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Buat PR / PO
+          <button onclick="resetDemo()" title="Reset Data Demo" class="px-2.5 py-2 border border-[#D4D4D8] hover:border-[#18181B] bg-[#FFFFFF] text-[#52525B] hover:text-[#0A0A0A] text-xs font-medium cursor-pointer transition-colors">
+            <span class="hidden lg:inline">Reset</span>
+            <span class="lg:hidden material-symbols-outlined text-[15px]" aria-hidden="true">restart_alt</span>
           </button>
         </div>
-      </header>
+      </div>
 
-      <!-- Clean Content Container -->
-      <main id="mainContent" class="p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-5 min-w-0"></main>
+      <!-- Mobile Horizontal Navigation Strip -->
+      <nav id="mobileNavList" aria-label="Mobile navigation" class="md:hidden border-t border-[#D4D4D8] bg-[#FFFFFF] px-4 flex items-center gap-4 overflow-x-auto whitespace-nowrap text-xs"></nav>
+    </header>
+
+    <!-- MAIN EDITORIAL WORKSPACE (max-w-6xl, 32px desktop gutter) -->
+    <div class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-10 flex flex-col gap-8">
+
+      <!-- Asymmetrical Editorial Masthead (8 col / 4 col split) -->
+      <section class="no-print grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-end pb-6 border-b-2 border-[#18181B]">
+        <div class="lg:col-span-8 flex flex-col gap-1.5">
+          <span id="headerIndex" class="font-mono text-xs uppercase tracking-widest text-[#52525B]">01 / PURCHASE ORDERS · SPK/YON-VI/2026/088</span>
+          <h1 id="headerTitle" class="font-headline text-3xl md:text-[42px] md:leading-[46px] font-bold tracking-tight text-[#0A0A0A]">Purchase Order</h1>
+        </div>
+        <div class="lg:col-span-4 lg:border-l lg:border-[#18181B] lg:pl-6 flex flex-col items-start gap-2.5">
+          <p id="headerSub" class="text-xs sm:text-[13px] leading-[18px] text-[#52525B]">Proyek Aktif: Renovasi &amp; Instalasi MEP Gudang B (SPK/YON-VI/2026/088)</p>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FFFFFF] border border-[#18181B] text-[#0A0A0A] font-mono text-[11px] uppercase">
+            <span class="status-dot w-1.5 h-1.5 bg-[#14532D]" aria-hidden="true"></span>
+            <span id="headerBadgeText">OPS · SIMULASI V3</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Dynamic View Container -->
+      <main id="mainContent" class="space-y-8 min-w-0"></main>
     </div>
   </div>
 
-  <!-- Subtle Floating Toast -->
-  <div id="toastArea" class="no-print hidden fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border bg-[var(--card)] px-4 py-3 text-xs font-medium soft-shadow flex items-center justify-between gap-3"></div>
+  <!-- Sharp Editorial Toast -->
+  <div id="toastArea" class="no-print hidden fixed bottom-4 right-4 z-50 max-w-sm border-2 border-[#18181B] bg-[#FFFFFF] px-4 py-3 text-xs font-medium flex items-center justify-between gap-3"></div>
 
-  <!-- Modal (Cetak PO, Cetak Invoice, Pratinjau Struk, Catat Kasbon) -->
-  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 soft-shadow">
-      <div class="no-print flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-        <h2 id="modalTitle" class="text-sm font-bold">Pratinjau</h2>
+  <!-- Sharp Editorial Modal (Cetak PO, Cetak Invoice, Pratinjau Struk, Catat Kasbon) -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-[#FFFFFF] border-t-4 border-[#000000] border-x border-b border-[#18181B] w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5">
+      <div class="no-print flex items-center justify-between gap-2 border-b-2 border-[#18181B] pb-3">
+        <h2 id="modalTitle" class="font-headline text-lg font-semibold text-[#0A0A0A]">Pratinjau</h2>
         <div class="flex items-center gap-2">
-          <button id="modalPrintBtn" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">🖨 Cetak / PDF</button>
-          <button onclick="closeModal()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs cursor-pointer">Tutup</button>
+          <button id="modalPrintBtn" onclick="window.print()" class="px-4 py-1.5 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] text-xs font-medium cursor-pointer flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">print</span>
+            <span>Cetak / PDF</span>
+          </button>
+          <button onclick="closeModal()" class="px-3.5 py-1.5 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-xs font-medium cursor-pointer">Tutup</button>
         </div>
       </div>
       <div id="modalBody" class="text-xs"></div>
@@ -345,38 +472,38 @@
     }
 
     function badgeType(t) {
-      if (t === 'MATERIAL') return '<span class="px-2 py-0.5 rounded-full tint-primary font-semibold text-xs">Material</span>';
-      if (t === 'SERVICE')  return '<span class="px-2 py-0.5 rounded-full tint-warning font-semibold text-xs">Jasa</span>';
-      if (t === 'LABOR')    return '<span class="px-2 py-0.5 rounded-full tint-success font-semibold text-xs">Labour</span>';
-      return `<span class="px-2 py-0.5 rounded-full tint-muted font-semibold text-xs">${t}</span>`;
+      if (t === 'MATERIAL') return '<span class="inline-flex items-center px-2 py-0.5 bg-[#000000] text-[#FFFFFF] font-mono text-[11px] uppercase tracking-wider font-medium">Material</span>';
+      if (t === 'SERVICE')  return '<span class="inline-flex items-center px-2 py-0.5 bg-[#FFFFFF] text-[#0A0A0A] border border-[#18181B] font-mono text-[11px] uppercase tracking-wider font-medium">Jasa</span>';
+      if (t === 'LABOR')    return '<span class="inline-flex items-center px-2 py-0.5 bg-[#E4E4E7] text-[#0A0A0A] border border-[#D4D4D8] font-mono text-[11px] uppercase tracking-wider font-medium">Labour</span>';
+      return `<span class="inline-flex items-center px-2 py-0.5 tint-muted font-mono text-[11px] uppercase tracking-wider font-medium">${t}</span>`;
     }
 
     function badgeStatus(st) {
       const m = {
-        DRAFT: ['Draft', 'tint-muted'],
-        PENDING_APPROVAL: ['Menunggu Persetujuan', 'tint-warning'],
-        APPROVED: ['Disetujui', 'tint-primary'],
-        ISSUED: ['Terkirim ke Vendor', 'tint-primary'],
-        PARTIALLY_FULFILLED: ['Diterima Sebagian', 'tint-warning'],
-        FULLY_FULFILLED: ['Diterima 100%', 'tint-success'],
-        CLOSED: ['Selesai & Lunas', 'tint-success'],
-        REJECTED: ['Ditolak', 'tint-error'],
-        PAID: ['Lunas', 'tint-success'],
-        UNPAID: ['Belum Lunas', 'tint-warning'],
-        MATCHED: ['Cocok (3-Way Match)', 'tint-success'],
-        QUANTITY_MISMATCH: ['Selisih Qty ⚠', 'tint-error'],
-        PRICE_MISMATCH: ['Selisih Harga ⚠', 'tint-error'],
-        FULLY_RECONCILED: ['DP Sudah Dipotong', 'tint-success']
+        DRAFT:               ['Draft',                'tint-muted',   '#52525B'],
+        PENDING_APPROVAL:    ['Menunggu Persetujuan', 'tint-warning', '#78350F'],
+        APPROVED:            ['Disetujui',            'tint-success', '#14532D'],
+        ISSUED:              ['Terkirim ke Vendor',   'tint-primary', '#0A0A0A'],
+        PARTIALLY_FULFILLED: ['Diterima Sebagian',    'tint-warning', '#78350F'],
+        FULLY_FULFILLED:     ['Diterima 100%',        'tint-success', '#14532D'],
+        CLOSED:              ['Selesai & Lunas',      'tint-success', '#14532D'],
+        REJECTED:            ['Ditolak',              'tint-error',   '#991B1B'],
+        PAID:                ['Lunas',                'tint-success', '#14532D'],
+        UNPAID:              ['Belum Lunas',          'tint-warning', '#78350F'],
+        MATCHED:             ['Cocok (3-Way Match)',  'tint-success', '#14532D'],
+        QUANTITY_MISMATCH:   ['Selisih Qty',          'tint-error',   '#991B1B'],
+        PRICE_MISMATCH:      ['Selisih Harga',        'tint-error',   '#991B1B'],
+        FULLY_RECONCILED:    ['DP Sudah Dipotong',    'tint-success', '#14532D']
       };
-      const [txt, cls] = m[st] || [st, 'tint-muted'];
-      return `<span class="px-2.5 py-0.5 rounded-full ${cls} font-semibold text-xs whitespace-nowrap">${txt}</span>`;
+      const [txt, cls, dot] = m[st] || [st, 'tint-muted', '#52525B'];
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 ${cls} font-medium text-[11px] uppercase tracking-wider whitespace-nowrap"><span class="status-dot w-1.5 h-1.5 shrink-0" style="background-color:${dot}" aria-hidden="true"></span><span>${txt}</span></span>`;
     }
 
     function toast(msg, kind = 'info') {
       const el = document.getElementById('toastArea');
-      const b = { info: 'border-[var(--primary)]', success: 'border-[var(--success)]', warn: 'border-[var(--warning)]', error: 'border-[var(--error)]' }[kind];
-      el.className = `no-print fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border-2 ${b} bg-[var(--card)] px-4 py-3 text-xs font-medium soft-shadow flex items-center justify-between gap-3`;
-      el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.classList.add('hidden')" class="text-[var(--muted-foreground)] cursor-pointer">✕</button>`;
+      const b = { info: 'border-[#000000]', success: 'border-[#14532D]', warn: 'border-[#78350F]', error: 'border-[#991B1B]' }[kind] || 'border-[#000000]';
+      el.className = `no-print fixed bottom-4 right-4 z-50 max-w-sm border-2 ${b} bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#0A0A0A] flex items-center justify-between gap-3`;
+      el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.classList.add('hidden')" class="text-[#52525B] hover:text-[#0A0A0A] cursor-pointer font-mono">✕</button>`;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
@@ -422,59 +549,72 @@
     }
 
     // ============================================================
-    // CHROME (SIDEBAR 4 MENU + 3-ROLE SWITCHER)
+    // CHROME (LEDGERFLOW STICKY TOP NAV + ASYMMETRICAL MASTHEAD)
     // ============================================================
     function renderChrome() {
       const pendingApr = state.approvals.filter(a => a.status === 'PENDING').length;
 
       const nav = [
-        { id: 'po_list', label: 'Purchase Order', activeOn: ['po_list', 'po_detail', 'create_po'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' },
-        { id: 'approvals', label: 'Persetujuan', badge: pendingApr || null, activeOn: ['approvals'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
-        { id: 'mitra', label: 'Vendor', activeOn: ['mitra'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>' },
-        { id: 'reports', label: 'Laporan & Struk', activeOn: ['reports'], icon: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>' }
+        { id: 'po_list',   label: 'Purchase Order',  activeOn: ['po_list', 'po_detail', 'create_po'] },
+        { id: 'approvals', label: 'Persetujuan',     badge: pendingApr || null, activeOn: ['approvals'] },
+        { id: 'mitra',     label: 'Vendor',          activeOn: ['mitra'] },
+        { id: 'reports',   label: 'Laporan & Struk', activeOn: ['reports'] },
+        { id: 'settings',  label: 'Aturan',          activeOn: ['settings'] }
       ];
 
       document.getElementById('navList').innerHTML = nav.map(n => {
         const active = n.activeOn.includes(state.view);
         return `
-          <button onclick="openView('${n.id}')" class="px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-colors ${active ? 'nav-active' : 'nav-idle text-[var(--muted-foreground)]'}">
-            <span class="flex items-center gap-2.5">${n.icon}<span>${n.label}</span></span>
-            ${n.badge ? `<span class="px-1.5 py-0.5 rounded-full bg-[var(--warning)] text-[var(--primary-foreground)] text-xs font-bold leading-none">${n.badge}</span>` : ''}
+          <button onclick="openView('${n.id}')" class="h-16 inline-flex items-center gap-2 border-b-2 text-[13px] cursor-pointer transition-colors ${active ? 'border-[#000000] text-[#0A0A0A] font-semibold' : 'border-transparent text-[#52525B] hover:text-[#0A0A0A] font-medium'}">
+            <span>${n.label}</span>
+            ${n.badge ? `<span class="px-1.5 py-0.5 bg-[#FEF3C7] text-[#78350F] border border-[#78350F]/30 font-mono text-[11px] font-semibold leading-none">${n.badge}</span>` : ''}
           </button>
         `;
-      }).join('') + `
-        <button onclick="openView('settings')" class="lg:hidden px-3 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer ${state.view === 'settings' ? 'nav-active' : 'text-[var(--muted-foreground)]'}">⚙ Aturan</button>
-      `;
+      }).join('');
 
-      const sBtn = document.getElementById('btnSettingsNav');
-      if (sBtn) sBtn.className = `w-full px-3 py-2 rounded-xl flex items-center gap-2.5 cursor-pointer ${state.view === 'settings' ? 'nav-active' : 'text-[var(--muted-foreground)] nav-idle'}`;
+      const mobNav = document.getElementById('mobileNavList');
+      if (mobNav) {
+        mobNav.innerHTML = nav.map(n => {
+          const active = n.activeOn.includes(state.view);
+          return `
+            <button onclick="openView('${n.id}')" class="py-2.5 inline-flex items-center gap-1.5 border-b-2 cursor-pointer ${active ? 'border-[#000000] text-[#0A0A0A] font-semibold' : 'border-transparent text-[#52525B]'}">
+              <span>${n.label}</span>
+              ${n.badge ? `<span class="px-1 py-0.5 bg-[#FEF3C7] text-[#78350F] font-mono text-[10px] leading-none">${n.badge}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+      }
 
       const roles = [
-        { id: 'COMPANY', label: 'Perusahaan' },
+        { id: 'COMPANY',  label: 'Perusahaan' },
         { id: 'APPROVER', label: 'Pimpinan' },
-        { id: 'MITRA', label: 'Vendor' }
+        { id: 'MITRA',    label: 'Vendor' }
       ];
-      document.getElementById('rolePills').innerHTML = roles.map(r => `
-        <button onclick="switchRole('${r.id}')" class="px-3 py-1 rounded-lg cursor-pointer transition-colors ${state.role === r.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${r.label}</button>
+      document.getElementById('rolePills').innerHTML = roles.map((r, idx) => `
+        <button onclick="switchRole('${r.id}')" class="px-2.5 sm:px-3 py-1.5 cursor-pointer transition-colors ${idx > 0 ? 'border-l border-[#18181B]' : ''} ${state.role === r.id ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">${r.label}</button>
       `).join('');
 
       const titles = {
-        po_list:   ['Purchase Order', `Proyek Aktif: ${state.project.name} (${state.project.spk})`],
-        po_detail: ['Detail Purchase Order', 'Kelola persetujuan, penerimaan, tagihan, pembayaran & struk dalam 1 halaman'],
-        create_po: ['Buat PR & Purchase Order', 'Mulai dari PR (Permintaan) atau langsung buat PO — PPN & PPh langsung terlihat'],
-        approvals: ['Persetujuan (Approval)', 'Tinjau dan setujui pengajuan PR, PO, atau kasbon lapangan'],
-        mitra:     ['Vendor', 'Kelola database vendor (NPWP/PKP/SBU/Blacklist) & simulasi Portal Vendor'],
-        reports:   ['Laporan Akhir & Arsip Struk', 'Realisasi RAB, rekap PPN/PPh, serah terima barang, arsip struk & CSV'],
-        settings:  ['Aturan Perusahaan', 'Sesuaikan fitur aktif agar cocok untuk UMKM maupun perusahaan proyek besar']
+        po_list:   [`01 / PURCHASE ORDERS · ${state.project.spk}`, 'Purchase Order', `Proyek Aktif: ${state.project.name} (${state.project.spk})`],
+        po_detail: [`01B / ORDER WORKSPACE · ${state.selectedPoId}`, 'Detail Purchase Order', 'Kelola persetujuan, penerimaan, kendali lapangan, tagihan, pembayaran & arsip struk dalam 1 ruang kerja.'],
+        create_po: ['01C / NEW REQUISITION & ORDER', 'Buat PR & Purchase Order', 'Mulai dari PR (Permintaan) atau langsung buat PO — satuan bisa diketik cari dan PPN/PPh selalu terlihat.'],
+        approvals: ['02 / APPROVAL QUEUE', 'Persetujuan', 'Tinjau dan setujui pengajuan PR, PO, atau nota belanja tunai lapangan sesuai aturan berjenjang.'],
+        mitra:     ['03 / VENDOR DIRECTORY & PORTAL', 'Vendor', 'Kelola database vendor (NPWP, PKP, SBU, status aktif/blokir) serta simulasi Portal Vendor.'],
+        reports:   ['04 / AUDIT PACK & RECEIPTS', 'Laporan & Struk', 'Realisasi RAB, rekap pajak PPN/PPh, riwayat pengambilan barang, arsip struk, dan ekspor CSV.'],
+        settings:  ['05 / COMPANY POLICY ENGINE', 'Aturan Perusahaan', 'Aktifkan atau matikan fitur kontrol sesuai skala operasional perusahaan (UMKM hingga proyek besar).']
       };
-      const [t, sub] = titles[state.view] || titles.po_list;
+      const [idxLbl, t, sub] = titles[state.view] || titles.po_list;
+      document.getElementById('headerIndex').textContent = idxLbl;
       document.getElementById('headerTitle').textContent = t;
       document.getElementById('headerSub').textContent = sub;
+      const roleName = roles.find(x => x.id === state.role)?.label || 'Perusahaan';
+      const badgeEl = document.getElementById('headerBadgeText');
+      if (badgeEl) badgeEl.textContent = `MODE: ${roleName.toUpperCase()} · SIMULASI`;
       document.getElementById('ctaCreateBtn').classList.toggle('hidden', state.role === 'MITRA' || state.view === 'create_po');
     }
 
     // ============================================================
-    // VIEW 1: DAFTAR PO (BERSIH & FOKUS — KLIK PO UNTUK KELOLA SEMUANYA)
+    // VIEW 1: DAFTAR PO (ASYMMETRICAL 5/4/3 KPI + EDITORIAL LEDGER)
     // ============================================================
     function renderPOList() {
       const b = state.project.budgets;
@@ -485,60 +625,92 @@
       const list = state.pos.filter(p => state.poFilter === 'ALL' || p.status === state.poFilter);
 
       return `
-        <!-- 3 Ringkasan Utama (Tenang & Tidak Penuh) -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 soft-shadow">
-            <div class="text-xs text-[var(--muted-foreground)]">Sisa Anggaran Proyek</div>
-            <div class="text-xl font-bold tabular mt-1">${rp(totAlloc - totUsed)}</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1">dari total RAB ${rp(totAlloc)}</div>
-          </div>
-          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 soft-shadow">
-            <div class="text-xs text-[var(--muted-foreground)]">Purchase Order Aktif</div>
-            <div class="text-xl font-bold tabular mt-1">${state.pos.length} Dokumen</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-1">Klik salah satu PO di bawah untuk proses</div>
-          </div>
-          <div onclick="openView('approvals')" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 soft-shadow cursor-pointer hover:border-[var(--primary)]">
-            <div class="text-xs text-[var(--muted-foreground)]">Menunggu Persetujuan</div>
-            <div class="text-xl font-bold tabular mt-1 ${pendingApr ? 'text-[var(--warning)]' : 'text-[var(--success)]'}">${pendingApr} Dokumen</div>
-            <div class="text-xs text-[var(--primary)] font-medium mt-1">Buka daftar persetujuan →</div>
-          </div>
+        <!-- Asymmetrical KPI Rhythm: 5 / 4 / 3 col (LedgerFlow Pattern) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Inverted Anchor Card (#000000 / #FFFFFF) -->
+          <article class="lg:col-span-5 lf-inverted p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-body text-[11px] font-semibold uppercase tracking-[0.8px] text-[#FFFFFF]/75">Sisa Anggaran Proyek</span>
+              <span class="font-mono text-[11px] uppercase px-2 py-0.5 bg-[#18181B] border border-[#FFFFFF]/20 text-[#FFFFFF]">RAB</span>
+            </div>
+            <div class="font-headline text-3xl sm:text-[32px] font-bold tracking-tight tabular text-[#FFFFFF]">${rp(totAlloc - totUsed)}</div>
+            <div class="pt-3 border-t border-[#FFFFFF]/20 flex items-center justify-between text-xs font-mono text-[#FFFFFF]/75">
+              <span>TOTAL RAB</span>
+              <span>${rp(totAlloc)}</span>
+            </div>
+          </article>
+
+          <!-- Paper KPI Card (4 col) -->
+          <article class="lg:col-span-4 lf-card p-6 flex flex-col justify-between gap-4">
+            <span class="font-body text-[11px] font-semibold uppercase tracking-[0.8px] text-[#52525B]">Purchase Order Aktif</span>
+            <div class="font-headline text-3xl font-bold tracking-tight tabular text-[#0A0A0A]">${state.pos.length} <span class="text-base font-normal text-[#52525B]">Dokumen</span></div>
+            <div class="pt-3 border-t border-[#D4D4D8] text-xs text-[#52525B]">Klik baris PO di bawah untuk kelola penerimaan, pajak &amp; pembayaran.</div>
+          </article>
+
+          <!-- Action KPI Card (3 col) -->
+          <article onclick="openView('approvals')" class="lg:col-span-3 lf-card p-6 flex flex-col justify-between gap-4 cursor-pointer hover:bg-[#F4F4F5] transition-colors">
+            <span class="font-body text-[11px] font-semibold uppercase tracking-[0.8px] text-[#52525B]">Menunggu Approval</span>
+            <div class="font-headline text-3xl font-bold tracking-tight tabular ${pendingApr ? 'text-[#78350F]' : 'text-[#14532D]'}">${pendingApr} <span class="text-base font-normal text-[#52525B]">Antrian</span></div>
+            <div class="pt-3 border-t border-[#D4D4D8] text-xs font-semibold text-[#0A0A0A] flex items-center justify-between">
+              <span>Buka persetujuan</span>
+              <span class="font-mono">→</span>
+            </div>
+          </article>
         </section>
 
-        <!-- Daftar PO Bersih -->
-        <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-bold">Daftar Purchase Order</h2>
+        <!-- Daftar PO Editorial Ledger -->
+        <section class="lf-card">
+          <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#18181B]">
+            <div class="flex items-baseline gap-3">
+              <span class="font-mono text-xs text-[#52525B]">01</span>
+              <h2 class="font-headline text-lg font-semibold text-[#0A0A0A]">Daftar Purchase Order</h2>
+            </div>
             <div class="flex flex-wrap gap-1.5 text-xs">
-              ${[['ALL','Semua'],['PENDING_APPROVAL','Menunggu Approval'],['ISSUED','Terkirim'],['PARTIALLY_FULFILLED','Diterima Sebagian'],['CLOSED','Selesai']].map(([k,lbl]) => `
-                <button onclick="state.poFilter='${k}'; render();" class="px-3 py-1 rounded-full cursor-pointer ${state.poFilter===k ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]'}">${lbl}</button>
+              ${[['ALL','Semua'],['PENDING_APPROVAL','Menunggu Approval'],['ISSUED','Terkirim'],['PARTIALLY_FULFILLED','Sebagian'],['CLOSED','Selesai']].map(([k,lbl]) => `
+                <button onclick="state.poFilter='${k}'; render();" class="px-3 py-1 cursor-pointer transition-colors ${state.poFilter===k ? 'bg-[#000000] text-[#FFFFFF] border border-[#000000] font-medium' : 'bg-[#FFFFFF] border border-[#D4D4D8] text-[#52525B] hover:border-[#18181B] hover:text-[#0A0A0A]'}">${lbl}</button>
               `).join('')}
             </div>
           </div>
 
-          <div class="space-y-2.5">
-            ${list.map(po => {
-              const c = calcPO(po);
-              const types = [...new Set(po.items.map(i => i.itemType))];
-              return `
-                <div onclick="openView('po_detail','${po.id}')" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:border-[var(--primary)] transition-colors">
-                  <div class="space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono font-bold text-sm">${po.poNumber}</span>
-                      ${po.revisionNo > 0 ? `<span class="px-2 py-0.5 rounded-full tint-warning font-mono text-xs">Rev.${po.revisionNo}</span>` : ''}
-                      ${badgeStatus(po.status)}
-                    </div>
-                    <div class="text-xs text-[var(--muted-foreground)]">
-                      <strong class="text-[var(--foreground)]">${po.vendorName}</strong> · ${po.orderDate}
-                    </div>
-                    <div class="flex flex-wrap gap-1.5 pt-0.5">${types.map(badgeType).join('')}</div>
-                  </div>
-                  <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 tabular">
-                    <div class="text-sm font-bold">${rp(c.grandTotal)}</div>
-                    <span class="text-xs text-[var(--primary)] font-semibold">Kelola PO →</span>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th class="px-4 py-3">Nomor PO</th>
+                  <th class="px-4 py-3">Vendor &amp; Tanggal</th>
+                  <th class="px-4 py-3">Kategori Item</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Total Nilai PO</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#D4D4D8]">
+                ${list.length === 0 ? `<tr><td colspan="6" class="px-4 py-8 text-center text-[#52525B]">Tidak ada PO pada filter status ini.</td></tr>` : list.map(po => {
+                  const c = calcPO(po);
+                  const types = [...new Set(po.items.map(i => i.itemType))];
+                  return `
+                    <tr onclick="openView('po_detail','${po.id}')" class="bg-[#FFFFFF] hover:bg-[#F4F4F5] cursor-pointer transition-colors">
+                      <td class="px-4 py-4 font-mono font-medium text-[#0A0A0A] whitespace-nowrap">
+                        <div>${po.poNumber}</div>
+                        ${po.revisionNo > 0 ? `<span class="inline-block mt-1 px-1.5 py-0.5 tint-warning font-mono text-[10px]">REV.${po.revisionNo}</span>` : ''}
+                      </td>
+                      <td class="px-4 py-4">
+                        <div class="font-semibold text-[#0A0A0A] text-[13px]">${po.vendorName}</div>
+                        <div class="font-mono text-[11px] text-[#52525B] mt-0.5">${po.orderDate} · ${po.location}</div>
+                      </td>
+                      <td class="px-4 py-4">
+                        <div class="flex flex-wrap gap-1">${types.map(badgeType).join('')}</div>
+                      </td>
+                      <td class="px-4 py-4 whitespace-nowrap">${badgeStatus(po.status)}</td>
+                      <td class="px-4 py-4 text-right font-mono font-semibold text-[#0A0A0A] text-[13px] whitespace-nowrap tabular">${rp(c.grandTotal)}</td>
+                      <td class="px-4 py-4 text-right whitespace-nowrap">
+                        <span class="px-2.5 py-1 border border-[#18181B] bg-[#FFFFFF] text-[#0A0A0A] font-medium">Kelola →</span>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </section>
       `;
@@ -822,19 +994,19 @@
       let nextStepMsg = '', nextStepBtn = '';
       if (po.status === 'PENDING_APPROVAL') {
         nextStepMsg = 'PO menunggu persetujuan Pimpinan.';
-        nextStepBtn = `<button onclick="approveFromDetail('${po.id}')" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">✓ Setujui PO Sekarang</button>`;
+        nextStepBtn = `<button onclick="approveFromDetail('${po.id}')" class="px-4 py-2 bg-[#FFFFFF] text-[#000000] hover:bg-[#E4E4E7] font-semibold cursor-pointer">✓ Setujui PO Sekarang</button>`;
       } else if (po.status === 'APPROVED') {
         nextStepMsg = 'PO sudah disetujui dan siap dikirim ke Vendor.';
-        nextStepBtn = `<button onclick="issuePO('${po.id}')" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Kirim PO ke Vendor →</button>`;
+        nextStepBtn = `<button onclick="issuePO('${po.id}')" class="px-4 py-2 bg-[#FFFFFF] text-[#000000] hover:bg-[#E4E4E7] font-semibold cursor-pointer">Kirim PO ke Vendor →</button>`;
       } else if (po.status === 'ISSUED' || po.status === 'PARTIALLY_FULFILLED') {
         nextStepMsg = 'Cek QC, catat penerimaan barang/BAST/log harian kerja di tab Penerimaan & Kendali.';
-        nextStepBtn = `<button onclick="state.poDetailTab='receipt'; render();" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Buka Penerimaan &amp; Kendali →</button>`;
+        nextStepBtn = `<button onclick="state.poDetailTab='receipt'; render();" class="px-4 py-2 bg-[#FFFFFF] text-[#000000] hover:bg-[#E4E4E7] font-semibold cursor-pointer">Buka Penerimaan &amp; Kendali →</button>`;
       } else if (po.status === 'FULLY_FULFILLED') {
         nextStepMsg = po.qcStatus === 'NEEDS_REWORK' ? 'Ada temuan QC / Punch List — selesaikan perbaikan sebelum pelunasan.' : 'Semua item diterima & lolos QC. Lanjut Invoice & pembayaran.';
-        nextStepBtn = `<button onclick="state.poDetailTab='${po.qcStatus === 'NEEDS_REWORK' ? 'receipt' : 'billing'}'; render();" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">${po.qcStatus === 'NEEDS_REWORK' ? 'Tinjau Temuan QC →' : 'Proses Tagihan & Bayar →'}</button>`;
+        nextStepBtn = `<button onclick="state.poDetailTab='${po.qcStatus === 'NEEDS_REWORK' ? 'receipt' : 'billing'}'; render();" class="px-4 py-2 bg-[#FFFFFF] text-[#000000] hover:bg-[#E4E4E7] font-semibold cursor-pointer">${po.qcStatus === 'NEEDS_REWORK' ? 'Tinjau Temuan QC →' : 'Proses Tagihan & Bayar →'}</button>`;
       } else if (po.status === 'CLOSED') {
         nextStepMsg = 'Seluruh proses PO selesai dan lunas.';
-        nextStepBtn = `<button onclick="openView('reports')" class="px-4 py-2 rounded-xl tint-success font-semibold cursor-pointer">Lihat Laporan Akhir →</button>`;
+        nextStepBtn = `<button onclick="openView('reports')" class="px-4 py-2 bg-[#DCFCE7] text-[#14532D] font-semibold cursor-pointer">Lihat Laporan Akhir →</button>`;
       }
 
       const subTabs = [
@@ -1076,45 +1248,45 @@
       return `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <button onclick="openView('po_list')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer">← Kembali ke Daftar PO</button>
+            <button onclick="openView('po_list')" class="text-[#52525B] hover:text-[#0A0A0A] font-medium cursor-pointer font-mono uppercase tracking-wider">← Kembali ke Daftar PO</button>
             <div class="flex gap-2">
-              <button onclick="openPOModal('${po.id}')" class="px-3 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-medium cursor-pointer">🖨 Cetak PO</button>
-              ${['ISSUED','PARTIALLY_FULFILLED'].includes(po.status) ? `<button onclick="revisePO('${po.id}')" class="px-3 py-1.5 rounded-xl tint-warning font-semibold cursor-pointer">Revisi / Addendum</button>` : ''}
+              <button onclick="openPOModal('${po.id}')" class="px-3.5 py-1.5 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] font-medium cursor-pointer">🖨 Cetak PO</button>
+              ${['ISSUED','PARTIALLY_FULFILLED'].includes(po.status) ? `<button onclick="revisePO('${po.id}')" class="px-3.5 py-1.5 tint-warning font-semibold cursor-pointer">Revisi / Addendum</button>` : ''}
             </div>
           </div>
 
-          <!-- Header PO + Guided Next Action Banner -->
-          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Header PO + Inverted Editorial Next Action Callout -->
+          <section class="lf-card p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[#D4D4D8]">
               <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-lg font-bold font-mono">${po.poNumber}</h2>
-                  ${po.revisionNo > 0 ? `<span class="px-2 py-0.5 rounded-full tint-warning font-mono text-xs">Rev.${po.revisionNo}</span>` : ''}
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="font-headline text-2xl font-bold tracking-tight text-[#0A0A0A]">${po.poNumber}</h2>
+                  ${po.revisionNo > 0 ? `<span class="px-2 py-0.5 tint-warning font-mono text-[11px] uppercase">Rev.${po.revisionNo}</span>` : ''}
                   ${badgeStatus(po.status)}
                 </div>
-                <div class="text-xs text-[var(--muted-foreground)] mt-1">Vendor: <strong class="text-[var(--foreground)]">${po.vendorName}</strong> · ${po.location}</div>
+                <div class="text-xs text-[#52525B] mt-1.5">Vendor: <strong class="text-[#0A0A0A]">${po.vendorName}</strong> · ${po.location}</div>
               </div>
               <div class="text-left sm:text-right tabular">
-                <div class="text-xs text-[var(--muted-foreground)]">Total Nilai PO</div>
-                <div class="text-lg font-bold">${rp(c.grandTotal)}</div>
+                <div class="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#52525B]">Total Nilai PO</div>
+                <div class="font-headline text-2xl font-bold text-[#0A0A0A] mt-0.5">${rp(c.grandTotal)}</div>
               </div>
             </div>
 
-            <!-- Banner Panduan Langkah Selanjutnya -->
-            <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <!-- Inverted Anchor Callout: Panduan Langkah Selanjutnya (#000000 / #FFFFFF) -->
+            <div class="lf-inverted p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div>
-                <div class="font-bold text-[var(--primary)]">Langkah Selanjutnya</div>
-                <div class="text-[var(--muted-foreground)]">${nextStepMsg}</div>
+                <div class="font-mono text-[11px] uppercase tracking-widest text-[#FFFFFF]/70">Langkah Selanjutnya</div>
+                <div class="text-[#FFFFFF] font-medium mt-0.5">${nextStepMsg}</div>
               </div>
               <div>${nextStepBtn}</div>
             </div>
           </section>
 
           <!-- 4 Sub-Tab Terpadu di Dalam PO -->
-          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-4">
-            <div class="flex gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap text-xs font-medium">
+          <section class="lf-card p-5 sm:p-6 space-y-5">
+            <div class="flex gap-1 border-b-2 border-[#18181B] overflow-x-auto whitespace-nowrap text-xs font-medium">
               ${subTabs.map(t => `
-                <button onclick="state.poDetailTab='${t.id}'; render();" class="px-3.5 py-2.5 border-b-2 cursor-pointer ${state.poDetailTab===t.id ? 'border-[var(--primary)] text-[var(--primary)] font-semibold' : 'border-transparent text-[var(--muted-foreground)]'}">${t.label}</button>
+                <button onclick="state.poDetailTab='${t.id}'; render();" class="px-4 py-2.5 cursor-pointer transition-colors ${state.poDetailTab===t.id ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-transparent text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">${t.label}</button>
               `).join('')}
             </div>
             ${inner}
@@ -1407,62 +1579,62 @@
       return `
         <div class="space-y-4 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button onclick="openView('po_list')" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer">← Kembali ke Daftar PO</button>
-            <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)] font-medium">
-              <button onclick="state.createMode='PR'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${isPR ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">1. Buat PR (Permintaan)</button>
-              <button onclick="state.createMode='PO'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${!isPR ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">2. Buat PO (Purchase Order)</button>
+            <button onclick="openView('po_list')" class="text-[#52525B] hover:text-[#0A0A0A] font-mono uppercase tracking-wider font-medium cursor-pointer">← Kembali ke Daftar PO</button>
+            <div class="inline-flex border border-[#18181B] bg-[#FFFFFF] font-medium">
+              <button onclick="state.createMode='PR'; render();" class="px-4 py-1.5 cursor-pointer transition-colors ${isPR ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">1. Buat PR (Permintaan)</button>
+              <button onclick="state.createMode='PO'; render();" class="px-4 py-1.5 border-l border-[#18181B] cursor-pointer transition-colors ${!isPR ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">2. Buat PO (Purchase Order)</button>
             </div>
           </div>
 
           <!-- Daftar PR yang Sudah Disetujui (Khusus saat di Tab Buat PO) -->
           ${!isPR && approvedPRs.length > 0 ? `
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2 soft-shadow">
-              <div class="font-bold">Konversi 1-Klik dari PR yang Sudah Disetujui (${approvedPRs.length}):</div>
+            <div class="lf-card p-4 space-y-2.5">
+              <div class="font-headline text-sm font-semibold text-[#0A0A0A]">Konversi 1-Klik dari PR yang Sudah Disetujui (${approvedPRs.length})</div>
               ${approvedPRs.map(pr => `
-                <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div><strong class="font-mono">${pr.prNumber}</strong> — ${pr.title} <span class="text-[var(--muted-foreground)]">(${pr.items.length} item · Est. ${rp(calcPO(pr).grandTotal)})</span></div>
-                  <button onclick="loadFromPR('${pr.id}')" class="px-3 py-1 rounded-lg tint-primary font-semibold cursor-pointer">Konversi ke PO ↓</button>
+                <div class="bg-[#FAFAFA] border border-[#D4D4D8] p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div><strong class="font-mono text-[#0A0A0A]">${pr.prNumber}</strong> — ${pr.title} <span class="text-[#52525B] font-mono">(${pr.items.length} item · Est. ${rp(calcPO(pr).grandTotal)})</span></div>
+                  <button onclick="loadFromPR('${pr.id}')" class="px-3.5 py-1.5 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] font-medium cursor-pointer">Konversi ke PO ↓</button>
                 </div>
               `).join('')}
             </div>
           ` : ''}
 
-          <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <section class="lf-card p-5 sm:p-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#18181B] pb-4">
               <div>
-                <h2 class="text-sm font-bold">${isPR ? 'Form Buat PR (Purchase Requisition) dari Awal' : `Form Buat Purchase Order ${d.sourcePrNumber ? `(dari ${d.sourcePrNumber})` : ''}`}</h2>
-                <p class="text-[var(--muted-foreground)]">${isPR ? 'Ajukan permintaan barang/jasa/tenaga kerja dari lapangan → setelah disetujui, langsung dikonversi jadi PO.' : 'Pilih vendor aktif, cek rincian item & pajak (PPN/PPh langsung terlihat), lalu ajukan.'}</p>
+                <h2 class="font-headline text-lg font-semibold text-[#0A0A0A]">${isPR ? 'Form Buat PR (Purchase Requisition) dari Awal' : `Form Buat Purchase Order ${d.sourcePrNumber ? `(dari ${d.sourcePrNumber})` : ''}`}</h2>
+                <p class="text-[#52525B] mt-0.5">${isPR ? 'Ajukan permintaan barang/jasa/tenaga kerja dari lapangan → setelah disetujui, langsung dikonversi jadi PO.' : 'Pilih vendor aktif, cek rincian item & pajak (PPN/PPh langsung terlihat), lalu ajukan.'}</p>
               </div>
-              <button onclick="clearDraftForm()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--error)] hover:text-[var(--error)] font-medium cursor-pointer">↺ Mulai Kosong (Dari 0)</button>
+              <button onclick="clearDraftForm()" class="px-3.5 py-1.5 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#FEE2E2] hover:text-[#7F1D1D] hover:border-[#991B1B] font-medium cursor-pointer transition-colors">↺ Mulai Kosong (Dari 0)</button>
             </div>
 
             <!-- Info Header PR vs PO -->
             ${isPR ? `
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="sm:col-span-2">
-                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Judul / Keperluan Permintaan (PR)</label>
+                  <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A] mb-1.5">Judul / Keperluan Permintaan (PR)</label>
                   <input value="${d.title}" onchange="state.draftPR.title=this.value" placeholder="Contoh: Pengadaan pipa, jasa pasang & tukang area utara" class="input-ui w-full px-3 py-2" />
                 </div>
                 <div>
-                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Tanggal Dibutuhkan</label>
-                  <input type="date" value="${d.requiredDate}" onchange="state.draftPR.requiredDate=this.value" class="input-ui w-full px-3 py-2" />
+                  <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A] mb-1.5">Tanggal Dibutuhkan</label>
+                  <input type="date" value="${d.requiredDate}" onchange="state.draftPR.requiredDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
                 </div>
               </div>
             ` : `
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <div class="flex justify-between mb-1"><label class="text-[var(--muted-foreground)] font-medium">Vendor Aktif</label><button onclick="openAddVendorModal()" class="text-[var(--primary)] hover:underline cursor-pointer">+ Vendor Baru</button></div>
+                  <div class="flex justify-between mb-1.5"><label class="text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A]">Vendor Aktif</label><button onclick="openAddVendorModal()" class="font-mono text-[11px] uppercase underline text-[#0A0A0A] cursor-pointer">+ Vendor Baru</button></div>
                   <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
                     ${activeVendors.map(v => `<option value="${v.id}" ${d.vendorId===v.id?'selected':''}>${v.name} (${v.pkp ? 'PKP' : 'Non-PKP'})</option>`).join('')}
                   </select>
                 </div>
                 <div>
-                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Lokasi Kirim / Kerja</label>
+                  <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A] mb-1.5">Lokasi Kirim / Kerja</label>
                   <input value="${d.location}" onchange="state.draftPO.location=this.value" class="input-ui w-full px-3 py-2" />
                 </div>
                 <div>
-                  <label class="block text-[var(--muted-foreground)] font-medium mb-1">Target Selesai</label>
-                  <input type="date" value="${d.expectedDate}" onchange="state.draftPO.expectedDate=this.value" class="input-ui w-full px-3 py-2" />
+                  <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A] mb-1.5">Target Selesai</label>
+                  <input type="date" value="${d.expectedDate}" onchange="state.draftPO.expectedDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
                 </div>
               </div>
             `}
@@ -1470,17 +1642,17 @@
             <!-- Rincian Item + Pajak PPN & PPh Langsung Terlihat -->
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-sm font-bold">Rincian Pekerjaan &amp; Perpajakan</h3>
+                <h3 class="font-headline text-base font-semibold text-[#0A0A0A]">Rincian Pekerjaan &amp; Perpajakan</h3>
                 <div class="flex flex-wrap gap-1.5">
-                  <button onclick="addDraftItem('MATERIAL')" class="px-3 py-1.5 rounded-lg tint-primary font-semibold cursor-pointer">+ Material</button>
-                  <button onclick="addDraftItem('SERVICE')" class="px-3 py-1.5 rounded-lg tint-warning font-semibold cursor-pointer">+ Jasa</button>
-                  <button onclick="addDraftItem('LABOR')" class="px-3 py-1.5 rounded-lg tint-success font-semibold cursor-pointer">+ Labour</button>
+                  <button onclick="addDraftItem('MATERIAL')" class="px-3.5 py-1.5 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] font-medium cursor-pointer transition-colors">+ Material</button>
+                  <button onclick="addDraftItem('SERVICE')" class="px-3.5 py-1.5 border border-[#18181B] bg-[#FFFFFF] text-[#0A0A0A] hover:bg-[#000000] hover:text-[#FFFFFF] font-medium cursor-pointer transition-colors">+ Jasa</button>
+                  <button onclick="addDraftItem('LABOR')" class="px-3.5 py-1.5 border border-[#18181B] bg-[#F4F4F5] text-[#0A0A0A] hover:bg-[#000000] hover:text-[#FFFFFF] font-medium cursor-pointer transition-colors">+ Labour</button>
                 </div>
               </div>
 
-              ${d.items.length === 0 ? `<div class="rounded-xl border border-dashed border-[var(--border)] bg-[var(--background)] p-8 text-center text-[var(--muted-foreground)]">Form masih kosong. Klik tombol <strong>+ Material</strong>, <strong>+ Jasa</strong>, atau <strong>+ Labour</strong> di atas untuk menambahkan baris item.</div>` : `
+              ${d.items.length === 0 ? `<div class="border border-dashed border-[#18181B] bg-[#FAFAFA] p-8 text-center text-[#52525B]">Form masih kosong. Klik tombol <strong class="text-[#0A0A0A]">+ Material</strong>, <strong class="text-[#0A0A0A]">+ Jasa</strong>, atau <strong class="text-[#0A0A0A]">+ Labour</strong> di atas untuk menambahkan baris item.</div>` : `
                 <!-- Judul Kolom Desktop -->
-                <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-3.5 py-2 rounded-lg bg-[var(--content)]/60 border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)]">
+                <div class="hidden md:grid md:grid-cols-12 gap-2.5 px-3.5 py-2.5 bg-[#F4F4F5] border-t-2 border-b border-[#18181B] border-x border-x-[#D4D4D8] text-[11px] font-semibold uppercase tracking-[0.8px] text-[#0A0A0A]">
                   <div class="md:col-span-4">Kategori &amp; Nama Material / Jasa / Labour</div>
                   <div class="md:col-span-4">Qty &amp; Satuan (Bisa Ketik Cari)</div>
                   <div class="md:col-span-2 text-right">Harga / Tarif Satuan</div>
@@ -1735,41 +1907,41 @@
         <div class="space-y-4 text-xs">
           <!-- Sub-tab Switch: Database Vendor vs Portal Mitra -->
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex rounded-xl p-1 bg-[var(--card)] border border-[var(--border)] font-medium">
-              <button onclick="state.mitraTab='vendors'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${isVendors ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">1. Database Vendor (${state.vendors.length})</button>
-              <button onclick="state.mitraTab='portal'; render();" class="px-3.5 py-1.5 rounded-lg cursor-pointer ${!isVendors ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">2. Portal Vendor</button>
+            <div class="inline-flex border border-[#18181B] bg-[#FFFFFF] font-medium">
+              <button onclick="state.mitraTab='vendors'; render();" class="px-4 py-1.5 cursor-pointer transition-colors ${isVendors ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">1. Database Vendor (${state.vendors.length})</button>
+              <button onclick="state.mitraTab='portal'; render();" class="px-4 py-1.5 border-l border-[#18181B] cursor-pointer transition-colors ${!isVendors ? 'bg-[#000000] text-[#FFFFFF] font-semibold' : 'bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'}">2. Portal Vendor</button>
             </div>
-            ${isVendors ? `<button onclick="openAddVendorModal()" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">+ Tambah Vendor Baru</button>` : ''}
+            ${isVendors ? `<button onclick="openAddVendorModal()" class="px-4 py-2 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] font-medium cursor-pointer">+ Tambah Vendor Baru</button>` : ''}
           </div>
 
           ${isVendors ? `
-            <section class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 soft-shadow space-y-3">
-              <div>
-                <h2 class="text-sm font-bold">Database Vendor</h2>
-                <p class="text-[var(--muted-foreground)]">Menyimpan NPWP/NIK, status PKP, kualifikasi SBU (penentu PPh), rekening bank, serta status Aktif/On-Hold.</p>
+            <section class="lf-card p-5 sm:p-6 space-y-4">
+              <div class="border-b border-[#18181B] pb-3">
+                <h2 class="font-headline text-lg font-semibold text-[#0A0A0A]">Database Vendor</h2>
+                <p class="text-[#52525B] mt-0.5">Menyimpan NPWP/NIK, status PKP, kualifikasi SBU (penentu PPh), rekening bank, serta status Aktif/On-Hold.</p>
               </div>
               <div class="space-y-2.5">
                 ${state.vendors.map(v => {
                   const poCount = state.pos.filter(p => p.vendorId === v.id).length;
                   const poTotal = state.pos.filter(p => p.vendorId === v.id).reduce((s, p) => s + calcPO(p).grandTotal, 0);
                   return `
-                    <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="border border-[#D4D4D8] hover:border-[#18181B] bg-[#FAFAFA] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
                       <div class="space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
-                          <strong class="text-sm">${v.name}</strong>
-                          <span class="px-2 py-0.5 rounded-full ${v.status==='ACTIVE'?'tint-success':'tint-error'} font-semibold">${v.status==='ACTIVE'?'AKTIF':'ON-HOLD / BLOKIR'}</span>
-                          <span class="px-2 py-0.5 rounded-full ${v.pkp?'tint-primary':'tint-muted'} font-semibold">${v.pkp?'PKP':'Non-PKP'}</span>
+                          <strong class="font-headline text-sm font-semibold text-[#0A0A0A]">${v.name}</strong>
+                          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 ${v.status==='ACTIVE'?'tint-success':'tint-error'} font-medium text-[11px] uppercase tracking-wider"><span class="status-dot w-1.5 h-1.5" style="background-color:${v.status==='ACTIVE'?'#14532D':'#991B1B'}"></span>${v.status==='ACTIVE'?'AKTIF':'ON-HOLD / BLOKIR'}</span>
+                          <span class="px-2 py-0.5 ${v.pkp?'tint-primary':'tint-muted'} font-mono text-[11px] uppercase">${v.pkp?'PKP':'Non-PKP'}</span>
                         </div>
-                        <div class="text-[var(--muted-foreground)]">${v.category} · ${v.sbu} · ${v.npwp}</div>
-                        <div class="text-[var(--muted-foreground)]">Termin NET ${v.terms} · Telp: ${v.phone || '-'} · Bank: ${v.bank}</div>
+                        <div class="text-[#52525B]">${v.category} · ${v.sbu} · <span class="font-mono">${v.npwp}</span></div>
+                        <div class="text-[#52525B]">Termin NET ${v.terms} · Telp: <span class="font-mono">${v.phone || '-'}</span> · Bank: ${v.bank}</div>
                       </div>
                       <div class="flex flex-wrap items-center gap-2 shrink-0 tabular">
                         <div class="text-right mr-2">
-                          <div class="font-bold">${poCount} PO (${rp(poTotal)})</div>
-                          <div class="text-[var(--muted-foreground)]">Histori transaksi</div>
+                          <div class="font-bold text-[#0A0A0A]">${poCount} PO (${rp(poTotal)})</div>
+                          <div class="text-[#52525B]">Histori transaksi</div>
                         </div>
-                        <button onclick="state.activeMitraId='${v.id}'; state.mitraTab='portal'; render();" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] cursor-pointer">Buka Portal</button>
-                        <button onclick="toggleVendorStatus('${v.id}')" class="px-3 py-1.5 rounded-lg ${v.status==='ACTIVE'?'tint-error':'tint-success'} font-semibold cursor-pointer">${v.status==='ACTIVE'?'Blokir':'Aktifkan'}</button>
+                        <button onclick="state.activeMitraId='${v.id}'; state.mitraTab='portal'; render();" class="px-3 py-1.5 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] font-medium cursor-pointer">Buka Portal</button>
+                        <button onclick="toggleVendorStatus('${v.id}')" class="px-3 py-1.5 ${v.status==='ACTIVE'?'tint-error':'tint-success'} font-semibold cursor-pointer">${v.status==='ACTIVE'?'Blokir':'Aktifkan'}</button>
                       </div>
                     </div>
                   `;
@@ -1777,12 +1949,13 @@
               </div>
             </section>
           ` : `
-            <div class="rounded-2xl border border-[var(--primary)] bg-[var(--card)] p-4 flex flex-wrap justify-between items-center gap-3 soft-shadow">
+            <div class="lf-inverted p-5 flex flex-wrap justify-between items-center gap-3">
               <div>
-                <div class="font-bold text-sm">${m.name}</div>
-                <div class="text-[var(--muted-foreground)]">${m.sbu} · ${m.npwp} · ${m.bank}</div>
+                <div class="font-mono text-[11px] uppercase tracking-widest text-[#FFFFFF]/70">Portal Vendor Aktif</div>
+                <div class="font-headline font-bold text-lg text-[#FFFFFF] mt-0.5">${m.name}</div>
+                <div class="text-[#FFFFFF]/75 font-mono text-[11px] mt-0.5">${m.sbu} · ${m.npwp} · ${m.bank}</div>
               </div>
-              <select onchange="state.activeMitraId=this.value; render();" class="input-ui px-3 py-1.5">
+              <select onchange="state.activeMitraId=this.value; render();" class="input-ui px-3 py-2 text-xs font-medium">
                 ${state.vendors.map(v => `<option value="${v.id}" ${v.id===m.id?'selected':''}>Vendor: ${v.name}</option>`).join('')}
               </select>
             </div>
