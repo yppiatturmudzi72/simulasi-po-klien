@@ -338,7 +338,8 @@
     ];
 
     const RBAC_PERMS = [
-      { id: 'CREATE_PO',     label: 'Buat PO (Editor 68/32)' },
+      { id: 'CREATE_PR',     label: 'Buat PR (Permintaan Internal)' },
+      { id: 'CREATE_PO',     label: 'Buat & Konversi PO (Editor 68/32)' },
       { id: 'APPROVE_INBOX', label: 'Setujui / Minta Revisi (Inbox)' },
       { id: 'RECEIVE_GRN',   label: 'Catat GRN (MAC), BAST 1/2 & Timesheet' },
       { id: 'MATCH_PAY',     label: '3-Way Match, DP & Pelunasan' },
@@ -361,7 +362,7 @@
         email: 'budi.pengadaan@procureflow.co.id', dept: 'Procurement & Purchasing', defaultView: 'po_list',
         canTxt: 'Buat PO (Material/Jasa/Labour/Mixed), kelola Katalog Item & Mitra KYC/SBU',
         blockTxt: 'Setujui PO sendiri (Segregation of Duties), Pelunasan Bank, Policy Engine',
-        perms: ['CREATE_PO', 'MANAGE_MASTER']
+        perms: ['CREATE_PR', 'CREATE_PO', 'MANAGE_MASTER']
       },
       {
         id: 'APPROVER', initials: 'HW', name: 'Hendra Wijaya', title: 'PM / Direktur (Approver)',
@@ -373,9 +374,9 @@
       {
         id: 'FIELD_OPS', initials: 'DS', name: 'Dedi Santoso', title: 'Pengawas Lapangan & QC',
         email: 'dedi.site@procureflow.co.id', dept: 'Site QC & Warehouse', defaultView: 'receiving',
-        canTxt: 'Penerimaan GRN (+ Moving Average Cost), BAST 1/2 + QC, Timesheet Labour',
-        blockTxt: 'Terbitkan PO, Approve Inbox, Pelunasan, Policy Engine',
-        perms: ['RECEIVE_GRN']
+        canTxt: 'Buat PR Lapangan, GRN (MAC) + Retur + Material Out, BAST 1/2 + Foto QC/Punch List, Daily Log & Timesheet',
+        blockTxt: 'Terbitkan PO ke Vendor, Approve Inbox, Pelunasan, Policy Engine',
+        perms: ['CREATE_PR', 'RECEIVE_GRN']
       },
       {
         id: 'MITRA', initials: 'BJ', name: 'PT Bangun Jaya Perkasa', title: 'Portal Mitra (Vendor)',
@@ -406,14 +407,18 @@
       searchQuery: '',
       poFilter: 'ALL',
       preset: 'KONTRAKTOR',       // UMKM | KONTRAKTOR | ENTERPRISE
-      seqPO: 845, seqInv: 304, seqGrn: 112,
+      createMode: 'PO',           // PR | PO (di Editor 68/32)
+      seqPR: 103, seqPO: 845, seqInv: 304, seqGrn: 112, seqKas: 22, seqAtt: 4,
 
       policy: {
+        requirePRBeforePO: false,
         hardLockRab: true,
         threeWayMatch: true,
         kycSbuMandatory: true,
         retention5Pct: true,
-        approvalMatrix: true
+        approvalMatrix: true,
+        enableDirectCash: true,
+        enableFieldControls: true
       },
 
       project: {
@@ -450,7 +455,7 @@
         {
           id: 'PO-842', poNumber: 'PO-2026-0842', poType: 'MIXED', vendorId: 'M-01', date: '2026-12-22', dueDate: '2027-01-15',
           status: 'ISSUED', mitraConfirmed: true, sjSent: true, dpPaid: 25000000, retentionPct: 5,
-          bast1Approved: true, bast2Approved: false, retentionReleased: false, qcNote: 'Panel terpasang rapi, menunggu uji beban FHO.',
+          bast1Approved: true, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: 'Panel terpasang rapi, menunggu uji beban FHO.',
           items: [
             { id: 'I-1', sku: 'MAT-SMN-50',  itemType: 'MATERIAL', desc: 'Semen Portland 50kg SNI',            qty: 200, received: 150, uom: 'SAK',  price: 70000,    vatCode: 'PPN11', whtCode: 'NONE' },
             { id: 'I-2', sku: 'MAT-KBL-NYM', itemType: 'MATERIAL', desc: 'Kabel NYM 3x2.5mm (50m)',            qty: 30,  received: 30,  uom: 'ROLL', price: 530000,   vatCode: 'PPN11', whtCode: 'NONE' },
@@ -461,7 +466,7 @@
         {
           id: 'PO-843', poNumber: 'PO-2026-0843', poType: 'SERVICE', vendorId: 'M-02', date: '2026-12-26', dueDate: '2027-01-20',
           status: 'PENDING_APPROVAL', mitraConfirmed: false, sjSent: false, dpPaid: 0, retentionPct: 5,
-          bast1Approved: false, bast2Approved: false, retentionReleased: false, qcNote: '',
+          bast1Approved: false, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: '',
           items: [
             { id: 'I-5', sku: 'SRV-PLB-02', itemType: 'SERVICE', desc: 'Jasa Penyambungan & Uji Tekan Pipa', qty: 1, received: 0, uom: 'LS', price: 18000000, vatCode: 'PPN11', whtCode: 'PPH42_175' }
           ]
@@ -469,7 +474,7 @@
         {
           id: 'PO-844', poNumber: 'PO-2026-0844', poType: 'LABOR', vendorId: 'M-04', date: '2026-12-27', dueDate: '2027-01-10',
           status: 'ISSUED', mitraConfirmed: true, sjSent: false, dpPaid: 0, retentionPct: 0,
-          bast1Approved: false, bast2Approved: false, retentionReleased: false, qcNote: '',
+          bast1Approved: false, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: '',
           items: [
             { id: 'I-6', sku: 'LBR-TKG-01', itemType: 'LABOR', desc: 'Tukang Sipil Harian (5 Org × 12 Hari)', qty: 60, received: 35, uom: 'HOK', price: 225000, vatCode: 'NONE', whtCode: 'PPH21', manpower: 5, duration: 12 },
             { id: 'I-7', sku: 'LBR-HLP-01', itemType: 'LABOR', desc: 'Helper Lapangan (4 Org × 12 Hari)',     qty: 48, received: 28, uom: 'HOK', price: 155000, vatCode: 'NONE', whtCode: 'PPH21', manpower: 4, duration: 12 }
@@ -511,8 +516,49 @@
         }
       ],
 
+      prs: [
+        {
+          id: 'PR-101', prNumber: 'PR-2026-0101', title: 'Kebutuhan Pipa Hydrant, Jasa Sambung & Tukang Area Utara',
+          requiredDate: '2027-01-12', requester: 'Dedi Santoso (Lapangan)', status: 'APPROVED',
+          items: [
+            { sku: 'MAT-PIP-4IN', itemType: 'MATERIAL', desc: 'Pipa PVC AW 4 Inch (4m)',            qty: 50, uom: 'BTG', price: 145000,   vatCode: 'PPN11', whtCode: 'NONE' },
+            { sku: 'SRV-PLB-02',  itemType: 'SERVICE',  desc: 'Jasa Penyambungan & Uji Tekan Pipa', qty: 1,  uom: 'LS',  price: 18000000, vatCode: 'PPN11', whtCode: 'PPH42_175' },
+            { sku: 'LBR-TKG-01',  itemType: 'LABOR',    desc: 'Tukang Pipa Terampil',               qty: 18, uom: 'HOK', price: 225000,   vatCode: 'NONE',  whtCode: 'PPH21', manpower: 3, duration: 6 }
+          ]
+        }
+      ],
+
+      draftPR: {
+        title: 'Pengadaan Tambahan Semen & Helper Area Timur', requiredDate: '2027-01-15',
+        items: [
+          { sku: 'MAT-SMN-50', itemType: 'MATERIAL', desc: 'Semen Portland 50kg SNI', qty: 40, uom: 'SAK', price: 70000, vatCode: 'PPN11', whtCode: 'NONE' },
+          { sku: 'LBR-HLP-01', itemType: 'LABOR',    desc: 'Helper Lapangan Harian',  qty: 10, uom: 'HOK', price: 155000, vatCode: 'NONE', whtCode: 'PPH21', manpower: 2, duration: 5 }
+        ]
+      },
+
+      directExpenses: [
+        { id: 'KBN-21', num: 'KBN-2026-0021', date: '2026-12-26', merchant: 'TB Makmur Jaya Cikarang', itemType: 'MATERIAL', desc: 'Beli mendadak baut dynabolt & lem pipa', amount: 650000, status: 'APPROVED' }
+      ],
+
+      dailyLogs: [
+        { id: 'DL-1', date: '2026-12-27', poId: 'PO-844', poNumber: 'PO-2026-0844', itemDesc: 'Tukang Sipil Harian (5 Org × 12 Hari)', workers: 5, note: 'Plesteran & acian dinding sisi utara selesai 70%' },
+        { id: 'DL-2', date: '2026-12-28', poId: 'PO-842', poNumber: 'PO-2026-0842', itemDesc: 'Tukang Listrik (4 Org × 10 Hari)', workers: 4, note: 'Penarikan kabel tray utama & grounding panel' }
+      ],
+
+      materialHandovers: [
+        { id: 'HO-1', date: '2026-12-27', sku: 'MAT-SMN-50', itemName: 'Semen Portland 50kg SNI', qty: 30, uom: 'SAK', takenBy: 'Pak Dedi (Mandor Lapangan)', purpose: 'Plesteran Gudang B sisi barat', isTool: false }
+      ],
+
+      returns: [],
+
+      attachments: [
+        { id: 'ATT-1', date: '2026-12-26', docRef: 'KBN-2026-0021', category: 'Struk Kasbon', fileName: 'struk_tb_makmur_26des.jpg', sizeKb: 240, previewUrl: null },
+        { id: 'ATT-2', date: '2026-12-27', docRef: 'PO-2026-0842',  category: 'Foto QC / BAST', fileName: 'foto_qc_panel_mep_ok.jpg', sizeKb: 410, previewUrl: null },
+        { id: 'ATT-3', date: '2026-12-27', docRef: 'PO-2026-0842',  category: 'Surat Jalan', fileName: 'sj_bangunjaya_0842.pdf', sizeKb: 185, previewUrl: null }
+      ],
+
       draftPO: {
-        vendorId: 'M-01', dueDate: '2027-01-25', retentionPct: 5, notes: 'Pengiriman bertahap ke Gudang B',
+        sourcePrNumber: null, vendorId: 'M-01', dueDate: '2027-01-25', retentionPct: 5, notes: 'Pengiriman bertahap ke Gudang B',
         items: [
           { sku: 'MAT-PIP-4IN', itemType: 'MATERIAL', desc: 'Pipa PVC AW 4 Inch (4m)',            qty: 50, uom: 'BTG', price: 145000,   vatCode: 'PPN11', whtCode: 'NONE' },
           { sku: 'SRV-PLB-02',  itemType: 'SERVICE',  desc: 'Jasa Penyambungan & Uji Tekan Pipa', qty: 1,  uom: 'LS',  price: 18000000, vatCode: 'PPN11', whtCode: 'PPH42_175' },
@@ -544,8 +590,15 @@
             const def = it.itemType === 'SERVICE' ? 'LS' : it.itemType === 'LABOR' ? 'HOK' : 'PCS';
             it.uom = sanitizeUom(it.uom, def);
           });
+          const def = INITIAL_DATA();
+          ['createMode','seqPR','seqKas','seqAtt','prs','draftPR','directExpenses','dailyLogs','materialHandovers','returns','attachments'].forEach(k => {
+            if (parsed[k] === undefined) parsed[k] = def[k];
+          });
+          parsed.policy = { ...def.policy, ...(parsed.policy || {}) };
           if (parsed.draftPO) fixItems(parsed.draftPO.items);
-          (parsed.pos || []).forEach(p => fixItems(p.items));
+          if (parsed.draftPR) fixItems(parsed.draftPR.items);
+          (parsed.prs || []).forEach(pr => fixItems(pr.items));
+          (parsed.pos || []).forEach(p => { fixItems(p.items); if (!p.qcStatus) p.qcStatus = 'PASSED'; });
           fixItems(parsed.catalog);
           return parsed;
         }
@@ -689,6 +742,7 @@
         state.view = 'portal';
         return render();
       }
+      if (v === 'po_create' && !can('CREATE_PO') && can('CREATE_PR')) state.createMode = 'PR';
       state.view = v;
       render();
     }
@@ -721,26 +775,27 @@
       }
       return out || `<div class="p-2.5 text-xs text-[var(--on-surface-variant)]">Ketik satuan lalu Enter</div>`;
     }
+    function activeDraft() { return state.createMode === 'PR' ? state.draftPR : state.draftPO; }
     function openUomMenu(idx, all) {
       document.querySelectorAll('[id^="uom-pop-"]').forEach(el => { if (el.id !== `uom-pop-${idx}`) el.classList.add('hidden'); });
-      const it = state.draftPO.items[idx]; const inp = document.getElementById(`uom-inp-${idx}`); const pop = document.getElementById(`uom-pop-${idx}`);
+      const it = activeDraft().items[idx]; const inp = document.getElementById(`uom-inp-${idx}`); const pop = document.getElementById(`uom-pop-${idx}`);
       if (!it || !inp || !pop) return;
       pop.innerHTML = buildUomHtml(idx, it.itemType, all ? '' : inp.value, it.uom);
       pop.classList.remove('hidden');
     }
     function filterUomMenu(idx, q) {
-      const it = state.draftPO.items[idx]; const pop = document.getElementById(`uom-pop-${idx}`);
+      const it = activeDraft().items[idx]; const pop = document.getElementById(`uom-pop-${idx}`);
       if (!it || !pop) return;
       pop.innerHTML = buildUomHtml(idx, it.itemType, q, it.uom);
       pop.classList.remove('hidden');
     }
     function pickUom(idx, code) {
-      const it = state.draftPO.items[idx];
+      const it = activeDraft().items[idx];
       if (it) { it.uom = sanitizeUom(code, it.uom || 'PCS'); render(); }
     }
     function closeUomMenu(idx) {
       const pop = document.getElementById(`uom-pop-${idx}`); if (pop) pop.classList.add('hidden');
-      const it = state.draftPO.items[idx]; const inp = document.getElementById(`uom-inp-${idx}`);
+      const it = activeDraft().items[idx]; const inp = document.getElementById(`uom-inp-${idx}`);
       if (it && inp) {
         const raw = inp.value.trim();
         if (/[\r\n]/.test(raw) || raw.length > 20) {
@@ -770,9 +825,9 @@
     function applyPreset(preset) {
       if (!requirePerm('MANAGE_POLICY', 'Mengganti Preset Skala Perusahaan')) return;
       state.preset = preset;
-      if (preset === 'UMKM') state.policy = { hardLockRab: false, threeWayMatch: false, kycSbuMandatory: false, retention5Pct: false, approvalMatrix: false };
-      else if (preset === 'KONTRAKTOR') state.policy = { hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true };
-      else state.policy = { hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true };
+      if (preset === 'UMKM') state.policy = { requirePRBeforePO: false, hardLockRab: false, threeWayMatch: false, kycSbuMandatory: false, retention5Pct: false, approvalMatrix: false, enableDirectCash: true, enableFieldControls: false };
+      else if (preset === 'KONTRAKTOR') state.policy = { requirePRBeforePO: false, hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true, enableDirectCash: true, enableFieldControls: true };
+      else state.policy = { requirePRBeforePO: true, hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true, enableDirectCash: true, enableFieldControls: true };
       logAudit(`Policy Engine diubah ke preset ${preset}`);
       toast(`Preset "${preset}" aktif — menu sidebar & aturan kontrol langsung menyesuaikan!`, 'success');
       render();
@@ -796,6 +851,11 @@
         toast(`${a.docRef} dikembalikan dengan status Perlu Revisi.`, 'warn');
       } else {
         a.status = 'APPROVED';
+        if (a.docType === 'PR' && a.prId) { const pr = state.prs.find(x => x.id === a.prId); if (pr) pr.status = 'APPROVED'; }
+        if (a.docType === 'KASBON' && a.kasId) {
+          const ex = state.directExpenses.find(x => x.id === a.kasId);
+          if (ex) { ex.status = 'APPROVED'; state.project.categories.ADDENDUM.spent += ex.amount; }
+        }
         if (a.poId) { const p = poById(a.poId); if (p && p.status === 'PENDING_APPROVAL') p.status = 'ISSUED'; }
         logAudit(`Menyetujui ${a.docRef} (${rp(a.amount)})`);
         toast(`${a.docRef} DISETUJUI!`, 'success');
@@ -809,18 +869,236 @@
         : type === 'SERVICE'
         ? { sku: 'SRV-NEW', itemType: 'SERVICE',  desc: '', qty: 1,  uom: 'LS',  price: 10000000, vatCode: 'PPN11', whtCode: 'PPH42_265' }
         : { sku: 'LBR-NEW', itemType: 'LABOR',    desc: '', qty: 10, uom: 'HOK', price: 225000, vatCode: 'NONE', whtCode: 'PPH21', manpower: 2, duration: 5 };
-      state.draftPO.items.push(def);
+      activeDraft().items.push(def);
       render();
     }
     function updateDraftRow(i, f, v) {
-      const it = state.draftPO.items[i]; if (!it) return;
+      const it = activeDraft().items[i]; if (!it) return;
       if (['qty','price','manpower','duration'].includes(f)) {
         it[f] = Number(v) || 0;
         if (it.itemType === 'LABOR' && (f === 'manpower' || f === 'duration')) it.qty = (it.manpower || 0) * (it.duration || 0);
       } else it[f] = v;
       render();
     }
-    function removeDraftRow(i) { state.draftPO.items.splice(i, 1); render(); }
+    function removeDraftRow(i) { activeDraft().items.splice(i, 1); render(); }
+    function clearCurrentDraft() {
+      const d = activeDraft();
+      d.items = [];
+      if (state.createMode === 'PR') d.title = ''; else d.sourcePrNumber = null;
+      toast(`Form ${state.createMode} dikosongkan — silakan tambah baris item dari awal.`, 'info');
+      render();
+    }
+
+    function submitNewPR() {
+      if (!requirePerm('CREATE_PR', 'Mengajukan PR (Permintaan Internal)')) return;
+      const d = state.draftPR;
+      if (!d.items.length) return toast('Tambahkan minimal 1 item untuk PR.', 'error');
+      const num = `PR-2026-0${state.seqPR++}`;
+      const id = 'PR-' + state.seqPR;
+      const c = calcPO(d);
+      const pr = {
+        id, prNumber: num, title: (d.title || '').trim() || `Permintaan Lapangan (${d.items.length} item)`,
+        requiredDate: d.requiredDate, requester: `${currentUser().name} (${currentUser().title})`,
+        status: state.policy.approvalMatrix ? 'PENDING_APPROVAL' : 'APPROVED',
+        items: JSON.parse(JSON.stringify(d.items))
+      };
+      state.prs.unshift(pr);
+      if (state.policy.approvalMatrix) {
+        state.approvals.unshift({
+          id: 'APR-' + (state.approvals.length + 1), docType: 'PR', docRef: num, prId: id, poId: null,
+          title: `PR Internal — ${pr.title}`, amount: c.grandTotal,
+          rabImpactPct: Number(((c.dpp / state.project.rabTotal) * 100).toFixed(1)), rabSafe: true,
+          tier: 'Tier 1/1 · Project Manager', sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-28'
+        });
+      }
+      logAudit(`PR ${num} diajukan (${rp(c.grandTotal)})`);
+      toast(`${num} berhasil diajukan! Setujui di Inbox Approval lalu konversi 1-klik jadi PO.`, 'success');
+      openScreenView('approvals');
+    }
+
+    function convertPRToPO(prId) {
+      if (!requirePerm('CREATE_PO', 'Konversi PR Menjadi Purchase Order')) return;
+      const pr = state.prs.find(x => x.id === prId); if (!pr) return;
+      state.createMode = 'PO';
+      state.draftPO.sourcePrNumber = pr.prNumber;
+      state.draftPO.items = JSON.parse(JSON.stringify(pr.items));
+      toast(`Item & pajak dari ${pr.prNumber} otomatis dimuat ke Editor PO! Pilih Mitra lalu Ajukan PO.`, 'success');
+      openScreenView('po_create');
+    }
+
+    function uploadAttachment(inputEl, docRef, category) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length) return;
+      files.forEach(f => {
+        state.attachments.unshift({
+          id: 'ATT-' + state.seqAtt++, date: '2026-12-28', docRef, category, fileName: f.name,
+          sizeKb: Math.max(1, Math.round(f.size / 1024)),
+          previewUrl: f.type && f.type.startsWith('image/') ? URL.createObjectURL(f) : null
+        });
+        logAudit(`Upload ${category} (${docRef}): ${f.name}`);
+      });
+      inputEl.value = '';
+      toast(`${files.length} berkas/struk berhasil diunggah ke arsip.`, 'success');
+      render();
+    }
+
+    function openAttachmentModal(attId) {
+      const a = state.attachments.find(x => x.id === attId); if (!a) return;
+      document.getElementById('modalTitle').textContent = `Lampiran — ${a.fileName}`;
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = a.previewUrl
+        ? `<div class="flex justify-center"><img src="${a.previewUrl}" class="max-h-[60vh] rounded-[12px] object-contain" /></div>`
+        : `<div class="rounded-[12px] border border-dashed border-[var(--outline-variant)] p-8 text-center text-[var(--on-surface-variant)]"><div class="font-mono font-bold text-sm text-[var(--on-surface)]">📎 ${escHtml(a.fileName)}</div><div class="mt-1">${a.docRef} · ${a.category} (${a.sizeKb} KB · ${fmtDate(a.date)})</div></div>`;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function openKasbonModal() {
+      document.getElementById('modalTitle').textContent = 'Catat Struk Belanja Tunai / Kasbon Lapangan';
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nama Toko / Warung</label><input id="kMerch" placeholder="Contoh: TB Makmur Jaya" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Kategori</label><select id="kType" class="input-ui w-full px-3 py-2"><option value="MATERIAL">Material</option><option value="SERVICE">Jasa</option><option value="LABOR">Labour</option></select></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2"><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Keperluan Belanja</label><input id="kDesc" placeholder="Beli baut dynabolt & lem pipa mendadak" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nominal (Rp)</label><input id="kAmt" type="number" placeholder="450000" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+          </div>
+          <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Upload Foto Struk / Nota</label><input id="kFile" type="file" accept="image/*,.pdf" class="block w-full text-xs text-[var(--on-surface-variant)]" /></div>
+          <div class="flex justify-end pt-2"><button onclick="saveKasbon()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Simpan &amp; Ajukan Kasbon</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveKasbon() {
+      const m = (document.getElementById('kMerch').value || '').trim();
+      const desc = (document.getElementById('kDesc').value || '').trim();
+      const amt = Number(document.getElementById('kAmt').value) || 0;
+      const tp = document.getElementById('kType').value;
+      const f = document.getElementById('kFile');
+      if (!m || !desc || amt <= 0) return toast('Lengkapi nama toko, keperluan, dan nominal.', 'error');
+      const id = 'KBN-' + state.seqKas;
+      const num = `KBN-2026-00${state.seqKas++}`;
+      state.directExpenses.unshift({ id, num, date: '2026-12-28', merchant: m, itemType: tp, desc, amount: amt, status: 'PENDING_APPROVAL' });
+      if (f && f.files && f.files.length) uploadAttachment(f, num, 'Struk Kasbon');
+      state.approvals.unshift({
+        id: 'APR-' + (state.approvals.length + 1), docType: 'KASBON', docRef: num, kasId: id, poId: null,
+        title: `Struk Kasbon Tunai — ${m} (${desc})`, amount: amt,
+        rabImpactPct: Number(((amt / state.project.rabTotal) * 100).toFixed(2)), rabSafe: true,
+        tier: 'Tier 1/1 · Project Manager', sla: '06j 00m tersisa', slaUrgent: false, status: 'PENDING', revisionNote: '', date: '2026-12-28'
+      });
+      logAudit(`Kasbon ${num} (${m} · ${rp(amt)}) diajukan ke Inbox Approval`);
+      closeModal();
+      toast(`Struk ${num} tersimpan & masuk ke Inbox Approval!`, 'success');
+      render();
+    }
+
+    function setQcStatus(poId, st) {
+      if (!requirePerm('RECEIVE_GRN', 'Mengubah Status QC / Punch List')) return;
+      const po = poById(poId); if (!po) return;
+      po.qcStatus = st;
+      if (st === 'NEEDS_REWORK') {
+        const note = prompt('Catatan temuan QC / Punch List:', 'Ada sambungan pipa rembes & finishing panel belum rapi');
+        if (note) po.qcNote = note;
+        logAudit(`QC Punch List pada ${po.poNumber}: ${po.qcNote} (Pembayaran ditahan)`);
+        toast(`Temuan QC dicatat! Pelunasan ${po.poNumber} otomatis ditahan sampai perbaikan lolos QC.`, 'warn');
+      } else {
+        po.qcNote = 'Seluruh item lolos inspeksi QC lapangan.';
+        logAudit(`QC ${po.poNumber} dinyatakan LOLOS`);
+        toast(`Status QC ${po.poNumber}: LOLOS!`, 'success');
+      }
+      render();
+    }
+
+    function returnCacat(poId, itemId) {
+      if (!requirePerm('RECEIVE_GRN', 'Mencatat Retur Barang Cacat (Nota Debet)')) return;
+      const po = poById(poId); const it = po.items.find(x => x.id === itemId);
+      if (!it || it.received <= 0) return toast('Belum ada barang diterima untuk diretur.', 'warn');
+      const qty = Math.min(5, it.received);
+      it.received -= qty;
+      const debit = qty * it.price;
+      state.returns.unshift({ date: '2026-12-28', poNumber: po.poNumber, desc: it.desc, qty, uom: it.uom, debit });
+      logAudit(`Retur cacat ${qty} ${it.uom} ${it.desc} (${po.poNumber}) → Nota Debet ${rp(debit)}`);
+      toast(`Retur ${qty} ${it.uom} dicatat! Nota Debet ${rp(debit)} mengurangi nilai tagihan.`, 'warn');
+      render();
+    }
+
+    function openDailyLogModal(poId) {
+      if (!requirePerm('RECEIVE_GRN', 'Mencatat Log Kerja Harian')) return;
+      const po = poById(poId);
+      const workItems = po.items.filter(i => i.itemType === 'LABOR' || i.itemType === 'SERVICE');
+      if (!workItems.length) return toast('PO ini tidak memiliki item Jasa/Labour.', 'warn');
+      document.getElementById('modalTitle').textContent = `Log Kerja Harian — ${po.poNumber}`;
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Pilih Pekerjaan Jasa / Labour</label>
+            <select id="dlItem" class="input-ui w-full px-3 py-2">${workItems.map(i => `<option value="${i.id}">[${i.itemType}] ${escHtml(i.desc)} (${i.received}/${i.qty} ${i.uom})</option>`).join('')}</select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Tanggal</label><input id="dlDate" type="date" value="2026-12-28" class="input-ui w-full px-3 py-2 font-mono" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Tambahan HOK / Personil Hadir</label><input id="dlWorkers" type="number" min="1" value="4" class="input-ui w-full px-3 py-2 tabular text-right" /></div>
+          </div>
+          <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Catatan Progres Lapangan</label><input id="dlNote" placeholder="Pekerjaan selesai sesuai gambar kerja" class="input-ui w-full px-3 py-2" /></div>
+          <div class="flex justify-end pt-2"><button onclick="saveDailyLog('${po.id}')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Simpan &amp; Akumulasi ke Timesheet</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveDailyLog(poId) {
+      const po = poById(poId);
+      const it = po.items.find(x => x.id === document.getElementById('dlItem').value);
+      const workers = Number(document.getElementById('dlWorkers').value) || 1;
+      const note = (document.getElementById('dlNote').value || '').trim() || 'Progres harian normal';
+      const dt = document.getElementById('dlDate').value || '2026-12-28';
+      if (!it) return;
+      it.received = Math.min(it.qty, it.received + (it.itemType === 'LABOR' ? workers : 0));
+      state.dailyLogs.unshift({ id: 'DL-' + (state.dailyLogs.length + 1), date: dt, poId: po.id, poNumber: po.poNumber, itemDesc: it.desc, workers, note });
+      logAudit(`Daily Log ${po.poNumber}: ${workers} org hadir (${it.desc}) — otomatis masuk realisasi Timesheet`);
+      closeModal();
+      toast(`Log harian tercatat & otomatis diakumulasi ke Timesheet (${it.received}/${it.qty} ${it.uom})!`, 'success');
+      render();
+    }
+
+    function openHandoverModal(sku) {
+      if (!requirePerm('RECEIVE_GRN', 'Mencatat Pengambilan Barang Pegawai (Material Out)')) return;
+      const cat = state.catalog.find(x => x.sku === sku);
+      if (!cat || cat.stock <= 0) return toast('Stok gudang kosong.', 'warn');
+      document.getElementById('modalTitle').textContent = `Serah Terima Barang (Material Out) — ${cat.name}`;
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="rounded-[10px] bg-[var(--surface-container-low)] p-3 flex justify-between"><span>Stok Gudang Tersedia:</span><strong class="font-mono text-[var(--primary)]">${cat.stock} ${cat.uom}</strong></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Diambil Oleh (Pegawai / Mandor)</label><input id="hoBy" placeholder="Contoh: Pak Dedi (Mandor)" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Jumlah Diambil (${cat.uom})</label><input id="hoQty" type="number" min="1" max="${cat.stock}" value="${Math.min(10, cat.stock)}" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+          </div>
+          <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Keperluan / Lokasi Pemakaian</label><input id="hoPurp" placeholder="Pengecoran kolom Gudang B" class="input-ui w-full px-3 py-2" /></div>
+          <label class="flex items-center gap-2 cursor-pointer"><input id="hoTool" type="checkbox" /> <span>Alat kerja pinjaman (wajib dikembalikan)</span></label>
+          <div class="flex justify-end pt-2"><button onclick="saveHandover('${cat.sku}')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Catat Pengambilan Barang</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveHandover(sku) {
+      const cat = state.catalog.find(x => x.sku === sku);
+      const by = (document.getElementById('hoBy').value || '').trim();
+      const qty = Number(document.getElementById('hoQty').value) || 0;
+      const purp = (document.getElementById('hoPurp').value || '').trim() || 'Pemakaian proyek';
+      const isTool = !!document.getElementById('hoTool').checked;
+      if (!by || qty <= 0 || qty > cat.stock) return toast('Periksa nama pengambil & jumlah stok.', 'error');
+      cat.stock -= qty;
+      state.materialHandovers.unshift({ id: 'HO-' + (state.materialHandovers.length + 1), date: '2026-12-28', sku, itemName: cat.name, qty, uom: cat.uom, takenBy: by, purpose: purp, isTool });
+      logAudit(`Material Out: ${by} ambil ${qty} ${cat.uom} ${cat.name} (${purp})`);
+      closeModal();
+      toast(`Tercatat: ${by} mengambil ${qty} ${cat.uom} ${cat.name}. Stok gudang diperbarui!`, 'success');
+      render();
+    }
     function addCatalogItemToDraft(sku) {
       if (!requirePerm('CREATE_PO', 'Menambahkan Item Katalog ke Draft PO')) return;
       const c = state.catalog.find(x => x.sku === sku); if (!c) return;
@@ -836,6 +1114,9 @@
     function submitNewPO() {
       if (!requirePerm('CREATE_PO', 'Mengajukan Purchase Order Baru')) return;
       const d = state.draftPO;
+      if (state.policy.requirePRBeforePO && !d.sourcePrNumber) {
+        return toast('🔒 Aturan "Wajib PR Sebelum PO" aktif — konversi dari PR yang disetujui atau buat PR dulu di tab 1.', 'error');
+      }
       if (!d.items.length) return toast('Tambahkan minimal 1 item.', 'error');
       const v = vendorById(d.vendorId);
       if (state.policy.kycSbuMandatory && v.kyc !== 'VERIFIED') {
@@ -871,6 +1152,7 @@
           sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-28'
         });
       }
+      if (d.sourcePrNumber) { const srcPr = state.prs.find(p => p.prNumber === d.sourcePrNumber); if (srcPr) srcPr.status = 'CONVERTED'; d.sourcePrNumber = null; }
       logAudit(`${num} (${poType}) diajukan ke ${v.name} senilai ${rp(c.grandTotal)}`);
       toast(`${num} berhasil dibuat!`, 'success');
       openScreenView('po_list');
@@ -913,6 +1195,10 @@
     function payInvoice3Way(invId) {
       if (!requirePerm('MATCH_PAY', 'Melunasi Tagihan & Terbitkan e-Bupot')) return;
       const inv = state.invoices.find(x => x.id === invId); if (!inv) return;
+      const po = poById(inv.poId);
+      if (po && po.qcStatus === 'NEEDS_REWORK') {
+        return toast(`🔒 Pembayaran Ditahan (Punch List QC): Selesaikan temuan QC pada ${po.poNumber} di menu Penerimaan dulu!`, 'error');
+      }
       if (state.policy.threeWayMatch && inv.matchStatus !== 'MATCHED') {
         return toast('🔒 Policy 3-Way Match Aktif: Tidak dapat melunasi tagihan yang masih Selisih (Mismatch)!', 'error');
       }
@@ -1243,6 +1529,7 @@
               <p class="text-xs text-[var(--on-surface-variant)]">${state.project.name} · Pemantauan pagu anggaran, pajak ganda &amp; retensi 5%</p>
             </div>
             <div class="no-print flex flex-wrap gap-2">
+              ${state.policy.enableDirectCash ? `<button onclick="openKasbonModal()" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold text-xs cursor-pointer">+ Catat Struk Kasbon</button>` : ''}
               <button onclick="exportAuditCSV()" class="px-3.5 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer">⬇ Export CSV Audit Pack</button>
               <button onclick="window.print()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">🖨 Cetak Laporan</button>
             </div>
@@ -1307,6 +1594,35 @@
             <div class="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4"><div class="text-[var(--on-surface-variant)]">PPh Final SBU &amp; PPh 23 Jasa</div><div class="font-display text-2xl font-bold text-[var(--secondary)] mt-1">${rp(totPphFinal)}</div></div>
             <div class="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4"><div class="text-[var(--on-surface-variant)]">PPh 21 Labour / Mandor</div><div class="font-display text-2xl font-bold text-[var(--tertiary)] mt-1">${rp(totPph21)}</div></div>
           </section>
+
+          <!-- Kasbon Tunai, Serah Terima Barang, Daily Log & Arsip Struk -->
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2.5">
+              <div class="flex justify-between items-center"><h3 class="font-semibold text-sm">Struk Belanja Tunai / Kasbon (${state.directExpenses.length})</h3>${state.policy.enableDirectCash ? `<button onclick="openKasbonModal()" class="text-[var(--primary)] font-semibold hover:underline cursor-pointer">+ Tambah</button>` : ''}</div>
+              ${state.directExpenses.map(e => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3 flex justify-between items-center gap-2"><div><strong class="font-mono">${e.num}</strong> · ${escHtml(e.merchant)}<div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(e.desc)} (${fmtDate(e.date)})</div></div><div class="text-right tabular"><div class="font-mono font-semibold">${rp(e.amount)}</div>${badgeSt(e.status)}</div></div>`).join('')}
+            </div>
+
+            <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2.5">
+              <div class="flex justify-between items-center">
+                <h3 class="font-semibold text-sm">Arsip Struk, Foto QC &amp; Lampiran (${state.attachments.length})</h3>
+                <label class="no-print px-2.5 py-1 rounded-[8px] badge-mat font-semibold cursor-pointer">+ Upload Struk<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${state.project.code}','Struk Proyek')" /></label>
+              </div>
+              <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                ${state.attachments.map(a => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex justify-between items-center gap-2"><div class="truncate"><strong class="font-mono">📎 ${escHtml(a.fileName)}</strong> <span class="text-[var(--on-surface-variant)]">· ${a.docRef} (${a.category})</span></div><button onclick="openAttachmentModal('${a.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] font-semibold cursor-pointer shrink-0">Lihat</button></div>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
+              <h3 class="font-semibold text-sm">Rekap Serah Terima Barang Pegawai (${state.materialHandovers.length})</h3>
+              ${state.materialHandovers.map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> — <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Alat Pinjaman]</span>' : ''}</div>`).join('')}
+            </div>
+            <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
+              <h3 class="font-semibold text-sm">Rekap Log Kerja Harian Lapangan (${state.dailyLogs.length})</h3>
+              ${state.dailyLogs.map(dl => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> — ${escHtml(dl.itemDesc)}: <strong>${dl.workers} org hadir</strong> (${escHtml(dl.note)})</div>`).join('')}
+            </div>
+          </section>
         </div>
       `;
     }
@@ -1321,6 +1637,18 @@
             <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">INBOX APPROVAL TERPUSAT</h1>
             <p class="text-xs text-[var(--on-surface-variant)]">Antrean persetujuan PO, Addendum RAB, dan Invoice Termin lengkap dengan SLA, dampak pagu RAB &amp; tier otorisasi.</p>
           </div>
+
+          ${state.prs.filter(p => p.status === 'APPROVED').length ? `
+            <div class="rounded-[14px] border border-[var(--secondary)]/30 bg-[var(--secondary-container)]/40 p-4 space-y-2 text-xs">
+              <div class="font-semibold text-[var(--on-secondary-container)]">PR Sudah Disetujui — Siap Dikonversi 1-Klik Jadi PO:</div>
+              ${state.prs.filter(p => p.status === 'APPROVED').map(pr => `
+                <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3 flex flex-wrap justify-between items-center gap-2">
+                  <div><strong class="font-mono">${pr.prNumber}</strong> — ${escHtml(pr.title)} <span class="text-[var(--on-surface-variant)] font-mono">(${rp(calcPO(pr).grandTotal)})</span></div>
+                  <button onclick="convertPRToPO('${pr.id}')" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi PR Jadi PO →</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Left Queue List (7 col) -->
@@ -1444,7 +1772,9 @@
 
     // LAYAR 4B: EDITOR BUAT PO 2 KOLOM (68% KIRI EDITOR PUTIH / 32% KANAN STICKY RINGKASAN & RAB)
     function renderPOCreate() {
-      const d = state.draftPO; const c = calcPO(d);
+      const isPR = state.createMode === 'PR';
+      const d = activeDraft(); const c = calcPO(d);
+      const approvedPRs = state.prs.filter(p => p.status === 'APPROVED');
       const cats = state.project.categories;
       const sisaNow = state.project.rabTotal - Object.values(cats).reduce((s, x) => s + x.committed + x.spent, 0);
       const sisaAfter = sisaNow - c.dpp;
@@ -1453,29 +1783,58 @@
         <div class="space-y-5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <button onclick="openScreenView('po_list')" class="font-semibold text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">← Kembali ke Daftar PO</button>
-            <button onclick="openScreenView('catalog')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">+ Ambil dari Katalog Item</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
+                <button onclick="state.createMode='PR'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buat PR (Permintaan Internal)</button>
+                <button onclick="state.createMode='PO'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${!isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Buat PO (Pesanan ke Mitra)</button>
+              </div>
+              <button onclick="openScreenView('catalog')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">+ Ambil dari Katalog</button>
+            </div>
           </div>
+
+          ${!isPR && approvedPRs.length > 0 ? `
+            <div class="rounded-[12px] border border-[var(--secondary)]/30 bg-[var(--secondary-container)]/40 p-3.5 flex flex-wrap justify-between items-center gap-2">
+              <div><strong class="text-[var(--on-secondary-container)]">PR Disetujui (${approvedPRs[0].prNumber}):</strong> ${escHtml(approvedPRs[0].title)}</div>
+              <button onclick="convertPRToPO('${approvedPRs[0].id}')" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi PR ke PO ↓</button>
+            </div>
+          ` : ''}
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- 68% LEFT EDITOR (8 col) -->
             <div class="lg:col-span-8 space-y-5">
-              <div class="border-b border-[var(--outline-variant)] pb-4">
-                <h1 class="font-display text-3xl font-bold tracking-tight">EDITOR PURCHASE ORDER (MULTI-TIPE)</h1>
-                <p class="text-[var(--on-surface-variant)] mt-0.5">Gabungkan Material, Jasa Subkon, dan Labour dalam satu nomor PO dengan satuan pencarian cepat &amp; pajak ganda.</p>
+              <div class="flex flex-wrap justify-between items-start gap-2 border-b border-[var(--outline-variant)] pb-4">
+                <div>
+                  <h1 class="font-display text-3xl font-bold tracking-tight">${isPR ? 'EDITOR PR (PERMINTAAN INTERNAL)' : `EDITOR PURCHASE ORDER ${d.sourcePrNumber ? `(${d.sourcePrNumber})` : '(MULTI-TIPE)'}`}</h1>
+                  <p class="text-[var(--on-surface-variant)] mt-0.5">${isPR ? 'Orang lapangan mengajukan kebutuhan barang/jasa/labour → setelah disetujui, langsung dikonversi jadi PO.' : 'Gabungkan Material, Jasa Subkon, dan Labour dalam satu PO dengan satuan pencarian cepat & pajak ganda.'}</p>
+                </div>
+                <button onclick="clearCurrentDraft()" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] hover:border-[var(--error)] hover:text-[var(--error)] font-semibold cursor-pointer">↺ Mulai Kosong</button>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div class="sm:col-span-2">
-                  <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Mitra / Vendor (KYC &amp; SBU)</label>
-                  <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
-                    ${state.vendors.map(v => `<option value="${v.id}" ${v.id===d.vendorId?'selected':''}>${v.name} · ${v.sbuType} [${v.kyc}]</option>`).join('')}
-                  </select>
+              ${isPR ? `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div class="sm:col-span-2">
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Judul / Keperluan Permintaan (PR)</label>
+                    <input value="${escHtml(d.title)}" onchange="state.draftPR.title=this.value" placeholder="Contoh: Pengadaan pipa, jasa sambung & tukang area utara" class="input-ui w-full px-3 py-2" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Tanggal Dibutuhkan</label>
+                    <input type="date" value="${d.requiredDate}" onchange="state.draftPR.requiredDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
+                  </div>
                 </div>
-                <div>
-                  <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Target Selesai / Kirim</label>
-                  <input type="date" value="${d.dueDate}" onchange="state.draftPO.dueDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div class="sm:col-span-2">
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Mitra / Vendor (KYC &amp; SBU)</label>
+                    <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
+                      ${state.vendors.map(v => `<option value="${v.id}" ${v.id===d.vendorId?'selected':''}>${v.name} · ${v.sbuType} [${v.kyc}]</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Target Selesai / Kirim</label>
+                    <input type="date" value="${d.dueDate}" onchange="state.draftPO.dueDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
+                  </div>
                 </div>
-              </div>
+              `}
 
               <div class="space-y-3">
                 <div class="flex flex-wrap justify-between items-center gap-2">
@@ -1568,7 +1927,7 @@
                 <div class="flex justify-between text-[var(--on-surface-variant)]"><span>Sisa RAB Sekarang</span><span class="font-mono">${rp(sisaNow)}</span></div>
                 <div class="flex justify-between font-semibold ${safe?'text-[var(--success)]':'text-[var(--error)]'}"><span>Proyeksi Setelah PO</span><span class="font-mono">${rp(sisaAfter)}</span></div>
               </div>
-              <button onclick="submitNewPO()" class="w-full py-3 px-4 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer hover:opacity-95">Ajukan Approval PO →</button>
+              <button onclick="${isPR ? 'submitNewPR()' : 'submitNewPO()'}" class="w-full py-3 px-4 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer hover:opacity-95">${isPR ? 'Ajukan Approval PR →' : 'Ajukan Approval PO →'}</button>
             </aside>
           </div>
         </div>
@@ -1610,12 +1969,36 @@
                         <td class="p-3 font-semibold">${it.desc}</td>
                         <td class="p-3 text-right font-mono">${it.received} / ${it.qty} ${it.uom}</td>
                         <td class="p-3 text-right font-mono text-[var(--primary)] font-semibold">${cat ? rp(cat.mac) : '-'}</td>
-                        <td class="p-3 text-right">${done ? '<span class="px-2.5 py-1 rounded-[8px] st-ok font-semibold">✓ 100% Diterima</span>' : `<button onclick="recordGRN('${p.id}','${it.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Catat GRN Sisa →</button>`}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                          <div class="inline-flex items-center gap-1.5">
+                            ${done ? '<span class="px-2.5 py-1 rounded-[8px] st-ok font-semibold">✓ 100%</span>' : `<button onclick="recordGRN('${p.id}','${it.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Catat GRN →</button>`}
+                            ${it.received > 0 ? `<button onclick="returnCacat('${p.id}','${it.id}')" class="px-2.5 py-1.5 rounded-[8px] st-err font-semibold cursor-pointer">Retur Cacat</button>` : ''}
+                          </div>
+                        </td>
                       </tr>`;
                     })).join('')}
                   </tbody>
                 </table>
               </div>
+
+              ${state.policy.enableFieldControls ? `
+                <!-- Stok Gudang & Serah Terima Barang Pegawai (Material Out) -->
+                <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-3">
+                  <div><strong class="text-sm">Stok Gudang &amp; Serah Terima Barang Pegawai (Material Out)</strong><div class="text-[var(--on-surface-variant)]">Lacak siapa mandor/pegawai yang mengambil material atau alat kerja dari gudang.</div></div>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    ${state.catalog.filter(c => c.itemType === 'MATERIAL').map(cat => `
+                      <div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3 flex flex-col justify-between gap-2">
+                        <div>
+                          <div class="font-semibold">${cat.name}</div>
+                          <div class="font-mono text-[11px] text-[var(--on-surface-variant)] mt-0.5">Stok: <strong class="text-[var(--primary)]">${cat.stock} ${cat.uom}</strong> · MAC ${rp(cat.mac)}</div>
+                        </div>
+                        <button onclick="openHandoverModal('${cat.sku}')" class="w-full py-1.5 rounded-[8px] border border-[var(--outline-variant)] hover:border-[var(--primary)] font-semibold cursor-pointer">Ambil Barang / Alat →</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                  ${state.materialHandovers.length ? `<div class="pt-2 border-t border-[var(--outline-variant)] space-y-1">${state.materialHandovers.slice(0,3).map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> — <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Pinjaman Alat]</span>' : ''}</div>`).join('')}</div>` : ''}
+                </div>
+              ` : ''}
             </div>
           ` : state.recTab === 'bast' ? `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1631,10 +2014,16 @@
                       <div class="flex justify-between"><span>BAST 1 (PHO · Serah Terima Awal)</span><strong>${p.bast1Approved ? '<span class="text-[var(--success)]">✓ Disetujui</span>' : '<span class="text-[var(--warning)]">Menunggu</span>'}</strong></div>
                       <div class="flex justify-between"><span>BAST 2 (FHO · Akhir Pemeliharaan)</span><strong>${p.bast2Approved ? '<span class="text-[var(--success)]">✓ Disetujui</span>' : '<span class="text-[var(--on-surface-variant)]">Belum</span>'}</strong></div>
                       <div class="flex justify-between"><span>Retensi 5% (${rp(c.retention)})</span><strong class="font-mono ${p.retentionReleased?'text-[var(--success)]':'text-[var(--tertiary)]'}">${p.retentionReleased ? '✓ Siap Dicairkan' : 'Ditahan s/d BAST 2'}</strong></div>
+                      <div class="flex justify-between"><span>Mutu QC &amp; Punch List</span><strong>${p.qcStatus==='NEEDS_REWORK'?'<span class="text-[var(--error)]">⚠ Punch List (Tahan Bayar)</span>':'<span class="text-[var(--success)]">✓ Lolos QC</span>'}</strong></div>
+                      ${p.qcNote ? `<div class="text-[11px] text-[var(--on-surface-variant)] pt-1 border-t border-[var(--outline-variant)]/60">Catatan QC: ${escHtml(p.qcNote)}</div>` : ''}
                     </div>
                     <div class="flex flex-wrap gap-2">
-                      ${!p.bast1Approved ? `<button onclick="approveBAST('${p.id}',1)" class="px-3.5 py-2 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">✓ Sahkan BAST 1 (PHO)</button>` : ''}
-                      ${p.bast1Approved && !p.bast2Approved ? `<button onclick="approveBAST('${p.id}',2)" class="px-3.5 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Sahkan BAST 2 &amp; Cairkan Retensi 5%</button>` : ''}
+                      ${!p.bast1Approved ? `<button onclick="approveBAST('${p.id}',1)" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">✓ Sahkan BAST 1</button>` : ''}
+                      ${p.bast1Approved && !p.bast2Approved ? `<button onclick="approveBAST('${p.id}',2)" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Sahkan BAST 2 &amp; Cairkan Retensi</button>` : ''}
+                      ${state.policy.enableFieldControls ? `
+                        <button onclick="setQcStatus('${p.id}','${p.qcStatus==='NEEDS_REWORK'?'PASSED':'NEEDS_REWORK'}')" class="px-3 py-1.5 rounded-[8px] ${p.qcStatus==='NEEDS_REWORK'?'st-ok':'st-warn'} font-semibold cursor-pointer">${p.qcStatus==='NEEDS_REWORK'?'✓ Tandai Lolos QC':'⚠ Catat Punch List'}</button>
+                        <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📷 Foto QC<input type="file" accept="image/*" class="hidden" onchange="uploadAttachment(this,'${p.poNumber}','Foto QC / BAST')" /></label>
+                      ` : ''}
                     </div>
                   </article>
                 `;
@@ -1652,12 +2041,23 @@
                       <td class="p-3 font-semibold">${it.desc}</td>
                       <td class="p-3 text-right font-mono">${it.received} / ${it.qty} ${it.uom}</td>
                       <td class="p-3 text-right font-mono">${rp(it.price)}</td>
-                      <td class="p-3 text-right">${done ? '<span class="px-2.5 py-1 rounded-[8px] st-ok font-semibold">✓ Selesai</span>' : `<button onclick="recordGRN('${p.id}','${it.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--tertiary)] text-[var(--on-tertiary)] font-semibold cursor-pointer">Verifikasi Timesheet →</button>`}</td>
+                      <td class="p-3 text-right whitespace-nowrap">
+                        <div class="inline-flex gap-1.5">
+                          ${state.policy.enableFieldControls ? `<button onclick="openDailyLogModal('${p.id}')" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">+ Log Harian</button>` : ''}
+                          ${done ? '<span class="px-2.5 py-1 rounded-[8px] st-ok font-semibold">✓ Selesai</span>' : `<button onclick="recordGRN('${p.id}','${it.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--tertiary)] text-[var(--on-tertiary)] font-semibold cursor-pointer">Sahkan 100%</button>`}
+                        </div>
+                      </td>
                     </tr>`;
                   })).join('')}
                 </tbody>
               </table>
             </div>
+            ${state.policy.enableFieldControls ? `
+              <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
+                <strong class="text-sm">Riwayat Log Kerja Harian (Auto-Akumulasi ke Timesheet)</strong>
+                ${state.dailyLogs.map(dl => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex flex-wrap justify-between gap-2"><div><span class="font-mono font-semibold">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> (${escHtml(dl.itemDesc)}) — ${escHtml(dl.note)}</div><span class="px-2 py-0.5 rounded-[6px] badge-lab font-mono font-semibold">${dl.workers} org hadir</span></div>`).join('')}
+              </div>
+            ` : ''}
           `}
         </div>
       `;
@@ -1810,7 +2210,10 @@
             ${sw('threeWayMatch',   'Wajib 3-Way Match Sebelum Bayar',   'Blokir pelunasan tagihan jika nominal invoice selisih dari GRN/BAST.')}
             ${sw('kycSbuMandatory', 'Wajib KYC & SBU Mitra Terverifikasi','Hanya mitra berstatus KYC Terverifikasi yang boleh dibuatkan PO baru.')}
             ${sw('retention5Pct',   'Retensi 5% Jasa (Cair saat BAST 2)','Menahan 5% nilai pekerjaan jasa hingga BAST 2 (FHO) disetujui.')}
-            ${sw('approvalMatrix',  'Approval Matrix Berjenjang (SLA)',  'PO baru masuk Inbox Approval berjenjang PM → Direktur sebelum dikirim ke Mitra.')}
+            ${sw('approvalMatrix',      'Approval Matrix Berjenjang (SLA)',       'PO & PR baru masuk Inbox Approval berjenjang PM → Direktur sebelum diterbitkan.')}
+            ${sw('requirePRBeforePO',   'Wajib PR Sebelum Buat PO',               'Jika aktif, pembuatan PO harus mengambil dari PR lapangan yang sudah disetujui.')}
+            ${sw('enableDirectCash',    'Struk Belanja Tunai / Kasbon Lapangan',  'Izinkan pencatatan nota belanja tunai mendadak tanpa PO agar masuk Audit Pack.')}
+            ${sw('enableFieldControls', 'Kendali Lapangan (QC Foto, Daily Log & Material Out)', 'Aktifkan Punch List penahan bayar, Log Kerja Harian, Retur Cacat, dan Serah Terima Barang Pegawai.')}
           </div>
         </div>
       `;
@@ -1852,6 +2255,7 @@
                       ${!po.mitraConfirmed ? `<button onclick="mitraConfirmPO('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Konfirmasi PO</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-ok font-semibold">✓ PO Dikonfirmasi</span>'}
                       ${!po.sjSent ? `<button onclick="mitraSendSJ('${po.id}')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">🚚 Kirim Surat Jalan</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-info font-semibold">✓ SJ Terkirim</span>'}
                       <button onclick="mitraSubmitTerminInv('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Ajukan Invoice Termin</button>
+                      <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📎 Upload Struk / SJ<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${po.poNumber}','Lampiran Mitra')" /></label>
                     </div>
                   </div>
                 `;
@@ -1979,7 +2383,12 @@
         <button onclick="goToLogin('${u.id}')" class="px-2 py-1 rounded-[6px] text-[var(--error)] text-xs font-semibold cursor-pointer">Keluar</button>
       `;
 
-      document.getElementById('ctaNewPoBtn').classList.toggle('hidden', isExt || !can('CREATE_PO') || state.view === 'po_create');
+      const ctaBtn = document.getElementById('ctaNewPoBtn');
+      if (ctaBtn) {
+        ctaBtn.classList.toggle('hidden', isExt || (!can('CREATE_PO') && !can('CREATE_PR')) || state.view === 'po_create');
+        const sp = ctaBtn.querySelector('span:last-child');
+        if (sp) sp.textContent = can('CREATE_PO') ? 'Buat PR / PO' : 'Buat PR';
+      }
 
       document.getElementById('rbacBannerHost').innerHTML = `
         <div class="no-print rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
