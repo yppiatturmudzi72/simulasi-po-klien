@@ -184,6 +184,7 @@
   </style>
 </head>
 <body class="lf-editorial antialiased p-0 m-0">
+  <div id="screenOverlay" class="hidden"></div>
   <div id="app" class="flex flex-col pb-12">
 
     <!-- Template Switcher Strip (Multi-Template Preview) -->
@@ -2279,6 +2280,686 @@
       else if (state.view === 'reports') el.innerHTML = renderReports();
       else if (state.view === 'settings') el.innerHTML = renderSettings();
     }
+
+    // ============================================================
+    // RBAC ENGINE (5 ROLES · SEGREGATION OF DUTIES · LIVE GUARDS)
+    // ============================================================
+    const RBAC_PERMS = [
+      { id: 'CREATE_PR',     label: 'Buat PR (Permintaan)',     group: 'Pengadaan' },
+      { id: 'CREATE_PO',     label: 'Buat & Konversi PO',       group: 'Pengadaan' },
+      { id: 'ISSUE_PO',      label: 'Kirim PO ke Vendor',       group: 'Pengadaan' },
+      { id: 'APPROVE_DOCS',  label: 'Approve / Tolak PR & PO',  group: 'Otorisasi' },
+      { id: 'RECEIVE_QC',    label: 'GRN, BAST, QC & Log Kerja',group: 'Lapangan' },
+      { id: 'BILLING_PAY',   label: 'DP, 3-Way Match & Bayar',  group: 'Keuangan' },
+      { id: 'MANAGE_VENDOR', label: 'Kelola Database Vendor',   group: 'Master Data' },
+      { id: 'MANAGE_POLICY', label: 'Ubah Aturan / Policy',     group: 'Admin' },
+      { id: 'PORTAL_VENDOR', label: 'Portal Vendor Terisolasi', group: 'Eksternal' }
+    ];
+
+    const RBAC_ACCOUNTS = [
+      {
+        id: 'PROCUREMENT',
+        initials: 'BP',
+        name: 'Budi Pratama',
+        title: 'Staf Pengadaan',
+        email: 'budi.procurement@perusahaan.co.id',
+        dept: 'Procurement & Purchasing',
+        defaultView: 'po_list',
+        canSummary: 'Buat PR & PO, Konversi PR→PO, Kirim PO ke Vendor, Kelola Vendor & Katalog',
+        blockedSummary: 'Approve PO sendiri (Segregation of Duties), Transfer Bayar, Ubah Policy',
+        perms: ['CREATE_PR', 'CREATE_PO', 'ISSUE_PO', 'MANAGE_VENDOR', 'VIEW_REPORTS']
+      },
+      {
+        id: 'FIELD_OPS',
+        initials: 'DS',
+        name: 'Dedi Santoso',
+        title: 'Pengawas Lapangan',
+        email: 'dedi.lapangan@perusahaan.co.id',
+        dept: 'Site Operations & Gudang',
+        defaultView: 'po_list',
+        canSummary: 'Buat PR Lapangan, Catat GRN/BAST/Timesheet, Foto QC & Punch List, Daily Log, Material Out, Retur',
+        blockedSummary: 'Terbitkan PO ke Vendor, Approve PR/PO, Buat/Bayar Invoice, Ubah Policy',
+        perms: ['CREATE_PR', 'RECEIVE_QC', 'VIEW_REPORTS']
+      },
+      {
+        id: 'APPROVER',
+        initials: 'HW',
+        name: 'Hendra Wijaya',
+        title: 'Pimpinan / Approver',
+        email: 'hendra.pm@perusahaan.co.id',
+        dept: 'Project Manager / Direktur',
+        defaultView: 'approvals',
+        canSummary: 'Setujui/Tolak PR, PO, Revisi & Kasbon, Monitor RAB & Laporan Akhir, Atur Policy Engine',
+        blockedSummary: 'Input GRN Gudang, Proses Transfer Pembayaran Bank',
+        perms: ['APPROVE_DOCS', 'REVISE_PO', 'MANAGE_POLICY', 'VIEW_REPORTS']
+      },
+      {
+        id: 'FINANCE',
+        initials: 'ML',
+        name: 'Maya Lin',
+        title: 'Finance Controller',
+        email: 'maya.finance@perusahaan.co.id',
+        dept: 'Finance, AP & Perpajakan',
+        defaultView: 'po_list',
+        canSummary: 'Bayar DP, Verifikasi 3-Way Match & Invoice, Pelunasan + e-Bupot, Rekap Pajak, Policy Engine',
+        blockedSummary: 'Buat PO baru sendiri, Catat Penerimaan Fisik Gudang (GRN)',
+        perms: ['BILLING_PAY', 'MANAGE_POLICY', 'VIEW_REPORTS']
+      },
+      {
+        id: 'VENDOR',
+        initials: 'BJ',
+        name: 'PT Bangun Jaya Perkasa',
+        title: 'Vendor Eksternal',
+        email: 'admin@bangunjaya.co.id',
+        dept: 'External Vendor Portal',
+        defaultView: 'mitra',
+        vendorId: 'V-01',
+        canSummary: 'Portal Vendor Terisolasi: Konfirmasi PO, Cetak PO, Kirim Invoice, Upload Struk, Lihat e-Bupot',
+        blockedSummary: 'Seluruh menu internal perusahaan, RAB proyek, Approval & data Vendor lain',
+        perms: ['PORTAL_VENDOR']
+      }
+    ];
+
+    // Map legacy roles ('COMPANY', 'MITRA') smoothly to the 5-role RBAC accounts
+    function normalizeRoleId(r) {
+      if (r === 'COMPANY') return 'PROCUREMENT';
+      if (r === 'MITRA') return 'VENDOR';
+      if (RBAC_ACCOUNTS.some(a => a.id === r)) return r;
+      return 'PROCUREMENT';
+    }
+
+    function currentUser() {
+      const id = normalizeRoleId(state.role);
+      return RBAC_ACCOUNTS.find(a => a.id === id) || RBAC_ACCOUNTS[0];
+    }
+
+    function can(perm) {
+      return currentUser().perms.includes(perm);
+    }
+
+    function permOwnersText(perm) {
+      const names = RBAC_ACCOUNTS.filter(a => a.perms.includes(perm)).map(a => a.title);
+      return names.length ? names.join(' / ') : 'Administrator';
+    }
+
+    function requirePerm(perm, actionLabel) {
+      if (can(perm)) return true;
+      const u = currentUser();
+      toast(`🔒 Akses RBAC Ditolak (${u.title}): "${actionLabel}" hanya diizinkan untuk ${permOwnersText(perm)}. Klik "Ganti Akun" di atas untuk mencoba role tersebut.`, 'error');
+      return false;
+    }
+
+    // Screen router: 'landing' | 'login' | 'app'
+    const _urlParams = new URLSearchParams(window.location.search);
+    if (!state.screen) state.screen = 'landing';
+    if (_urlParams.get('screen') && ['landing','login','app'].includes(_urlParams.get('screen'))) {
+      state.screen = _urlParams.get('screen');
+    }
+    state.role = normalizeRoleId(state.role);
+    let loginSelectedRole = state.role;
+
+    function goToLanding() {
+      state.screen = 'landing';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToLogin(presetRole) {
+      if (presetRole) loginSelectedRole = normalizeRoleId(presetRole);
+      state.screen = 'login';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectLoginRole(roleId) {
+      loginSelectedRole = normalizeRoleId(roleId);
+      render();
+    }
+
+    function loginAs(roleId) {
+      const acc = RBAC_ACCOUNTS.find(a => a.id === normalizeRoleId(roleId)) || RBAC_ACCOUNTS[0];
+      state.role = acc.id;
+      loginSelectedRole = acc.id;
+      state.screen = 'app';
+      if (acc.id === 'VENDOR') {
+        state.view = 'mitra';
+        state.mitraTab = 'portal';
+        state.activeMitraId = acc.vendorId || 'V-01';
+      } else {
+        state.view = acc.defaultView || 'po_list';
+        if (state.view === 'mitra') state.mitraTab = 'vendors';
+        if (acc.id === 'FIELD_OPS') state.createMode = 'PR';
+      }
+      toast(`Berhasil masuk sebagai ${acc.name} (${acc.title}).`, 'success');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function submitLoginForm(e) {
+      if (e) e.preventDefault();
+      const emailInp = document.getElementById('loginEmailInput');
+      const emailVal = emailInp ? emailInp.value.trim().toLowerCase() : '';
+      const matched = RBAC_ACCOUNTS.find(a => a.email.toLowerCase() === emailVal);
+      loginAs(matched ? matched.id : loginSelectedRole);
+    }
+
+    function logoutToLogin() {
+      const u = currentUser();
+      loginSelectedRole = u.id;
+      state.screen = 'login';
+      toast(`Sesi ${u.name} (${u.title}) telah keluar.`, 'info');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openRbacMatrixModal() {
+      const u = currentUser();
+      document.getElementById('modalTitle').textContent = 'Matriks Hak Akses (RBAC) — 5 Peran Perusahaan';
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-4">
+          <div class="p-3 border border-[var(--border)] bg-[var(--content)] text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>Akun aktif saat ini: <strong>${u.name}</strong> (<span class="font-mono">${u.title}</span>)</div>
+            <button onclick="closeModal(); goToLogin('${u.id}');" class="px-3 py-1 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">Ganti Akun / Login →</button>
+          </div>
+          <div class="overflow-x-auto border border-[var(--border)]">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-[var(--border)]">
+                  <th class="p-2.5">Hak Akses / Aksi</th>
+                  ${RBAC_ACCOUNTS.map(a => `<th class="p-2.5 text-center ${a.id === u.id ? 'tint-primary' : ''}"><div>${a.title}</div><div class="font-mono text-[10px] font-normal opacity-80">${a.initials}</div></th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${RBAC_PERMS.map(p => `
+                  <tr>
+                    <td class="p-2.5 font-medium">${p.label}</td>
+                    ${RBAC_ACCOUNTS.map(a => {
+                      const ok = a.perms.includes(p.id);
+                      return `<td class="p-2.5 text-center ${a.id === u.id ? 'bg-[var(--content)]/50' : ''}">${ok ? '<span class="px-1.5 py-0.5 tint-success font-mono font-bold">✓</span>' : '<span class="text-[var(--muted-foreground)] font-mono">—</span>'}</td>`;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            ${RBAC_ACCOUNTS.map(a => `
+              <button onclick="closeModal(); loginAs('${a.id}');" class="p-2.5 text-left border ${a.id === u.id ? 'border-[var(--primary)] tint-primary' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'} cursor-pointer">
+                <div class="font-bold text-xs">${a.title}</div>
+                <div class="text-[11px] opacity-80 truncate">${a.name}</div>
+                <div class="font-mono text-[10px] mt-1 underline">${a.id === u.id ? 'Sedang Aktif' : 'Coba Role Ini →'}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    // Override switchRole to support all 5 RBAC roles cleanly
+    switchRole = function(r) {
+      loginAs(r);
+    };
+
+    // Enforce RBAC on all sensitive actions (Function-Level Segregation of Duties)
+    const _origActApproval = actApproval;
+    actApproval = function(aprId, decision) {
+      if (!requirePerm('APPROVE_DOCS', decision === 'APPROVED' ? 'Menyetujui Pengajuan' : 'Menolak Pengajuan')) return;
+      return _origActApproval(aprId, decision);
+    };
+
+    const _origSubmitDraftPR = submitDraftPR;
+    submitDraftPR = function() {
+      if (!requirePerm('CREATE_PR', 'Mengajukan PR (Permintaan)')) return;
+      return _origSubmitDraftPR();
+    };
+
+    const _origSubmitDraftPO = submitDraftPO;
+    submitDraftPO = function() {
+      if (!requirePerm('CREATE_PO', 'Menerbitkan Purchase Order')) return;
+      return _origSubmitDraftPO();
+    };
+
+    const _origLoadFromPR = loadFromPR;
+    loadFromPR = function(prId) {
+      if (!requirePerm('CREATE_PO', 'Konversi PR Menjadi PO')) return;
+      return _origLoadFromPR(prId);
+    };
+
+    const _origIssuePO = issuePO;
+    issuePO = function(poId) {
+      if (!requirePerm('ISSUE_PO', 'Mengirim PO Resmi ke Vendor')) return;
+      return _origIssuePO(poId);
+    };
+
+    const _origRevisePO = revisePO;
+    revisePO = function(poId) {
+      if (!can('REVISE_PO') && !can('CREATE_PO')) {
+        return requirePerm('REVISE_PO', 'Membuat Revisi / Addendum PO');
+      }
+      return _origRevisePO(poId);
+    };
+
+    const _origReceiveAll = receiveAllItems;
+    receiveAllItems = function(poId) {
+      if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan (GRN / BAST / Timesheet)')) return;
+      return _origReceiveAll(poId);
+    };
+
+    const _origReceiveOne = receiveOne;
+    receiveOne = function(poId, itemId) {
+      if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan Parsial')) return;
+      return _origReceiveOne(poId, itemId);
+    };
+
+    const _origReturnOne = returnOne;
+    returnOne = function(poId, itemId) {
+      if (!requirePerm('RECEIVE_QC', 'Mencatat Retur Barang Cacat')) return;
+      return _origReturnOne(poId, itemId);
+    };
+
+    const _origSetQCStatus = setQCStatus;
+    setQCStatus = function(poId, st) {
+      if (!requirePerm('RECEIVE_QC', 'Mengubah Status QC / Punch List')) return;
+      return _origSetQCStatus(poId, st);
+    };
+
+    const _origOpenDailyLog = openDailyLogModal;
+    openDailyLogModal = function(poId) {
+      if (!requirePerm('RECEIVE_QC', 'Mencatat Log Kerja Harian')) return;
+      return _origOpenDailyLog(poId);
+    };
+
+    const _origOpenHandover = openHandoverModal;
+    openHandoverModal = function(sku) {
+      if (!requirePerm('RECEIVE_QC', 'Mencatat Serah Terima Barang Pegawai')) return;
+      return _origOpenHandover(sku);
+    };
+
+    const _origPayDeposit = payDeposit;
+    payDeposit = function(poId) {
+      if (!requirePerm('BILLING_PAY', 'Membayar Uang Muka (DP)')) return;
+      return _origPayDeposit(poId);
+    };
+
+    const _origCreateInvoice = createInvoiceForPO;
+    createInvoiceForPO = function(poId, mode) {
+      if (!can('BILLING_PAY') && !can('PORTAL_VENDOR')) {
+        return requirePerm('BILLING_PAY', 'Mencatat / Mengirim Invoice Tagihan');
+      }
+      return _origCreateInvoice(poId, mode);
+    };
+
+    const _origPayInvoice = payInvoice;
+    payInvoice = function(invId) {
+      if (!requirePerm('BILLING_PAY', 'Melunasi Pembayaran Tagihan & Terbitkan e-Bupot')) return;
+      return _origPayInvoice(invId);
+    };
+
+    const _origOpenAddVendor = openAddVendorModal;
+    openAddVendorModal = function() {
+      if (!requirePerm('MANAGE_VENDOR', 'Menambah Data Vendor Baru')) return;
+      return _origOpenAddVendor();
+    };
+
+    const _origToggleVendor = toggleVendorStatus;
+    toggleVendorStatus = function(vId) {
+      if (!requirePerm('MANAGE_VENDOR', 'Mengubah Status Aktif/Blokir Vendor')) return;
+      return _origToggleVendor(vId);
+    };
+
+    const _origTogglePolicy = togglePolicy;
+    togglePolicy = function(k) {
+      if (!requirePerm('MANAGE_POLICY', 'Mengubah Aturan Perusahaan (Policy Engine)')) return;
+      return _origTogglePolicy(k);
+    };
+
+    if (typeof applyPolicyPreset === 'function') {
+      const _origApplyPreset = applyPolicyPreset;
+      applyPolicyPreset = function(preset) {
+        if (!requirePerm('MANAGE_POLICY', 'Mengganti Preset Policy Engine')) return;
+        return _origApplyPreset(preset);
+      };
+    }
+
+    // Enforce Vendor Isolation on openView
+    const _origOpenView = openView;
+    openView = function(v, poId, subTab) {
+      if (currentUser().id === 'VENDOR' && v !== 'mitra') {
+        toast('🔒 Mode Vendor Eksternal terisolasi: hanya dapat mengakses Portal Vendor.', 'warn');
+        state.view = 'mitra';
+        state.mitraTab = 'portal';
+        return render();
+      }
+      if (v === 'create_po' && !can('CREATE_PR') && !can('CREATE_PO')) {
+        return requirePerm('CREATE_PO', 'Membuka Form Buat PR / PO');
+      }
+      if (v === 'create_po' && !can('CREATE_PO') && can('CREATE_PR')) {
+        state.createMode = 'PR';
+      }
+      return _origOpenView(v, poId, subTab);
+    };
+
+    function renderRbacStatusBar() {
+      const u = currentUser();
+      const canBadges = RBAC_PERMS.filter(p => u.perms.includes(p.id)).slice(0, 4).map(p => `<span class="px-2 py-0.5 tint-success text-[11px] font-medium">✓ ${p.label}</span>`).join('');
+      return `
+        <div class="no-print border border-[var(--border)] bg-[var(--card)] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-mono text-[11px] font-semibold">RBAC · ${u.initials}</span>
+            <strong class="text-[var(--foreground)]">${u.name}</strong>
+            <span class="text-[var(--muted-foreground)]">(${u.title} · ${u.dept})</span>
+            <span class="hidden sm:inline text-[var(--muted-foreground)]">—</span>
+            <span class="flex flex-wrap gap-1">${canBadges}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button onclick="openRbacMatrixModal()" class="px-2.5 py-1 border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">Matriks RBAC</button>
+            <button onclick="goToLogin('${u.id}')" class="px-2.5 py-1 border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium cursor-pointer">Ganti Akun</button>
+            <button onclick="logoutToLogin()" class="px-2.5 py-1 tint-error font-semibold cursor-pointer">Keluar</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ============================================================
+    // LEDGERFLOW EDITORIAL: LANDING PAGE & LOGIN PAGE (0PX MONOCHROME)
+    // ============================================================
+    function renderLandingScreen() {
+      const b = state.project.budgets;
+      const totAlloc = b.MATERIAL.allocated + b.SERVICE.allocated + b.LABOR.allocated + b.DIRECT_CASH.allocated;
+      const totUsed  = b.MATERIAL.committed + b.MATERIAL.spent + b.SERVICE.committed + b.SERVICE.spent + b.LABOR.committed + b.LABOR.spent + b.DIRECT_CASH.spent;
+
+      return `
+        <div class="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0A0A0A]">
+          <!-- Editorial Sticky Top Bar -->
+          <header class="sticky top-0 z-30 bg-[#FFFFFF] border-b-2 border-[#18181B]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 bg-[#000000] text-[#FFFFFF] inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+                </span>
+                <span class="font-headline text-[20px] font-semibold tracking-tight">ProcureFlow</span>
+                <span class="hidden sm:inline-block ml-2 px-2 py-0.5 border border-[#18181B] font-mono text-[11px] uppercase">Editorial v2.0</span>
+              </div>
+              <nav class="hidden md:flex items-center gap-6 text-[13px] text-[#52525B] font-medium">
+                <a href="#ed-fitur" class="hover:text-[#0A0A0A]">Fitur Inti</a>
+                <a href="#ed-alur" class="hover:text-[#0A0A0A]">Alur PR → Bayar</a>
+                <a href="#ed-rbac" class="hover:text-[#0A0A0A]">5 Peran RBAC</a>
+              </nav>
+              <div class="flex items-center gap-2">
+                <button onclick="goToLogin()" class="px-4 py-2 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-xs font-semibold cursor-pointer">Masuk (Login)</button>
+                <button onclick="loginAs('PROCUREMENT')" class="px-4 py-2 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] text-xs font-semibold cursor-pointer">Coba Demo →</button>
+              </div>
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-12 space-y-16">
+            <!-- Asymmetrical 8/4 Editorial Hero -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end pb-12 border-b-2 border-[#18181B]">
+              <div class="lg:col-span-7 space-y-5">
+                <div class="font-mono text-xs uppercase tracking-widest text-[#52525B]">00 / PROCUREMENT &amp; PURCHASE ORDER SYSTEM</div>
+                <h1 class="font-headline text-4xl sm:text-[52px] sm:leading-[54px] font-bold tracking-tight text-[#0A0A0A]">
+                  Kendalikan setiap rupiah PO—Material, Jasa, hingga Labour.
+                </h1>
+                <p class="text-[15px] leading-[24px] text-[#52525B] max-w-2xl">
+                  Satu sistem Purchase Order yang dirancang khusus untuk realitas operasional &amp; proyek di Indonesia: kontrol RAB, pajak PPN/PPh otomatis, verifikasi QC lapangan, 3-Way Match, dan pemisahan hak akses RBAC anti-kecurangan.
+                </p>
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                  <button onclick="goToLogin()" class="px-6 py-3 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] text-sm font-semibold cursor-pointer">Masuk dengan Akun Demo →</button>
+                  <button onclick="openRbacMatrixModal()" class="px-5 py-3 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-sm font-semibold cursor-pointer">Lihat Matriks RBAC</button>
+                </div>
+              </div>
+
+              <!-- Inverted Anchor Live Preview Card (#000000 / #FFFFFF) -->
+              <div class="lg:col-span-5 lf-inverted p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-[#FFFFFF]/20 pb-3">
+                  <span class="font-mono text-xs uppercase tracking-widest text-[#FFFFFF]/70">LIVE LEDGER SNAPSHOT</span>
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#DCFCE7] text-[#14532D] font-mono text-[11px] font-semibold">
+                    <span class="status-dot w-1.5 h-1.5 bg-[#14532D]"></span>AKTIF
+                  </span>
+                </div>
+                <div>
+                  <div class="font-mono text-[11px] uppercase text-[#FFFFFF]/65">Sisa Anggaran Proyek Demo</div>
+                  <div class="font-headline text-3xl sm:text-4xl font-bold tabular text-[#FFFFFF] mt-1">${rp(totAlloc - totUsed)}</div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 pt-3 border-t border-[#FFFFFF]/20 font-mono text-xs">
+                  <div>
+                    <div class="text-[#FFFFFF]/60 text-[10px]">TOTAL PO</div>
+                    <div class="font-bold text-base mt-0.5">${state.pos.length}</div>
+                  </div>
+                  <div>
+                    <div class="text-[#FFFFFF]/60 text-[10px]">VENDOR</div>
+                    <div class="font-bold text-base mt-0.5">${state.vendors.length}</div>
+                  </div>
+                  <div>
+                    <div class="text-[#FFFFFF]/60 text-[10px]">ROLE RBAC</div>
+                    <div class="font-bold text-base mt-0.5">5 Akun</div>
+                  </div>
+                </div>
+                <div class="p-3 bg-[#18181B] border border-[#FFFFFF]/20 text-xs flex items-center justify-between">
+                  <span class="text-[#FFFFFF]/80">PR → Approval → PO → QC → Bayar</span>
+                  <span class="font-mono text-[#FFFFFF]">100% AUDITABLE</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 01 / Core Capabilities -->
+            <section id="ed-fitur" class="space-y-6">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center pb-3 border-b border-[#18181B]">
+                <div class="lg:col-span-8 flex items-baseline gap-3">
+                  <span class="font-mono text-sm text-[#52525B]">01</span>
+                  <h2 class="font-headline text-2xl sm:text-3xl font-bold">Arsitektur Pengadaan Lengkap</h2>
+                </div>
+                <p class="lg:col-span-4 text-xs text-[#52525B]">Menangani barang fisik, borongan subkontraktor, dan tenaga kerja harian dalam satu alur rapi.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <article class="lf-card p-6 space-y-2.5">
+                  <span class="font-mono text-xs text-[#52525B]">01A · MULTI-KATEGORI</span>
+                  <h3 class="font-headline text-lg font-semibold">Material, Jasa &amp; Labour</h3>
+                  <p class="text-xs text-[#52525B] leading-relaxed">Satuan pencarian cepat (PCS, INCH, M2, LS, HOK), perhitungan orang × hari otomatis, dan dokumen terima berbeda (GRN, BAST, Timesheet).</p>
+                </article>
+                <article class="lf-card p-6 space-y-2.5">
+                  <span class="font-mono text-xs text-[#52525B]">01B · PAJAK &amp; KEUANGAN</span>
+                  <h3 class="font-headline text-lg font-semibold">PPN, PPh &amp; 3-Way Match</h3>
+                  <p class="text-xs text-[#52525B] leading-relaxed">PPN 11%/12%, PPh 21/23/Final Ps. 4(2) sesuai SBU vendor selalu terlihat jelas. Potong DP otomatis, Retensi 5%, Nota Debet retur, &amp; e-Bupot.</p>
+                </article>
+                <article class="lf-card p-6 space-y-2.5">
+                  <span class="font-mono text-xs text-[#52525B]">01C · KENDALI LAPANGAN</span>
+                  <h3 class="font-headline text-lg font-semibold">QC Foto, Daily Log &amp; Policy</h3>
+                  <p class="text-xs text-[#52525B] leading-relaxed">Inspeksi QC &amp; Punch List penahan bayar, log kehadiran harian, serah terima barang pegawai, serta Aturan Perusahaan yang bisa kustom.</p>
+                </article>
+              </div>
+            </section>
+
+            <!-- 02 / Flow Strip -->
+            <section id="ed-alur" class="space-y-6">
+              <div class="flex items-baseline gap-3 pb-3 border-b border-[#18181B]">
+                <span class="font-mono text-sm text-[#52525B]">02</span>
+                <h2 class="font-headline text-2xl sm:text-3xl font-bold">Alur Kerja Terkontrol</h2>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                ${[
+                  ['01', 'Buat PR', 'Pengawas / Admin'],
+                  ['02', 'Approval', 'Pimpinan'],
+                  ['03', 'Terbit PO', 'Staf Pengadaan'],
+                  ['04', 'Terima & QC', 'Pengawas Lapangan'],
+                  ['05', 'Invoice', 'Vendor / Finance'],
+                  ['06', 'Bayar & Pajak', 'Finance Controller']
+                ].map(([n, t, r]) => `
+                  <div class="bg-[#FFFFFF] border border-[#18181B] p-4 flex flex-col justify-between gap-2">
+                    <span class="font-mono text-xs text-[#52525B]">${n}</span>
+                    <div>
+                      <div class="font-headline font-bold text-sm">${t}</div>
+                      <div class="text-[11px] text-[#52525B] mt-0.5">${r}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- 03 / Interactive RBAC Role Launcher -->
+            <section id="ed-rbac" class="space-y-6">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center pb-3 border-b border-[#18181B]">
+                <div class="lg:col-span-8 flex items-baseline gap-3">
+                  <span class="font-mono text-sm text-[#52525B]">03</span>
+                  <h2 class="font-headline text-2xl sm:text-3xl font-bold">Simulasi RBAC — Pilih Peran untuk Mencoba</h2>
+                </div>
+                <p class="lg:col-span-4 text-xs text-[#52525B]">Klik salah satu peran di bawah untuk langsung login dan merasakan batasan hak akses (<em>Segregation of Duties</em>) secara nyata.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                ${RBAC_ACCOUNTS.map(a => `
+                  <article class="lf-card p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 bg-[#000000] text-[#FFFFFF] font-mono text-xs font-semibold">${a.initials}</span>
+                        <span class="font-mono text-[10px] uppercase text-[#52525B]">${a.id}</span>
+                      </div>
+                      <div>
+                        <h3 class="font-headline text-base font-bold text-[#0A0A0A]">${a.title}</h3>
+                        <div class="text-xs text-[#52525B]">${a.name}</div>
+                      </div>
+                      <p class="text-[11px] text-[#52525B] leading-relaxed"><strong>Akses:</strong> ${a.canSummary}</p>
+                    </div>
+                    <button onclick="loginAs('${a.id}')" class="w-full py-2 px-3 border border-[#18181B] bg-[#FFFFFF] hover:bg-[#000000] hover:text-[#FFFFFF] text-xs font-semibold cursor-pointer transition-colors">Masuk sebagai ${a.initials} →</button>
+                  </article>
+                `).join('')}
+              </div>
+            </section>
+          </main>
+
+          <footer class="border-t-2 border-[#18181B] bg-[#FFFFFF] py-6">
+            <div class="max-w-6xl mx-auto px-4 sm:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-[#52525B] font-mono">
+              <span>PROCUREFLOW · LEDGERFLOW EDITORIAL DESIGN SYSTEM V2.0</span>
+              <button onclick="goToLogin()" class="underline text-[#0A0A0A] cursor-pointer">Halaman Login →</button>
+            </div>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderLoginScreen() {
+      const sel = RBAC_ACCOUNTS.find(a => a.id === loginSelectedRole) || RBAC_ACCOUNTS[0];
+      return `
+        <div class="min-h-screen flex flex-col bg-[#FAFAFA] text-[#0A0A0A]">
+          <header class="bg-[#FFFFFF] border-b-2 border-[#18181B]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+              <button onclick="goToLanding()" class="flex items-center gap-2.5 cursor-pointer">
+                <span class="w-7 h-7 bg-[#000000] text-[#FFFFFF] inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+                </span>
+                <span class="font-headline text-[20px] font-semibold tracking-tight">ProcureFlow</span>
+              </button>
+              <button onclick="goToLanding()" class="text-xs font-mono uppercase tracking-wider text-[#52525B] hover:text-[#0A0A0A] cursor-pointer">← Kembali ke Landing Page</button>
+            </div>
+          </header>
+
+          <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-10 flex items-center">
+            <div class="w-full grid grid-cols-1 lg:grid-cols-12 border-t-2 border-[#000000] border-x border-b border-[#18181B] bg-[#FFFFFF]">
+              <!-- Left Manifesto Panel (#000000 Inverted) -->
+              <div class="lg:col-span-5 lf-inverted p-6 sm:p-8 flex flex-col justify-between gap-6">
+                <div class="space-y-4">
+                  <span class="font-mono text-[11px] uppercase tracking-widest text-[#FFFFFF]/70">AUTH &amp; ROLE-BASED ACCESS</span>
+                  <h1 class="font-headline text-3xl font-bold text-[#FFFFFF] leading-tight">Masuk ke Ruang Kerja Pengadaan</h1>
+                  <p class="text-xs text-[#FFFFFF]/75 leading-relaxed">
+                    Setiap peran memiliki batas hak akses berbeda sesuai prinsip <strong>Segregation of Duties</strong>: pembuat PO tidak bisa menyetujui PO sendiri, dan Vendor terisolasi di portal eksternal.
+                  </p>
+                </div>
+
+                <div class="p-4 bg-[#18181B] border border-[#FFFFFF]/20 space-y-2 text-xs">
+                  <div class="font-mono text-[10px] uppercase text-[#FFFFFF]/60">ROLE TERPILIH SAAT INI</div>
+                  <div class="font-headline text-base font-bold text-[#FFFFFF]">${sel.title} — ${sel.name}</div>
+                  <div class="text-[#DCFCE7] text-[11px]">✓ ${sel.canSummary}</div>
+                  <div class="text-[#FCA5A5] text-[11px]">✕ Dibatasi: ${sel.blockedSummary}</div>
+                </div>
+              </div>
+
+              <!-- Right Login Form + 1-Click RBAC Selector -->
+              <div class="lg:col-span-7 p-6 sm:p-8 space-y-6">
+                <form onsubmit="submitLoginForm(event)" class="space-y-4">
+                  <div>
+                    <h2 class="font-headline text-xl font-bold">Login Akun Simulasi</h2>
+                    <p class="text-xs text-[#52525B] mt-0.5">Pilih salah satu akun RBAC di bawah (otomatis mengisi email) lalu klik Masuk.</p>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                    <div>
+                      <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] mb-1">Email Perusahaan / Vendor</label>
+                      <input id="loginEmailInput" type="email" value="${sel.email}" required class="input-ui w-full px-3 py-2 font-mono text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold uppercase tracking-[0.8px] mb-1">Kata Sandi (Demo)</label>
+                      <input type="password" value="demo-rbac-2026" required class="input-ui w-full px-3 py-2 font-mono text-xs" />
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full py-2.5 px-4 bg-[#000000] text-[#FFFFFF] hover:bg-[#18181B] text-xs font-semibold cursor-pointer">Masuk sebagai ${sel.title} (${sel.name}) →</button>
+                </form>
+
+                <div class="border-t border-[#D4D4D8] pt-5 space-y-2.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-[#52525B] font-semibold">Pilih Akun Demo RBAC (1-Klik)</span>
+                    <button type="button" onclick="openRbacMatrixModal()" class="underline font-medium text-[#0A0A0A] cursor-pointer">Lihat Matriks Hak Akses</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${RBAC_ACCOUNTS.map(a => `
+                      <button type="button" onclick="selectLoginRole('${a.id}')" ondblclick="loginAs('${a.id}')" class="p-3 text-left border cursor-pointer transition-colors ${a.id === sel.id ? 'border-[#000000] bg-[#F4F4F5] ring-1 ring-[#000000]' : 'border-[#D4D4D8] bg-[#FFFFFF] hover:border-[#18181B]'}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-headline font-bold text-xs text-[#0A0A0A]">${a.title}</span>
+                          <span class="px-1.5 py-0.5 ${a.id === sel.id ? 'bg-[#000000] text-[#FFFFFF]' : 'bg-[#F4F4F5] text-[#52525B]'} font-mono text-[10px]">${a.initials}</span>
+                        </div>
+                        <div class="text-[11px] text-[#52525B] mt-0.5">${a.name}</div>
+                        <div class="font-mono text-[10px] text-[#52525B] truncate mt-0.5">${a.email}</div>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    // Wrap renderChrome & render for Landing/Login/App screens + 5-role RBAC header & banner
+    const _origRenderChrome = renderChrome;
+    renderChrome = function() {
+      _origRenderChrome();
+      const u = currentUser();
+      const rpEl = document.getElementById('rolePills');
+      if (rpEl) {
+        rpEl.innerHTML = `
+          <select onchange="loginAs(this.value)" title="Ganti Peran RBAC" class="bg-[#FFFFFF] text-[#0A0A0A] px-2.5 py-1.5 text-xs font-medium cursor-pointer focus:outline-none">
+            ${RBAC_ACCOUNTS.map(a => `<option value="${a.id}" ${a.id === u.id ? 'selected' : ''}>${a.initials} · ${a.title}</option>`).join('')}
+          </select>
+          <button onclick="openRbacMatrixModal()" title="Lihat Matriks RBAC" class="px-2.5 py-1.5 border-l border-[#18181B] bg-[#F4F4F5] hover:bg-[#000000] hover:text-[#FFFFFF] text-xs font-mono cursor-pointer transition-colors">RBAC</button>
+          <button onclick="goToLanding()" title="Ke Landing Page" class="px-2.5 py-1.5 border-l border-[#18181B] bg-[#FFFFFF] hover:bg-[#F4F4F5] text-xs cursor-pointer hidden sm:inline-block">Landing</button>
+          <button onclick="logoutToLogin()" title="Keluar ke Halaman Login" class="px-2.5 py-1.5 border-l border-[#18181B] bg-[#FFFFFF] hover:bg-[#FEE2E2] hover:text-[#7F1D1D] text-xs cursor-pointer">Keluar</button>
+        `;
+      }
+      const cta = document.getElementById('ctaCreateBtn');
+      if (cta) cta.classList.toggle('hidden', (!can('CREATE_PR') && !can('CREATE_PO')) || state.view === 'create_po');
+      const badgeEl = document.getElementById('headerBadgeText');
+      if (badgeEl) badgeEl.textContent = `RBAC: ${u.title.toUpperCase()} (${u.initials})`;
+    };
+
+    const _origRender = render;
+    render = function() {
+      saveState();
+      const screenEl = document.getElementById('screenOverlay');
+      const appEl = document.getElementById('app');
+      if (state.screen === 'landing' || state.screen === 'login') {
+        if (appEl) appEl.classList.add('hidden');
+        if (screenEl) {
+          screenEl.classList.remove('hidden');
+          screenEl.innerHTML = state.screen === 'landing' ? renderLandingScreen() : renderLoginScreen();
+        }
+        return;
+      }
+      if (screenEl) { screenEl.classList.add('hidden'); screenEl.innerHTML = ''; }
+      if (appEl) appEl.classList.remove('hidden');
+      _origRender();
+      const mainEl = document.getElementById('mainContent');
+      if (mainEl) mainEl.insertAdjacentHTML('afterbegin', renderRbacStatusBar());
+    };
 
     render();
   </script>
