@@ -2808,117 +2808,145 @@
     };
 
     // Enforce RBAC on all sensitive actions (Function-Level Segregation of Duties)
-    const _origActApproval = actApproval;
-    actApproval = function(aprId, decision) {
-      if (!requirePerm('APPROVE_DOCS', decision === 'APPROVED' ? 'Menyetujui Pengajuan' : 'Menolak Pengajuan')) return;
-      return _origActApproval(aprId, decision);
-    };
+    if (typeof actApproval === 'function') {
+      const _origActApproval = actApproval;
+      actApproval = function(aprId, decision) {
+        if (!requirePerm('APPROVE_DOCS', decision === 'APPROVED' ? 'Menyetujui Pengajuan' : 'Menolak Pengajuan')) return;
+        return _origActApproval(aprId, decision);
+      };
+    }
 
-    const _origSubmitDraftPR = submitDraftPR;
-    submitDraftPR = function() {
-      if (!requirePerm('CREATE_PR', 'Mengajukan PR (Permintaan)')) return;
-      return _origSubmitDraftPR();
-    };
+    if (typeof submitDraftPR === 'function') {
+      const _origSubmitDraftPR = submitDraftPR;
+      submitDraftPR = function() {
+        if (!requirePerm('CREATE_PR', 'Mengajukan PR (Permintaan)')) return;
+        return _origSubmitDraftPR();
+      };
+    }
 
-    const _origSubmitDraftPO = submitDraftPO;
-    submitDraftPO = function() {
-      if (!requirePerm('CREATE_PO', 'Menerbitkan Purchase Order')) return;
-      return _origSubmitDraftPO();
-    };
+    if (typeof submitDraftPO === 'function') {
+      const _origSubmitDraftPO = submitDraftPO;
+      submitDraftPO = function() {
+        if (!requirePerm('CREATE_PO', 'Menerbitkan Purchase Order')) return;
+        return _origSubmitDraftPO();
+      };
+    }
 
-    const _origLoadFromPR = loadFromPR;
-    loadFromPR = function(prId) {
-      if (!requirePerm('CREATE_PO', 'Konversi PR Menjadi PO')) return;
-      return _origLoadFromPR(prId);
-    };
+    if (typeof loadFromPR === 'function') {
+      const _origLoadFromPR = loadFromPR;
+      loadFromPR = function(prId) {
+        if (!requirePerm('CREATE_PO', 'Konversi PR Menjadi PO')) return;
+        return _origLoadFromPR(prId);
+      };
+    }
 
-    const _origIssuePO = issuePO;
-    issuePO = function(poId) {
-      if (!requirePerm('ISSUE_PO', 'Mengirim PO Resmi ke Vendor')) return;
-      return _origIssuePO(poId);
-    };
+    if (typeof issuePO === 'function') {
+      const _origIssuePO = issuePO;
+      issuePO = function(poId) {
+        if (!requirePerm('ISSUE_PO', 'Mengirim PO Resmi ke Vendor')) return;
+        return _origIssuePO(poId);
+      };
+    }
 
-    const _origRevisePO = revisePO;
-    revisePO = function(poId) {
-      if (!can('REVISE_PO') && !can('CREATE_PO')) {
-        return requirePerm('REVISE_PO', 'Membuat Revisi / Addendum PO');
-      }
-      return _origRevisePO(poId);
-    };
+    if (typeof revisePO === 'function') {
+      const _origRevisePO = revisePO;
+      revisePO = function(poId) {
+        if (!can('REVISE_PO') && !can('CREATE_PO')) {
+          return requirePerm('REVISE_PO', 'Membuat Revisi / Addendum PO');
+        }
+        return _origRevisePO(poId);
+      };
+    }
 
-    const _origReceiveAll = receiveAllItems;
-    receiveAllItems = function(poId) {
-      if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan (GRN / BAST / Timesheet)')) return;
-      return _origReceiveAll(poId);
-    };
+    if (typeof receiveAllItems === 'function') {
+      const _origReceiveAll = receiveAllItems;
+      receiveAllItems = function(poId) {
+        if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan (GRN / BAST / Timesheet)')) return;
+        return _origReceiveAll(poId);
+      };
+    }
 
-    const _origReceiveOne = receiveOne;
-    receiveOne = function(poId, itemId) {
-      if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan Parsial')) return;
-      return _origReceiveOne(poId, itemId);
-    };
+    if (typeof receiveSingleItem === 'function') {
+      const _origReceiveSingle = receiveSingleItem;
+      receiveSingleItem = function(poId, itemId) {
+        if (!requirePerm('RECEIVE_QC', 'Mencatat Penerimaan Parsial')) return;
+        return _origReceiveSingle(poId, itemId);
+      };
+    }
 
-    const _origReturnOne = returnOne;
-    returnOne = function(poId, itemId) {
-      if (!requirePerm('RECEIVE_QC', 'Mencatat Retur Barang Cacat')) return;
-      return _origReturnOne(poId, itemId);
-    };
+    if (typeof returnMaterial === 'function') {
+      const _origReturnMat = returnMaterial;
+      returnMaterial = function(poId, itemId) {
+        if (!requirePerm('RECEIVE_QC', 'Mencatat Retur Barang Cacat')) return;
+        return _origReturnMat(poId, itemId);
+      };
+    }
 
-    const _origSetQCStatus = setQCStatus;
-    setQCStatus = function(poId, st) {
-      if (!requirePerm('RECEIVE_QC', 'Mengubah Status QC / Punch List')) return;
-      return _origSetQCStatus(poId, st);
-    };
+    if (typeof togglePOQC === 'function') {
+      const _origToggleQC = togglePOQC;
+      togglePOQC = function(poId, st) {
+        if (!requirePerm('RECEIVE_QC', 'Mengubah Status QC / Punch List')) return;
+        return _origToggleQC(poId, st);
+      };
+    }
 
-    const _origOpenDailyLog = openDailyLogModal;
-    openDailyLogModal = function(poId) {
-      if (!requirePerm('RECEIVE_QC', 'Mencatat Log Kerja Harian')) return;
-      return _origOpenDailyLog(poId);
-    };
+    if (typeof openDailyLogModal === 'function') {
+      const _origOpenDailyLog = openDailyLogModal;
+      openDailyLogModal = function(poId) {
+        if (!requirePerm('RECEIVE_QC', 'Mencatat Log Kerja Harian')) return;
+        return _origOpenDailyLog(poId);
+      };
+    }
 
-    const _origOpenHandover = openHandoverModal;
-    openHandoverModal = function(sku) {
-      if (!requirePerm('RECEIVE_QC', 'Mencatat Serah Terima Barang Pegawai')) return;
-      return _origOpenHandover(sku);
-    };
+    if (typeof openHandoverModal === 'function') {
+      const _origOpenHandover = openHandoverModal;
+      openHandoverModal = function(sku) {
+        if (!requirePerm('RECEIVE_QC', 'Mencatat Serah Terima Barang Pegawai')) return;
+        return _origOpenHandover(sku);
+      };
+    }
 
-    const _origPayDeposit = payDeposit;
-    payDeposit = function(poId) {
-      if (!requirePerm('BILLING_PAY', 'Membayar Uang Muka (DP)')) return;
-      return _origPayDeposit(poId);
-    };
+    if (typeof createInvoiceForPO === 'function') {
+      const _origCreateInvoice = createInvoiceForPO;
+      createInvoiceForPO = function(poId, mode) {
+        if (!can('BILLING_PAY') && !can('PORTAL_VENDOR')) {
+          return requirePerm('BILLING_PAY', 'Mencatat / Mengirim Invoice Tagihan');
+        }
+        return _origCreateInvoice(poId, mode);
+      };
+    }
 
-    const _origCreateInvoice = createInvoiceForPO;
-    createInvoiceForPO = function(poId, mode) {
-      if (!can('BILLING_PAY') && !can('PORTAL_VENDOR')) {
-        return requirePerm('BILLING_PAY', 'Mencatat / Mengirim Invoice Tagihan');
-      }
-      return _origCreateInvoice(poId, mode);
-    };
+    if (typeof payInvoice === 'function') {
+      const _origPayInvoice = payInvoice;
+      payInvoice = function(invId) {
+        if (!requirePerm('BILLING_PAY', 'Melunasi Pembayaran Tagihan & Terbitkan e-Bupot')) return;
+        return _origPayInvoice(invId);
+      };
+    }
 
-    const _origPayInvoice = payInvoice;
-    payInvoice = function(invId) {
-      if (!requirePerm('BILLING_PAY', 'Melunasi Pembayaran Tagihan & Terbitkan e-Bupot')) return;
-      return _origPayInvoice(invId);
-    };
+    if (typeof openAddVendorModal === 'function') {
+      const _origOpenAddVendor = openAddVendorModal;
+      openAddVendorModal = function() {
+        if (!requirePerm('MANAGE_VENDOR', 'Menambah Data Vendor Baru')) return;
+        return _origOpenAddVendor();
+      };
+    }
 
-    const _origOpenAddVendor = openAddVendorModal;
-    openAddVendorModal = function() {
-      if (!requirePerm('MANAGE_VENDOR', 'Menambah Data Vendor Baru')) return;
-      return _origOpenAddVendor();
-    };
+    if (typeof toggleVendorStatus === 'function') {
+      const _origToggleVendor = toggleVendorStatus;
+      toggleVendorStatus = function(vId) {
+        if (!requirePerm('MANAGE_VENDOR', 'Mengubah Status Aktif/Blokir Vendor')) return;
+        return _origToggleVendor(vId);
+      };
+    }
 
-    const _origToggleVendor = toggleVendorStatus;
-    toggleVendorStatus = function(vId) {
-      if (!requirePerm('MANAGE_VENDOR', 'Mengubah Status Aktif/Blokir Vendor')) return;
-      return _origToggleVendor(vId);
-    };
-
-    const _origTogglePolicy = togglePolicy;
-    togglePolicy = function(k) {
-      if (!requirePerm('MANAGE_POLICY', 'Mengubah Aturan Perusahaan (Policy Engine)')) return;
-      return _origTogglePolicy(k);
-    };
+    if (typeof togglePolicy === 'function') {
+      const _origTogglePolicy = togglePolicy;
+      togglePolicy = function(k) {
+        if (!requirePerm('MANAGE_POLICY', 'Mengubah Aturan Perusahaan (Policy Engine)')) return;
+        return _origTogglePolicy(k);
+      };
+    }
 
     if (typeof applyPolicyPreset === 'function') {
       const _origApplyPreset = applyPolicyPreset;
