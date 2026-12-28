@@ -527,8 +527,29 @@
       ]
     });
 
+    function sanitizeUom(val, fallback = 'PCS') {
+      const s = String(val || '').trim();
+      if (!s || /[\r\n]/.test(s) || s.length > 20) return fallback;
+      const clean = s.toUpperCase().replace(/[^A-Z0-9\/\-²³']/g, '').slice(0, 10);
+      return clean || fallback;
+    }
+
     function loadState() {
-      try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {}
+      try {
+        const r = localStorage.getItem(STORAGE_KEY);
+        if (r) {
+          const parsed = JSON.parse(r);
+          // Self-heal any corrupted/pasted UoM values saved earlier
+          const fixItems = (arr) => (arr || []).forEach(it => {
+            const def = it.itemType === 'SERVICE' ? 'LS' : it.itemType === 'LABOR' ? 'HOK' : 'PCS';
+            it.uom = sanitizeUom(it.uom, def);
+          });
+          if (parsed.draftPO) fixItems(parsed.draftPO.items);
+          (parsed.pos || []).forEach(p => fixItems(p.items));
+          fixItems(parsed.catalog);
+          return parsed;
+        }
+      } catch (e) {}
       return INITIAL_DATA();
     }
     function saveState() {
@@ -713,16 +734,29 @@
       pop.innerHTML = buildUomHtml(idx, it.itemType, q, it.uom);
       pop.classList.remove('hidden');
     }
-    function pickUom(idx, code) { const it = state.draftPO.items[idx]; if (it) { it.uom = code; render(); } }
+    function pickUom(idx, code) {
+      const it = state.draftPO.items[idx];
+      if (it) { it.uom = sanitizeUom(code, it.uom || 'PCS'); render(); }
+    }
     function closeUomMenu(idx) {
       const pop = document.getElementById(`uom-pop-${idx}`); if (pop) pop.classList.add('hidden');
       const it = state.draftPO.items[idx]; const inp = document.getElementById(`uom-inp-${idx}`);
-      if (it && inp) { const t = inp.value.trim().toUpperCase(); if (t && t !== it.uom) { it.uom = t; render(); } else inp.value = it.uom; }
+      if (it && inp) {
+        const raw = inp.value.trim();
+        if (/[\r\n]/.test(raw) || raw.length > 20) {
+          inp.value = it.uom;
+          toast('Satuan maksimal 10 karakter (tempel teks panjang diabaikan).', 'warn');
+          return;
+        }
+        const t = sanitizeUom(raw, it.uom);
+        if (t && t !== it.uom) { it.uom = t; render(); } else inp.value = it.uom;
+      }
     }
     function uomCombo(idx, val) {
       return `<div class="relative flex-1 min-w-[84px]">
-        <input id="uom-inp-${idx}" type="text" autocomplete="off" value="${escHtml(val)}"
+        <input id="uom-inp-${idx}" type="text" maxlength="12" autocomplete="off" value="${escHtml(sanitizeUom(val))}"
           onfocus="openUomMenu(${idx},true); this.select();" oninput="filterUomMenu(${idx},this.value)"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); closeUomMenu(${idx});} if(event.key==='Escape'){this.value='${escHtml(sanitizeUom(val))}'; this.blur();}"
           onblur="setTimeout(()=>closeUomMenu(${idx}),120)"
           class="input-ui w-full pl-2 pr-6 py-1.5 font-mono text-xs font-semibold uppercase" />
         <span class="material-symbols-outlined text-[15px] text-[var(--on-surface-variant)] absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">expand_more</span>
@@ -1489,7 +1523,7 @@
                           `}
                         </div>
                         <div class="md:col-span-2 space-y-1">
-                          <label class="block text-[11px] text-[var(--on-surface-variant)] md:text-right">Harga / ${it.uom}</label>
+                          <label class="block text-[11px] text-[var(--on-surface-variant)] md:text-right truncate">Harga / ${escHtml(sanitizeUom(it.uom))}</label>
                           <input type="number" min="0" step="1000" value="${it.price}" onchange="updateDraftRow(${i},'price',this.value)" class="input-ui w-full px-2 py-1.5 text-right tabular" />
                         </div>
                         <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-2 py-1 tabular">
