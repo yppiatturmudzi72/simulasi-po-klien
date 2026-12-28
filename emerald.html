@@ -176,7 +176,7 @@
       </div>
       <div>
         <div class="font-display text-lg font-bold tracking-tight leading-none">PROCUREFLOW <span class="text-[var(--primary)]">PORTAL EKSTERNAL</span></div>
-        <div class="text-[11px] text-[var(--on-surface-variant)]">Ruang Kerja Terisolasi · Portal Mitra &amp; Portal Klien Proyek</div>
+        <div class="text-[11px] text-[var(--on-surface-variant)]">Ruang Kerja Terisolasi · Portal Vendor &amp; Portal Klien Proyek</div>
       </div>
     </div>
     <div class="flex items-center gap-2">
@@ -239,7 +239,7 @@
         <div class="flex items-center gap-2 shrink-0">
           <div class="hidden xl:flex items-center relative">
             <span class="material-symbols-outlined text-[16px] text-[var(--on-surface-variant)] absolute left-2.5 pointer-events-none">search</span>
-            <input id="globalSearchInput" type="text" oninput="setSearch(this.value)" placeholder="Cari PO, SKU, Mitra..." class="input-ui pl-8 pr-10 py-1.5 text-xs w-48" />
+            <input id="globalSearchInput" type="text" oninput="setSearch(this.value)" placeholder="Cari PO, SKU, Vendor..." class="input-ui pl-8 pr-10 py-1.5 text-xs w-48" />
             <span class="font-mono text-[10px] text-[var(--on-surface-variant)] bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-1.5 py-0.5 rounded-[6px] absolute right-2 pointer-events-none">⌘K</span>
           </div>
 
@@ -343,9 +343,9 @@
       { id: 'APPROVE_INBOX', label: 'Setujui / Minta Revisi (Inbox)' },
       { id: 'RECEIVE_GRN',   label: 'Catat GRN (MAC), BAST 1/2 & Timesheet' },
       { id: 'MATCH_PAY',     label: '3-Way Match, DP & Pelunasan' },
-      { id: 'MANAGE_MASTER', label: 'Kelola Katalog & Mitra KYC/SBU' },
+      { id: 'MANAGE_MASTER', label: 'Kelola Katalog & Vendor KYC/SBU' },
       { id: 'MANAGE_POLICY', label: 'Atur Policy Engine & Preset' },
-      { id: 'PORTAL_MITRA',  label: 'Portal Mitra (PO, SJ, Invoice Termin)' },
+      { id: 'PORTAL_MITRA',  label: 'Portal Vendor (PO, SJ, Invoice Termin)' },
       { id: 'PORTAL_CLIENT', label: 'Portal Klien Proyek (Verifikasi BAST)' }
     ];
 
@@ -360,7 +360,7 @@
       {
         id: 'PROCUREMENT', initials: 'BP', name: 'Budi Pratama', title: 'Staf Pengadaan',
         email: 'budi.pengadaan@procureflow.co.id', dept: 'Procurement & Purchasing', defaultView: 'po_list',
-        canTxt: 'Buat PO (Material/Jasa/Labour/Mixed), kelola Katalog Item & Mitra KYC/SBU',
+        canTxt: 'Buat PO (Material/Jasa/Labour/Mixed), kelola Katalog Item & Vendor KYC/SBU',
         blockTxt: 'Setujui PO sendiri (Segregation of Duties), Pelunasan Bank, Policy Engine',
         perms: ['CREATE_PR', 'CREATE_PO', 'MANAGE_MASTER']
       },
@@ -379,10 +379,10 @@
         perms: ['CREATE_PR', 'RECEIVE_GRN']
       },
       {
-        id: 'MITRA', initials: 'BJ', name: 'PT Bangun Jaya Perkasa', title: 'Portal Mitra (Vendor)',
-        email: 'vendor@bangunjaya.co.id', dept: 'Portal Eksternal · Mitra', defaultView: 'portal',
-        canTxt: 'Portal Mitra Terisolasi: Konfirmasi PO, kirim Surat Jalan, ajukan Invoice Termin',
-        blockTxt: 'Seluruh menu internal ERP, RAB proyek, dan data mitra lain',
+        id: 'MITRA', initials: 'BJ', name: 'PT Bangun Jaya Perkasa', title: 'Portal Vendor',
+        email: 'vendor@bangunjaya.co.id', dept: 'Portal Eksternal · Vendor', defaultView: 'portal',
+        canTxt: 'Portal Vendor Terisolasi: Konfirmasi PO, kirim Surat Jalan, ajukan Invoice Termin',
+        blockTxt: 'Seluruh menu internal ERP, RAB proyek, dan data vendor lain',
         perms: ['PORTAL_MITRA']
       },
       {
@@ -922,7 +922,7 @@
       state.createMode = 'PO';
       state.draftPO.sourcePrNumber = pr.prNumber;
       state.draftPO.items = JSON.parse(JSON.stringify(pr.items));
-      toast(`Item & pajak dari ${pr.prNumber} otomatis dimuat ke Editor PO! Pilih Mitra lalu Ajukan PO.`, 'success');
+      toast(`Item & pajak dari ${pr.prNumber} otomatis dimuat ke Editor PO! Pilih Vendor lalu Ajukan PO.`, 'success');
       openScreenView('po_create');
     }
 
@@ -1205,7 +1205,7 @@
       inv.payStatus = 'PAID';
       inv.ebupot = `EBUPOT/2026/12/${String(state.seqInv++).padStart(4, '0')}`;
       logAudit(`Pelunasan ${inv.invNumber} + e-Bupot ${inv.ebupot}`);
-      toast(`${inv.invNumber} LUNAS! Bukti potong ${inv.ebupot} otomatis tersedia di Portal Mitra.`, 'success');
+      toast(`${inv.invNumber} LUNAS! Bukti potong ${inv.ebupot} otomatis tersedia di Portal Vendor.`, 'success');
       render();
     }
 
@@ -1220,7 +1220,7 @@
     }
 
     function verifyMitraKyc(mId) {
-      if (!requirePerm('MANAGE_MASTER', 'Verifikasi KYC/SBU Mitra')) return;
+      if (!requirePerm('MANAGE_MASTER', 'Verifikasi KYC/SBU Vendor')) return;
       const m = state.vendors.find(x => x.id === mId); if (!m) return;
       m.kyc = m.kyc === 'VERIFIED' ? 'BLOCKED' : 'VERIFIED';
       logAudit(`Status KYC ${m.name} diubah menjadi ${m.kyc}`);
@@ -1229,10 +1229,10 @@
     }
 
     function mitraConfirmPO(poId) {
-      if (!requirePerm('PORTAL_MITRA', 'Konfirmasi PO di Portal Mitra')) return;
+      if (!requirePerm('PORTAL_MITRA', 'Konfirmasi PO di Portal Vendor')) return;
       const po = poById(poId); if (!po) return;
       po.mitraConfirmed = true;
-      logAudit(`Portal Mitra: ${po.poNumber} dikonfirmasi oleh ${vendorById(po.vendorId).name}`);
+      logAudit(`Portal Vendor: ${po.poNumber} dikonfirmasi oleh ${vendorById(po.vendorId).name}`);
       toast(`${po.poNumber} berhasil dikonfirmasi!`, 'success');
       render();
     }
@@ -1240,7 +1240,7 @@
       if (!requirePerm('PORTAL_MITRA', 'Kirim Surat Jalan')) return;
       const po = poById(poId); if (!po) return;
       po.sjSent = true;
-      logAudit(`Portal Mitra: Surat Jalan ${po.poNumber} dikirim`);
+      logAudit(`Portal Vendor: Surat Jalan ${po.poNumber} dikirim`);
       toast(`Surat Jalan untuk ${po.poNumber} terkirim ke tim Gudang/QC!`, 'success');
       render();
     }
@@ -1254,13 +1254,13 @@
         date: '2026-12-28', billedBase: c.dpp, receivedBase: c.dpp, vatAmt: c.vat, whtAmt: c.wht,
         retentionAmt: c.retention, dpDeducted: po.dpPaid || 0, matchStatus: 'MATCHED', payStatus: 'UNPAID', ebupot: ''
       });
-      logAudit(`Portal Mitra: Invoice ${num} diajukan untuk ${po.poNumber}`);
+      logAudit(`Portal Vendor: Invoice ${num} diajukan untuk ${po.poNumber}`);
       toast(`Invoice ${num} berhasil dikirim ke Finance untuk 3-Way Match!`, 'success');
       render();
     }
 
     function exportAuditCSV() {
-      const rows = ['Nomor_PO,Tipe,Mitra,Status,DPP,PPN,PPh,Retensi_5Pct,Grand_Total'];
+      const rows = ['Nomor_PO,Tipe,Vendor,Status,DPP,PPN,PPh,Retensi_5Pct,Grand_Total'];
       state.pos.forEach(p => {
         const c = calcPO(p);
         rows.push(`${p.poNumber},${p.poType},"${vendorById(p.vendorId).name}",${p.status},${Math.round(c.dpp)},${Math.round(c.vat)},${Math.round(c.wht)},${Math.round(c.retention)},${Math.round(c.grandTotal)}`);
@@ -1391,7 +1391,7 @@
                   <span class="inline-flex items-center gap-2 px-3 py-1 rounded-[8px] badge-mat text-xs font-semibold">CONFIGURABLE-BY-DESIGN · 10 LAYAR PROCURE-TO-PAY</span>
                   <h1 class="font-display text-4xl sm:text-[50px] sm:leading-[52px] font-bold tracking-tight">SISTEM PURCHASE ORDER LENGKAP UNTUK MATERIAL, JASA &amp; LABOUR.</h1>
                   <p class="text-[14px] sm:text-[15px] text-[var(--on-surface-variant)] leading-relaxed max-w-2xl">
-                    Menggabungkan <strong>10 layar operasional lengkap</strong> (Ringkasan RAB, Inbox Approval SLA, PO Multi-Tipe 68%/32%, Penerimaan GRN/MAC &amp; BAST 1/2, 3-Way Match &amp; DP, Katalog SKU/HS, Mitra KYC/SBU, Policy Engine 3 Preset, dan Portal Mitra + Klien Proyek terisolasi) dalam gaya korporat minimalis <strong>Emerald Forest</strong>.
+                    Menggabungkan <strong>10 layar operasional lengkap</strong> (Ringkasan RAB, Inbox Approval SLA, PO Multi-Tipe 68%/32%, Penerimaan GRN/MAC &amp; BAST 1/2, 3-Way Match &amp; DP, Katalog SKU/HS, Vendor KYC/SBU, Policy Engine 3 Preset, dan Portal Vendor + Klien Proyek terisolasi) dalam gaya korporat minimalis <strong>Emerald Forest</strong>.
                   </p>
                   <div class="flex flex-wrap gap-3">
                     <button onclick="goToLogin()" class="px-5 py-2.5 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold cursor-pointer">Masuk ke Halaman Login →</button>
@@ -1427,7 +1427,7 @@
                       <div class="space-y-1.5">
                         <div class="flex justify-between items-center">
                           <span class="w-7 h-7 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-mono text-[11px] font-semibold flex items-center justify-center">${r.initials}</span>
-                          <span class="font-mono text-[9px] text-[var(--on-surface-variant)]">${r.id}</span>
+                          <span class="font-mono text-[9px] text-[var(--on-surface-variant)]">${r.id === 'MITRA' ? 'VENDOR' : r.id}</span>
                         </div>
                         <div class="font-semibold text-xs leading-snug">${r.title}</div>
                         <div class="text-[11px] text-[var(--on-surface-variant)]">${r.name}</div>
@@ -1467,7 +1467,7 @@
                 <div class="space-y-3">
                   <span class="inline-block px-2.5 py-0.5 rounded-[8px] badge-mat font-mono text-[11px] font-semibold">RBAC 6 PERAN · DUAL PORTAL</span>
                   <h1 class="font-display text-3xl font-bold leading-tight">MASUK KE PROCUREFLOW PO</h1>
-                  <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">Pilih salah satu akun internal ERP atau akun eksternal (<strong>Portal Mitra</strong> / <strong>Portal Klien Proyek</strong>) untuk menguji pemisahan hak akses secara nyata.</p>
+                  <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">Pilih salah satu akun internal ERP atau akun eksternal (<strong>Portal Vendor</strong> / <strong>Portal Klien Proyek</strong>) untuk menguji pemisahan hak akses secara nyata.</p>
                 </div>
                 <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 space-y-2 text-xs">
                   <div class="font-mono text-[10px] font-semibold text-[var(--primary)]">AKUN TERPILIH</div>
@@ -1697,7 +1697,7 @@
                 ${sel.status === 'PENDING' ? `
                   <div class="space-y-2.5 pt-2 border-t border-[var(--outline-variant)]">
                     <label class="block text-xs font-semibold text-[var(--on-surface-variant)]">Catatan Revisi / Otorisasi (Opsional)</label>
-                    <input id="aprRevNote" placeholder="Contoh: Harap cek ulang kualifikasi SBU mitra..." class="input-ui w-full px-3 py-2 text-xs" />
+                    <input id="aprRevNote" placeholder="Contoh: Harap cek ulang kualifikasi SBU vendor..." class="input-ui w-full px-3 py-2 text-xs" />
                     <div class="grid grid-cols-2 gap-2">
                       <button onclick="decideApproval('${sel.id}','APPROVED')" class="py-2.5 px-3 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">✓ Setujui</button>
                       <button onclick="decideApproval('${sel.id}','NEEDS_REVISION')" class="py-2.5 px-3 rounded-[8px] st-warn border border-[var(--warning)]/30 text-xs font-semibold cursor-pointer">↺ Minta Revisi</button>
@@ -1741,7 +1741,7 @@
                 <tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
                   <th class="p-3 font-semibold">Nomor PO</th>
                   <th class="p-3 font-semibold">Tipe PO</th>
-                  <th class="p-3 font-semibold">Mitra &amp; Kualifikasi SBU</th>
+                  <th class="p-3 font-semibold">Vendor &amp; Kualifikasi SBU</th>
                   <th class="p-3 font-semibold">Status</th>
                   <th class="p-3 font-semibold text-right">PPN / PPh</th>
                   <th class="p-3 font-semibold text-right">Grand Total</th>
@@ -1786,7 +1786,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
                 <button onclick="state.createMode='PR'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buat PR (Permintaan Internal)</button>
-                <button onclick="state.createMode='PO'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${!isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Buat PO (Pesanan ke Mitra)</button>
+                <button onclick="state.createMode='PO'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${!isPR?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Buat PO (Pesanan ke Vendor)</button>
               </div>
               <button onclick="openScreenView('catalog')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">+ Ambil dari Katalog</button>
             </div>
@@ -1824,7 +1824,7 @@
               ` : `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div class="sm:col-span-2">
-                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Mitra / Vendor (KYC &amp; SBU)</label>
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Vendor (KYC &amp; SBU)</label>
                     <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
                       ${state.vendors.map(v => `<option value="${v.id}" ${v.id===d.vendorId?'selected':''}>${v.name} · ${v.sbuType} [${v.kyc}]</option>`).join('')}
                     </select>
@@ -2089,7 +2089,7 @@
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 tabular">
                     <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3"><div class="text-[var(--on-surface-variant)]">Realisasi GRN / BAST</div><div class="font-mono font-bold text-sm mt-0.5">${rp(inv.receivedBase)}</div></div>
-                    <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3"><div class="text-[var(--on-surface-variant)]">Ditagihkan Mitra</div><div class="font-mono font-bold text-sm mt-0.5 ${diff!==0?'text-[var(--error)]':''}">${rp(inv.billedBase)}</div></div>
+                    <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3"><div class="text-[var(--on-surface-variant)]">Ditagihkan Vendor</div><div class="font-mono font-bold text-sm mt-0.5 ${diff!==0?'text-[var(--error)]':''}">${rp(inv.billedBase)}</div></div>
                     <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3"><div class="text-[var(--on-surface-variant)]">Potongan DP + PPh + Retensi</div><div class="font-mono font-bold text-sm text-[var(--tertiary)] mt-0.5">-${rp(inv.dpDeducted + inv.whtAmt + inv.retentionAmt)}</div></div>
                     <div class="rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] p-3"><div class="opacity-85">Net Dibayarkan</div><div class="font-mono font-bold text-sm mt-0.5">${rp(net)}</div></div>
                   </div>
@@ -2122,7 +2122,7 @@
           </div>
           <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
             <table class="w-full text-left border-collapse">
-              <thead><tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">SKU / HS / GL</th><th class="p-3">Kategori</th><th class="p-3">Nama Item / Jasa</th><th class="p-3 text-right">Harga Standar</th><th class="p-3">Pajak Default</th><th class="p-3">Mitra Aktif</th><th class="p-3 text-right">Aksi</th></tr></thead>
+              <thead><tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">SKU / HS / GL</th><th class="p-3">Kategori</th><th class="p-3">Nama Item / Jasa</th><th class="p-3 text-right">Harga Standar</th><th class="p-3">Pajak Default</th><th class="p-3">Vendor Aktif</th><th class="p-3 text-right">Aksi</th></tr></thead>
               <tbody class="divide-y divide-[var(--outline-variant)] tabular">
                 ${list.map(c => `
                   <tr class="hover:bg-[var(--surface-container-low)]/60">
@@ -2148,7 +2148,7 @@
         <div class="space-y-5 text-xs">
           <div>
             <div class="font-mono text-xs text-[var(--primary)] font-semibold">MASTER DATA · KYC · KUALIFIKASI SBU (1,75% / 2,65% / 4%)</div>
-            <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">MITRA &amp; VERIFIKASI KYC / SBU</h1>
+            <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">VENDOR &amp; VERIFIKASI KYC / SBU</h1>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${state.vendors.map(v => `
@@ -2166,7 +2166,7 @@
                   <div class="text-[var(--on-surface-variant)]">Bidang: ${v.category}</div>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t border-[var(--outline-variant)]">
-                  <button onclick="verifyMitraKyc('${v.id}')" class="px-3.5 py-1.5 rounded-[8px] ${v.kyc==='VERIFIED'?'st-err':'bg-[var(--primary)] text-[var(--on-primary)]'} font-semibold cursor-pointer">${v.kyc==='VERIFIED'?'Blokir Mitra':'✓ Verifikasi KYC'}</button>
+                  <button onclick="verifyMitraKyc('${v.id}')" class="px-3.5 py-1.5 rounded-[8px] ${v.kyc==='VERIFIED'?'st-err':'bg-[var(--primary)] text-[var(--on-primary)]'} font-semibold cursor-pointer">${v.kyc==='VERIFIED'?'Blokir Vendor':'✓ Verifikasi KYC'}</button>
                 </div>
               </article>
             `).join('')}
@@ -2196,7 +2196,7 @@
             ${[
               ['UMKM', 'UMKM / Sederhana', 'Menu sidebar ringkas (4 menu inti). Tanpa Hard-Lock RAB, tanpa Retensi 5%, tanpa birokrasi berjenjang.'],
               ['KONTRAKTOR', 'Kontraktor Menengah', 'Full 3 grup sidebar: Hard-Lock RAB, 3-Way Match, KYC/SBU, Retensi 5% (BAST 2), & Approval Matrix.'],
-              ['ENTERPRISE', 'Enterprise Proyek', 'Kepatuhan audit ketat multi-tier, Dual Tax SBU, Portal Mitra & Klien Proyek terisolasi, & Audit Pack.']
+              ['ENTERPRISE', 'Enterprise Proyek', 'Kepatuhan audit ketat multi-tier, Dual Tax SBU, Portal Vendor & Klien Proyek terisolasi, & Audit Pack.']
             ].map(([k, t, d]) => `
               <button type="button" onclick="applyPreset('${k}')" class="text-left rounded-[16px] border p-5 cursor-pointer transition-colors duration-[120ms] ${state.preset===k?'border-[var(--primary)] badge-mat ring-1 ring-[var(--primary)]':'border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)]'}">
                 <div class="flex justify-between items-center"><strong class="text-sm">${t}</strong>${state.preset===k?'<span class="px-2 py-0.5 rounded-[6px] bg-[var(--primary)] text-[var(--on-primary)] font-mono text-[10px]">AKTIF</span>':''}</div>
@@ -2208,7 +2208,7 @@
           <div class="space-y-2.5">
             ${sw('hardLockRab',     'Hard-Lock Pagu RAB',                'Blokir penerbitan PO baru jika nilai DPP melampaui sisa pagu RAB proyek.')}
             ${sw('threeWayMatch',   'Wajib 3-Way Match Sebelum Bayar',   'Blokir pelunasan tagihan jika nominal invoice selisih dari GRN/BAST.')}
-            ${sw('kycSbuMandatory', 'Wajib KYC & SBU Mitra Terverifikasi','Hanya mitra berstatus KYC Terverifikasi yang boleh dibuatkan PO baru.')}
+            ${sw('kycSbuMandatory', 'Wajib KYC & SBU Vendor Terverifikasi','Hanya vendor berstatus KYC Terverifikasi yang boleh dibuatkan PO baru.')}
             ${sw('retention5Pct',   'Retensi 5% Jasa (Cair saat BAST 2)','Menahan 5% nilai pekerjaan jasa hingga BAST 2 (FHO) disetujui.')}
             ${sw('approvalMatrix',      'Approval Matrix Berjenjang (SLA)',       'PO & PR baru masuk Inbox Approval berjenjang PM → Direktur sebelum diterbitkan.')}
             ${sw('requirePRBeforePO',   'Wajib PR Sebelum Buat PO',               'Jika aktif, pembuatan PO harus mengambil dari PR lapangan yang sudah disetujui.')}
@@ -2231,10 +2231,10 @@
           <div class="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--outline-variant)] pb-4">
             <div>
               <span class="font-mono text-[11px] text-[var(--primary)] font-semibold">RUANG KERJA EKSTERNAL TERISOLASI (TANPA SIDEBAR ERP)</span>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">${tab === 'mitra' ? 'PORTAL MITRA — PT BANGUN JAYA PERKASA' : 'PORTAL KLIEN PROYEK — VERIFIKASI BAST'}</h1>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">${tab === 'mitra' ? 'PORTAL VENDOR — PT BANGUN JAYA PERKASA' : 'PORTAL KLIEN PROYEK — VERIFIKASI BAST'}</h1>
             </div>
             <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
-              <button onclick="state.portalTab='mitra'; loginAs('MITRA');" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='mitra'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Portal Mitra</button>
+              <button onclick="state.portalTab='mitra'; loginAs('MITRA');" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='mitra'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Portal Vendor</button>
               <button onclick="state.portalTab='client'; loginAs('CLIENT');" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='client'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">2. Portal Klien Proyek</button>
             </div>
           </div>
@@ -2255,7 +2255,7 @@
                       ${!po.mitraConfirmed ? `<button onclick="mitraConfirmPO('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Konfirmasi PO</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-ok font-semibold">✓ PO Dikonfirmasi</span>'}
                       ${!po.sjSent ? `<button onclick="mitraSendSJ('${po.id}')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">🚚 Kirim Surat Jalan</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-info font-semibold">✓ SJ Terkirim</span>'}
                       <button onclick="mitraSubmitTerminInv('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Ajukan Invoice Termin</button>
-                      <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📎 Upload Struk / SJ<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${po.poNumber}','Lampiran Mitra')" /></label>
+                      <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📎 Upload Struk / SJ<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${po.poNumber}','Lampiran Vendor')" /></label>
                     </div>
                   </div>
                 `;
@@ -2332,11 +2332,11 @@
         ]},
         { title: 'Master Data', items: [
           { id: 'catalog',   label: 'Katalog Item & Jasa',    icon: 'category' },
-          { id: 'vendors',   label: 'Mitra & KYC/SBU',        icon: 'storefront' }
+          { id: 'vendors',   label: 'Vendor & KYC/SBU',        icon: 'storefront' }
         ]},
         { title: 'Kontrol & Portal', items: [
           { id: 'policy',    label: 'Policy Engine',          icon: 'tune' },
-          { id: 'portal',    label: 'Portal Mitra & Klien',   icon: 'open_in_new' }
+          { id: 'portal',    label: 'Portal Vendor & Klien',   icon: 'open_in_new' }
         ]}
       ];
 
@@ -2367,9 +2367,9 @@
         receiving: ['Transaksi Pengadaan', 'Penerimaan (GRN & BAST)'],
         matching: ['Transaksi Pengadaan', '3-Way Match & DP'],
         catalog: ['Master Data', 'Katalog Item & Jasa'],
-        vendors: ['Master Data', 'Mitra & KYC/SBU'],
+        vendors: ['Master Data', 'Vendor & KYC/SBU'],
         policy: ['Kontrol & Laporan', 'Policy Engine (Modul 0)'],
-        portal: ['Portal Eksternal', 'Portal Mitra & Klien Proyek']
+        portal: ['Portal Eksternal', 'Portal Vendor & Klien Proyek']
       };
       const [gLbl, pLbl] = crumbs[state.view] || crumbs.rab;
       document.getElementById('topBreadcrumb').innerHTML = `<span class="text-[var(--on-surface-variant)]">${gLbl}</span><span class="mx-1.5 text-[var(--on-surface-variant)]">/</span><span class="font-semibold">${pLbl}</span>`;
