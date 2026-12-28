@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProcureFlow PO v2.0 — Emerald Forest (10 Layar · Light &amp; Dark)</title>
+  <title>ProcureFlow PO v2.0 — Emerald Forest (10 Layar · Light & Dark)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
@@ -148,19 +148,18 @@
   </style>
 </head>
 <body class="em-theme antialiased p-0 m-0">
-  <!-- Multi-Template Switcher Strip (3 Templates) -->
   <div class="no-print bg-[#003827] text-[#EDF2ED] text-[11px] font-mono border-b border-[#047857]">
     <div class="max-w-full px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <a href="./index.html" class="underline hover:text-[#9FFDD3]">← Galeri Desain</a>
         <span class="opacity-40">|</span>
-        <span>DESAIN 03: <strong class="text-[#9FFDD3]">PROCUREFLOW EMERALD FOREST · 10 LAYAR SPEC</strong></span>
+        <span>DESAIN 03: <strong class="text-[#9FFDD3]">PROCUREFLOW EMERALD</strong> · 10 LAYAR SAMA (LIGHT &amp; DARK)</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="opacity-75 hidden sm:inline">Ganti tampilan:</span>
+        <span class="opacity-70 hidden sm:inline">Ganti tampilan:</span>
         <a href="./editorial.html" class="px-2 py-0.5 rounded-[6px] border border-white/25 hover:bg-white/10">01 Editorial</a>
         <a href="./apex-ledger.html" class="px-2 py-0.5 rounded-[6px] border border-white/25 hover:bg-white/10">02 Apex Ledger</a>
-        <span class="px-2 py-0.5 rounded-[6px] bg-[#9FFDD3] text-[#003827] font-semibold">03 Emerald (10 Layar)</span>
+        <span class="px-2 py-0.5 rounded-[6px] bg-[#9FFDD3] text-[#003827] font-semibold">03 Emerald</span>
       </div>
     </div>
   </div>
@@ -274,6 +273,7 @@
     </div>
   </div>
 
+
   <!-- Toast -->
   <div id="toastArea" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-[12px] border bg-[var(--surface-container-lowest)] px-4 py-3 text-xs font-medium popover-shadow flex items-center justify-between gap-3"></div>
 
@@ -292,8 +292,15 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'procureflow_emerald_10screens_v2';
-    const THEME_KEY   = 'procureflow_emerald_theme_v2';
+    const THEME_META = {
+      id: 'emerald', layout: 'sidebar', hasDark: true, themeKey: 'procureflow_emerald_theme_v3',
+      brandHtml: 'PROCUREFLOW <span class="text-[var(--primary)]">PO v2.0</span>',
+      brandUpper: 'PROCUREFLOW PO',
+      subtitle: 'Emerald Forest · 32px Flow Card · 10 Layar (Light & Dark)',
+      styleLabel: 'ProcureFlow Emerald Forest (Korporat Minimalis)'
+    };
+    const STORAGE_KEY = 'procureflow_unified_10screens_v3';
+    const THEME_KEY   = THEME_META.themeKey;
 
     // ============================================================
     // 1. MASTER UoM (SEARCHABLE DROPDOWN) & RBAC (6 PERAN NYATA)
@@ -671,6 +678,7 @@
       ['themeLabel','extThemeLbl'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = isDark ? 'Terang' : 'Gelap'; });
     }
     function toggleTheme() {
+      if (!THEME_META.hasDark) return;
       isDark = !isDark;
       try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
       applyTheme();
@@ -1370,14 +1378,12 @@
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">inventory</span></div>
                 <div>
-                  <div class="font-display text-xl font-bold tracking-tight leading-none">PROCUREFLOW <span class="text-[var(--primary)]">PO v2.0</span></div>
-                  <div class="text-[11px] text-[var(--on-surface-variant)]">Emerald Forest · 10 Layar Penuh (Light &amp; Dark)</div>
+                  <div class="font-display text-xl font-bold tracking-tight leading-none">${THEME_META.brandHtml}</div>
+                  <div class="text-[11px] text-[var(--on-surface-variant)]">${THEME_META.subtitle}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer">
-                  <span class="material-symbols-outlined text-[16px]">${isDark ? 'light_mode' : 'dark_mode'}</span><span>${isDark ? 'Terang' : 'Gelap'}</span>
-                </button>
+                ${THEME_META.hasDark ? `<button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer"><span class="material-symbols-outlined text-[16px]">${isDark ? 'light_mode' : 'dark_mode'}</span><span>${isDark ? 'Terang' : 'Gelap'}</span></button>` : ''}
                 <button onclick="goToLogin()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] text-xs font-semibold cursor-pointer">Masuk (Login)</button>
                 <button onclick="loginAs('FINANCE')" class="px-4 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">Buka Dashboard →</button>
               </div>
@@ -1391,7 +1397,7 @@
                   <span class="inline-flex items-center gap-2 px-3 py-1 rounded-[8px] badge-mat text-xs font-semibold">CONFIGURABLE-BY-DESIGN · 10 LAYAR PROCURE-TO-PAY</span>
                   <h1 class="font-display text-4xl sm:text-[50px] sm:leading-[52px] font-bold tracking-tight">SISTEM PURCHASE ORDER LENGKAP UNTUK MATERIAL, JASA &amp; LABOUR.</h1>
                   <p class="text-[14px] sm:text-[15px] text-[var(--on-surface-variant)] leading-relaxed max-w-2xl">
-                    Menggabungkan <strong>10 layar operasional lengkap</strong> (Ringkasan RAB, Inbox Approval SLA, PO Multi-Tipe 68%/32%, Penerimaan GRN/MAC &amp; BAST 1/2, 3-Way Match &amp; DP, Katalog SKU/HS, Vendor KYC/SBU, Policy Engine 3 Preset, dan Portal Vendor + Klien Proyek terisolasi) dalam gaya korporat minimalis <strong>Emerald Forest</strong>.
+                    Menggabungkan <strong>10 layar operasional lengkap</strong> (Ringkasan RAB, Inbox Approval SLA, PO Multi-Tipe 68%/32%, Penerimaan GRN/MAC &amp; BAST 1/2, 3-Way Match &amp; DP, Katalog SKU/HS, Vendor KYC/SBU, Policy Engine 3 Preset, dan Portal Vendor + Klien Proyek terisolasi) dalam gaya desain <strong>${THEME_META.styleLabel}</strong>.
                   </p>
                   <div class="flex flex-wrap gap-3">
                     <button onclick="goToLogin()" class="px-5 py-2.5 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] text-sm font-semibold cursor-pointer">Masuk ke Halaman Login →</button>
@@ -1452,10 +1458,10 @@
             <div class="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
               <button onclick="goToLanding()" class="flex items-center gap-2.5 cursor-pointer">
                 <div class="w-8 h-8 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">inventory</span></div>
-                <span class="font-display text-xl font-bold tracking-tight">PROCUREFLOW <span class="text-[var(--primary)]">PO v2.0</span></span>
+                <span class="font-display text-xl font-bold tracking-tight">${THEME_META.brandHtml}</span>
               </button>
               <div class="flex items-center gap-2">
-                <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold cursor-pointer">${isDark ? 'Mode Terang' : 'Mode Gelap'}</button>
+                ${THEME_META.hasDark ? `<button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold cursor-pointer">${isDark ? 'Mode Terang' : 'Mode Gelap'}</button>` : ''}
                 <button onclick="goToLanding()" class="text-xs font-semibold text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">← Landing Page</button>
               </div>
             </div>
@@ -1466,7 +1472,7 @@
               <div class="lg:col-span-5 bg-[var(--surface-container-low)] border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] p-6 sm:p-8 flex flex-col justify-between gap-5">
                 <div class="space-y-3">
                   <span class="inline-block px-2.5 py-0.5 rounded-[8px] badge-mat font-mono text-[11px] font-semibold">RBAC 6 PERAN · DUAL PORTAL</span>
-                  <h1 class="font-display text-3xl font-bold leading-tight">MASUK KE PROCUREFLOW PO</h1>
+                  <h1 class="font-display text-3xl font-bold leading-tight">MASUK KE ${THEME_META.brandUpper}</h1>
                   <p class="text-xs text-[var(--on-surface-variant)] leading-relaxed">Pilih salah satu akun internal ERP atau akun eksternal (<strong>Portal Vendor</strong> / <strong>Portal Klien Proyek</strong>) untuk menguji pemisahan hak akses secara nyata.</p>
                 </div>
                 <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 space-y-2 text-xs">
@@ -2309,9 +2315,9 @@
       const isUmkm = state.preset === 'UMKM';
       const pendingApr = state.approvals.filter(a => a.status === 'PENDING').length;
 
-      document.getElementById('erpSidebar').classList.toggle('hidden', isExt);
-      document.getElementById('erpTopBar').classList.toggle('hidden', isExt);
-      document.getElementById('extPortalTopBar').classList.toggle('hidden', !isExt);
+      const _sb = document.getElementById('erpSidebar'); if (_sb) _sb.classList.toggle('hidden', isExt);
+      const _tb = document.getElementById('erpTopBar');  if (_tb) _tb.classList.toggle('hidden', isExt);
+      const _eb = document.getElementById('extPortalTopBar'); if (_eb) _eb.classList.toggle('hidden', !isExt);
       const nDot = document.getElementById('notifDot');
       if (nDot) nDot.classList.toggle('hidden', pendingApr === 0);
 
@@ -2340,24 +2346,37 @@
         ]}
       ];
 
-      document.getElementById('navList').innerHTML = groups.map(g => `
-        <div class="space-y-1">
-          <div class="px-2.5 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">${g.title}</div>
-          ${g.items.map(it => {
-            const act = state.view === it.id || (it.id === 'po_list' && state.view === 'po_create');
-            return `<button onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="w-full px-2.5 py-2 rounded-[8px] flex items-center justify-between gap-2 text-left text-[13px] cursor-pointer transition-colors duration-[120ms] ${act ? 'badge-mat font-semibold' : 'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] font-medium'}">
-              <span class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-[17px]">${it.icon}</span><span class="truncate">${it.label}</span></span>
-              ${it.badge ? `<span class="px-1.5 py-0.5 rounded-full st-warn font-mono text-[10px] font-semibold leading-none">${it.badge}</span>` : ''}
-            </button>`;
-          }).join('')}
-        </div>
-      `).join('');
+      const navEl = document.getElementById('navList');
+      if (THEME_META.layout === 'topbar') {
+        const flat = groups.flatMap(g => g.items);
+        navEl.innerHTML = flat.map(it => {
+          const act = state.view === it.id || (it.id === 'po_list' && state.view === 'po_create');
+          return `<button onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="px-2.5 py-2 border-b-2 inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${act ? 'border-[#000000] text-[#0A0A0A] font-semibold' : 'border-transparent text-[#52525B] hover:text-[#0A0A0A] font-medium'}">
+            <span>${it.label}</span>
+            ${it.badge ? `<span class="px-1.5 py-0.5 st-warn font-mono text-[10px] font-semibold leading-none">${it.badge}</span>` : ''}
+          </button>`;
+        }).join('');
+      } else {
+        navEl.innerHTML = groups.map(g => `
+          <div class="space-y-1">
+            <div class="px-2.5 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">${g.title}</div>
+            ${g.items.map(it => {
+              const act = state.view === it.id || (it.id === 'po_list' && state.view === 'po_create');
+              return `<button onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="w-full px-2.5 py-2 rounded-[8px] flex items-center justify-between gap-2 text-left text-[13px] cursor-pointer transition-colors duration-[120ms] ${act ? 'badge-mat font-semibold' : 'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] font-medium'}">
+                <span class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-[17px]">${it.icon}</span><span class="truncate">${it.label}</span></span>
+                ${it.badge ? `<span class="px-1.5 py-0.5 rounded-full st-warn font-mono text-[10px] font-semibold leading-none">${it.badge}</span>` : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        `).join('');
+      }
 
       const presetNames = { UMKM: 'UMKM / Sederhana', KONTRAKTOR: 'Kontraktor Menengah', ENTERPRISE: 'Enterprise Proyek' };
-      document.getElementById('sidebarPresetLabel').textContent = presetNames[state.preset] || state.preset;
-      document.getElementById('sidebarProfileInit').textContent = u.initials;
-      document.getElementById('sidebarProfileName').textContent = u.name;
-      document.getElementById('sidebarProfileRole').textContent = u.title;
+      const _sp = (id, v) => { const x = document.getElementById(id); if (x) x.textContent = v; };
+      _sp('sidebarPresetLabel', presetNames[state.preset] || state.preset);
+      _sp('sidebarProfileInit', u.initials);
+      _sp('sidebarProfileName', u.name);
+      _sp('sidebarProfileRole', u.title);
 
       const crumbs = {
         rab: ['Transaksi Pengadaan', 'Ringkasan RAB & Audit Pack'],
