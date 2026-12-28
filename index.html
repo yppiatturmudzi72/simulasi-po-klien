@@ -6,13 +6,14 @@
   <title>Pilihan Desain — Simulasi Aplikasi Purchase Order</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Red+Hat+Text:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Red+Hat+Text:wght@600;700&family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: "Inter", system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F172A; }
     .font-editorial { font-family: "Space Grotesk", sans-serif; }
     .font-apex { font-family: "Red Hat Text", sans-serif; }
+    .font-emerald { font-family: "Barlow Condensed", sans-serif; }
     .font-mono { font-family: "JetBrains Mono", monospace; }
     .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; vertical-align: middle; }
   </style>
@@ -21,7 +22,7 @@
 
   <!-- Top Header -->
   <header class="bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
           <span class="material-symbols-outlined text-[18px]">layers</span>
@@ -33,84 +34,79 @@
       </div>
       <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 font-mono text-[11px] text-slate-700">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-        2 TEMPLATE AKTIF
+        3 TEMPLATE AKTIF
       </span>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 space-y-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-10 space-y-8">
     <section class="max-w-3xl space-y-2.5">
-      <div class="font-mono text-xs uppercase tracking-widest text-sky-700 font-medium">PREVIEW KONSEP UI/UX</div>
+      <div class="font-mono text-xs uppercase tracking-widest text-emerald-800 font-medium">PREVIEW KONSEP UI/UX · 3 PILIHAN TEMA</div>
       <h1 class="font-apex text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Pilih Konsep Desain Aplikasi Purchase Order</h1>
       <p class="text-sm text-slate-600 leading-relaxed">
-        Seluruh template di bawah menjalankan <strong>fitur bisnis yang sama</strong> (Material, Jasa &amp; Labour, Buat PR &amp; PO dari awal, Dropdown Satuan bisa diketik cari, PPN/PPh selalu terlihat, QC &amp; Log Lapangan, 3-Way Match, Database &amp; Portal Vendor, Cetak PO/Invoice, serta Laporan Akhir). Silakan coba keduanya untuk memilih gaya tampilan yang paling nyaman bagi tim Anda.
+        Ketiga template di bawah menjalankan <strong>fitur bisnis &amp; RBAC 5 peran yang sama</strong> (Landing Page, Login Page, Material/Jasa/Labour, Buat PR &amp; PO dari awal, Dropdown Satuan bisa diketik cari, PPN/PPh selalu terlihat, QC &amp; Log Lapangan, 3-Way Match, Database &amp; Portal Vendor, Cetak PO/Invoice, serta Laporan Akhir).
       </p>
     </section>
 
-    <!-- 2 Design Cards -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+    <!-- 3 Design Cards -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
 
       <!-- DESIGN 01: LEDGERFLOW EDITORIAL -->
       <article class="bg-white border-t-2 border-t-black border-x border-b border-slate-300 flex flex-col justify-between overflow-hidden">
         <div>
-          <!-- Mini Visual Preview: Sharp Monochrome Top-Nav Editorial -->
-          <div class="bg-[#FAFAFA] border-b border-slate-300 p-5">
+          <div class="bg-[#FAFAFA] border-b border-slate-300 p-4">
             <div class="bg-white border border-[#18181B] overflow-hidden">
               <div class="px-3 py-2 border-b-2 border-[#18181B] flex items-center justify-between text-[10px] font-mono">
-                <span class="flex items-center gap-1.5 font-bold"><span class="w-3.5 h-3.5 bg-black inline-block"></span>ProcureFlow</span>
-                <span class="flex gap-2 text-slate-500"><strong class="text-black underline">Orders</strong><span>Approval</span><span>Vendor</span></span>
+                <span class="flex items-center gap-1.5 font-bold"><span class="w-3 h-3 bg-black inline-block"></span>ProcureFlow</span>
+                <span class="flex gap-2 text-slate-500"><strong class="text-black underline">Orders</strong><span>RBAC</span></span>
               </div>
-              <div class="p-3 space-y-2.5">
-                <div class="grid grid-cols-12 gap-2">
-                  <div class="col-span-5 bg-black text-white p-2.5">
+              <div class="p-3 space-y-2">
+                <div class="grid grid-cols-12 gap-1.5">
+                  <div class="col-span-6 bg-black text-white p-2">
                     <div class="text-[8px] font-mono text-white/70">SISA RAB</div>
-                    <div class="font-editorial font-bold text-xs mt-1">Rp 425 Jt</div>
+                    <div class="font-editorial font-bold text-xs mt-0.5">Rp 425 Jt</div>
                   </div>
-                  <div class="col-span-4 bg-white border-t-2 border-[#18181B] border-x border-b border-[#D4D4D8] p-2.5">
+                  <div class="col-span-6 bg-white border-t-2 border-[#18181B] border-x border-b border-[#D4D4D8] p-2">
                     <div class="text-[8px] font-mono text-slate-500">PO AKTIF</div>
-                    <div class="font-editorial font-bold text-xs mt-1">2 Dokumen</div>
-                  </div>
-                  <div class="col-span-3 bg-white border-t-2 border-[#18181B] border-x border-b border-[#D4D4D8] p-2.5">
-                    <div class="text-[8px] font-mono text-slate-500">APPROVAL</div>
-                    <div class="font-editorial font-bold text-xs text-amber-800 mt-1">1</div>
+                    <div class="font-editorial font-bold text-xs mt-0.5">2 Dokumen</div>
                   </div>
                 </div>
-                <div class="border-t border-[#18181B] pt-2 flex justify-between text-[9px] font-mono text-slate-600">
-                  <span>PO/2026/12/0001 · PT Bangun Jaya</span>
+                <div class="border-t border-[#18181B] pt-1.5 flex justify-between text-[9px] font-mono text-slate-600">
+                  <span>PO/2026/12/0001</span>
                   <span class="px-1.5 bg-[#DCFCE7] text-[#14532D]">AKTIF</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="p-6 space-y-4">
+          <div class="p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs font-semibold px-2 py-0.5 bg-black text-white">DESAIN 01</span>
-              <span class="font-mono text-[11px] text-slate-500">Light · 0px Sharp Geometry</span>
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 bg-black text-white">DESAIN 01</span>
+              <span class="font-mono text-[10px] text-slate-500">Monokrom · 0px</span>
             </div>
             <div>
-              <h2 class="font-editorial text-2xl font-bold text-slate-900">LedgerFlow Editorial</h2>
+              <h2 class="font-editorial text-xl font-bold text-slate-900">LedgerFlow Editorial</h2>
               <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                Gaya monokrom tajam bergaya arsitektural Swiss: navigasi atas bersih (<em>sticky top bar</em>), sudut tajam <code class="font-mono bg-slate-100 px-1">0px</code>, kartu KPI hitam-putih asimetris (<em>5/4/3</em>), dan warna semantik yang ketat hanya untuk status transaksi.
+                Monokrom tajam bergaya arsitektural Swiss: navigasi atas bersih, sudut tajam <code class="font-mono bg-slate-100 px-1">0px</code>, kartu KPI hitam-putih asimetris, dan warna semantik ketat khusus status.
               </p>
             </div>
-            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-slate-700">
-              <span class="px-2 py-0.5 bg-slate-100 border border-slate-300">Landing + Login Page</span>
+            <div class="flex flex-wrap gap-1 text-[10px] font-mono text-slate-700">
+              <span class="px-2 py-0.5 bg-slate-100 border border-slate-300">Space Grotesk</span>
+              <span class="px-2 py-0.5 bg-slate-100 border border-slate-300">Landing + Login</span>
               <span class="px-2 py-0.5 bg-slate-100 border border-slate-300">5 Peran RBAC</span>
-              <span class="px-2 py-0.5 bg-slate-100 border border-slate-300">Space Grotesk + Inter</span>
             </div>
           </div>
         </div>
 
-        <div class="px-6 pb-6 space-y-2">
-          <a href="./editorial.html?screen=landing" class="w-full py-3 px-4 bg-black hover:bg-zinc-800 text-white text-xs font-semibold flex items-center justify-between transition-colors">
-            <span>Buka Desain 01 (Mulai dari Landing Page)</span>
+        <div class="px-5 pb-5 space-y-2">
+          <a href="./editorial.html?screen=landing" class="w-full py-2.5 px-3.5 bg-black hover:bg-zinc-800 text-white text-xs font-semibold flex items-center justify-between transition-colors">
+            <span>Buka Desain 01 (Landing Page)</span>
             <span class="font-mono">→</span>
           </a>
-          <div class="grid grid-cols-2 gap-2 text-xs font-medium">
-            <a href="./editorial.html?screen=login" class="py-2 px-3 border border-black text-center hover:bg-slate-100">Halaman Login RBAC</a>
-            <a href="./editorial.html?screen=app" class="py-2 px-3 border border-slate-300 text-slate-700 text-center hover:border-black">Langsung ke Aplikasi</a>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+            <a href="./editorial.html?screen=login" class="py-1.5 px-2 border border-black text-center hover:bg-slate-100">Login RBAC</a>
+            <a href="./editorial.html?screen=app" class="py-1.5 px-2 border border-slate-300 text-slate-700 text-center hover:border-black">Langsung App</a>
           </div>
         </div>
       </article>
@@ -118,38 +114,32 @@
       <!-- DESIGN 02: APEX LEDGER -->
       <article class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between overflow-hidden">
         <div>
-          <!-- Mini Visual Preview: Persistent Sidebar + Light/Dark Dual Mode -->
-          <div class="bg-[#F1F5F9] border-b border-slate-200 p-5">
+          <div class="bg-[#F1F5F9] border-b border-slate-200 p-4">
             <div class="rounded-lg border border-slate-300 overflow-hidden bg-white grid grid-cols-12">
-              <!-- Sidebar mini -->
-              <div class="col-span-4 bg-[#F8FAFC] border-r border-slate-200 p-2.5 space-y-1.5">
-                <div class="flex items-center gap-1.5 font-apex font-bold text-[10px] text-slate-900">
-                  <span class="w-3.5 h-3.5 rounded bg-[#0369A1] inline-block"></span>Apex Ledger
+              <div class="col-span-4 bg-[#F8FAFC] border-r border-slate-200 p-2 space-y-1">
+                <div class="flex items-center gap-1 font-apex font-bold text-[9px] text-slate-900">
+                  <span class="w-2.5 h-2.5 rounded bg-[#0369A1] inline-block"></span>Apex
                 </div>
-                <div class="space-y-1 pt-1 text-[8px] text-slate-500">
-                  <div class="px-1.5 py-1 rounded bg-[#E2E8F0] text-[#0369A1] font-semibold">Purchase Orders</div>
-                  <div class="px-1.5 py-0.5">Inbox Approval</div>
-                  <div class="px-1.5 py-0.5">Katalog Item</div>
-                  <div class="px-1.5 py-0.5">Policy Engine</div>
-                </div>
+                <div class="px-1 py-0.5 rounded bg-[#E2E8F0] text-[#0369A1] font-semibold text-[8px]">Orders</div>
+                <div class="px-1 text-[8px] text-slate-500">Katalog</div>
+                <div class="px-1 text-[8px] text-slate-500">Policy</div>
               </div>
-              <!-- Workspace mini (with Dark Mode peek chip) -->
-              <div class="col-span-8 p-2.5 space-y-2 bg-white">
+              <div class="col-span-8 p-2 space-y-1.5 bg-white">
                 <div class="flex items-center justify-between text-[8px]">
-                  <span class="text-slate-500">Pengadaan / <strong class="text-slate-900">Orders</strong></span>
-                  <span class="px-1.5 py-0.5 rounded bg-[#0B0F17] text-[#38BDF8] font-mono">Light / Dark</span>
+                  <span class="text-slate-500">ERP / <strong class="text-slate-900">Orders</strong></span>
+                  <span class="px-1 py-0.5 rounded bg-[#0B0F17] text-[#38BDF8] font-mono">Light/Dark</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5">
-                  <div class="rounded-md bg-[#E0F2FE] border border-[#0369A1]/20 p-2">
-                    <div class="text-[8px] text-slate-600">Sisa RAB</div>
-                    <div class="font-apex font-bold text-[11px] text-slate-900 mt-0.5">Rp 425 Jt</div>
+                  <div class="rounded bg-[#E0F2FE] p-1.5">
+                    <div class="text-[7px] text-slate-600">Sisa RAB</div>
+                    <div class="font-apex font-bold text-[10px] text-slate-900">Rp 425 Jt</div>
                   </div>
-                  <div class="rounded-md bg-[#EEF2F6] border border-slate-200 p-2">
-                    <div class="text-[8px] text-slate-600">PO Aktif</div>
-                    <div class="font-apex font-bold text-[11px] text-slate-900 mt-0.5">2 Dokumen</div>
+                  <div class="rounded bg-[#EEF2F6] p-1.5">
+                    <div class="text-[7px] text-slate-600">PO Aktif</div>
+                    <div class="font-apex font-bold text-[10px] text-slate-900">2 PO</div>
                   </div>
                 </div>
-                <div class="h-2 rounded bg-slate-100 overflow-hidden flex">
+                <div class="h-1.5 rounded bg-slate-100 overflow-hidden flex">
                   <div class="w-1/4 bg-[#047857]"></div>
                   <div class="w-2/5 bg-[#0369A1]"></div>
                 </div>
@@ -157,33 +147,94 @@
             </div>
           </div>
 
-          <div class="p-6 space-y-4">
+          <div class="p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-xs font-semibold px-2.5 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1]">DESAIN 02 · BARU</span>
-              <span class="font-mono text-[11px] text-slate-500">Light &amp; Dark Mode · ERP Shell</span>
+              <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E0F2FE] text-[#0369A1]">DESAIN 02</span>
+              <span class="font-mono text-[10px] text-slate-500">Light &amp; Dark · ERP</span>
             </div>
             <div>
-              <h2 class="font-apex text-2xl font-bold text-slate-900">Apex Ledger</h2>
+              <h2 class="font-apex text-xl font-bold text-slate-900">Apex Ledger</h2>
               <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                Gaya ERP finansial modern dengan <strong>Light &amp; Dark Mode penuh</strong>, sidebar kiri terkelompok (<code class="font-mono bg-slate-100 px-1">240px</code>) yang beradaptasi otomatis dengan preset <strong>UMKM / Kontraktor / Enterprise</strong>, pencarian global <code class="font-mono bg-slate-100 px-1">⌘K</code>, Katalog Item &amp; Jasa, grafik RAB, serta Portal Vendor terisolasi.
+                ERP finansial modern dengan <strong>Light &amp; Dark Mode</strong>, sidebar kiri <code class="font-mono bg-slate-100 px-1">240px</code> adaptif preset (UMKM/Kontraktor/Enterprise), pencarian <code class="font-mono bg-slate-100 px-1">⌘K</code>, &amp; Katalog Item.
               </p>
             </div>
-            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-slate-700">
-              <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">Landing + Login (Light/Dark)</span>
+            <div class="flex flex-wrap gap-1 text-[10px] font-mono text-slate-700">
+              <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">Red Hat Text</span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">Light / Dark</span>
               <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">5 Peran RBAC</span>
-              <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">Preset Sidebar Dinamis</span>
             </div>
           </div>
         </div>
 
-        <div class="px-6 pb-6 space-y-2">
-          <a href="./apex-ledger.html?screen=landing" class="w-full py-3 px-4 rounded-lg bg-[#0369A1] hover:bg-[#075985] text-white text-xs font-semibold flex items-center justify-between transition-colors">
-            <span>Buka Desain 02 (Mulai dari Landing Page)</span>
+        <div class="px-5 pb-5 space-y-2">
+          <a href="./apex-ledger.html?screen=landing" class="w-full py-2.5 px-3.5 rounded-lg bg-[#0369A1] hover:bg-[#075985] text-white text-xs font-semibold flex items-center justify-between transition-colors">
+            <span>Buka Desain 02 (Landing Page)</span>
             <span class="font-mono">→</span>
           </a>
-          <div class="grid grid-cols-2 gap-2 text-xs font-medium">
-            <a href="./apex-ledger.html?screen=login" class="py-2 px-3 rounded-lg border border-[#0369A1] text-[#0369A1] text-center hover:bg-sky-50">Halaman Login RBAC</a>
-            <a href="./apex-ledger.html?screen=app" class="py-2 px-3 rounded-lg border border-slate-200 text-slate-700 text-center hover:border-[#0369A1]">Langsung ke Aplikasi</a>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+            <a href="./apex-ledger.html?screen=login" class="py-1.5 px-2 rounded-lg border border-[#0369A1] text-[#0369A1] text-center hover:bg-sky-50">Login RBAC</a>
+            <a href="./apex-ledger.html?screen=app" class="py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 text-center hover:border-[#0369A1]">Langsung App</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- DESIGN 03: PROCUREFLOW EMERALD FOREST -->
+      <article class="bg-white rounded-[24px] border border-[#BDC9C1] flex flex-col justify-between overflow-hidden">
+        <div>
+          <div class="bg-[#F6FBF5] border-b border-[#BDC9C1] p-4">
+            <div class="rounded-[16px] border border-[#BDC9C1] bg-white overflow-hidden">
+              <div class="px-3 py-2 border-b border-[#BDC9C1] flex items-center justify-between text-[9px]">
+                <span class="flex items-center gap-1.5 font-emerald font-bold text-xs text-[#181D1A]"><span class="w-3 h-3 rounded bg-[#005D42] inline-block"></span>PROCUREFLOW</span>
+                <span class="flex gap-1 text-[8px] font-semibold">
+                  <span class="px-1.5 py-0.5 rounded bg-[#DCFCE7] text-[#005D42]">Mat</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#D5E3FF] text-[#133155]">Jasa</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#FFDBCA] text-[#532200]">Lab</span>
+                </span>
+              </div>
+              <div class="p-2.5 grid grid-cols-12 gap-2">
+                <div class="col-span-7 space-y-1.5">
+                  <div class="rounded bg-[#005D42] text-white p-2">
+                    <div class="text-[7px] opacity-80">SISA ANGGARAN RAB</div>
+                    <div class="font-emerald font-bold text-sm leading-tight">Rp 425 Jt</div>
+                  </div>
+                  <div class="h-1.5 rounded bg-[#F0F5F0]"></div>
+                </div>
+                <div class="col-span-5 rounded-[8px] bg-[#F0F5F0] border border-[#BDC9C1] p-2 space-y-1 text-[8px]">
+                  <div class="font-semibold text-[#181D1A]">Ringkasan 32%</div>
+                  <div class="text-[#005D42] font-mono">✓ Lolos RAB</div>
+                  <div class="text-[#863B00] font-mono">PPh &amp; Retensi</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-[8px] bg-[#DCFCE7] text-[#005D42]">DESAIN 03 · BARU</span>
+              <span class="font-mono text-[10px] text-[#3E4943]">Emerald · Flow 32px</span>
+            </div>
+            <div>
+              <h2 class="font-emerald text-2xl font-bold tracking-tight text-[#181D1A]">ProcureFlow Emerald Forest</h2>
+              <p class="text-xs text-[#3E4943] mt-1.5 leading-relaxed">
+                Korporat minimalis modern (<strong>Light &amp; Dark Mode</strong>) dengan <em>Flow Card</em> <code class="font-mono bg-[#F0F5F0] px-1">32px</code>, kode warna per kategori (<strong>Emerald · Navy · Terracotta</strong>), dan editor PO 2 kolom (68% editor / 32% ringkasan RAB <em>sticky</em>).
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-1 text-[10px] font-mono text-[#3E4943]">
+              <span class="px-2 py-0.5 rounded bg-[#F0F5F0] border border-[#BDC9C1]">Barlow Condensed</span>
+              <span class="px-2 py-0.5 rounded bg-[#F0F5F0] border border-[#BDC9C1]">Editor 68/32</span>
+              <span class="px-2 py-0.5 rounded bg-[#F0F5F0] border border-[#BDC9C1]">5 Peran RBAC</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 pb-5 space-y-2">
+          <a href="./emerald.html?screen=landing" class="w-full py-2.5 px-3.5 rounded-[10px] bg-[#005D42] hover:bg-[#047857] text-white text-xs font-semibold flex items-center justify-between transition-colors">
+            <span>Buka Desain 03 (Landing Page)</span>
+            <span class="font-mono">→</span>
+          </a>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] font-medium">
+            <a href="./emerald.html?screen=login" class="py-1.5 px-2 rounded-[8px] border border-[#005D42] text-[#005D42] text-center hover:bg-[#F0F5F0]">Login RBAC</a>
+            <a href="./emerald.html?screen=app" class="py-1.5 px-2 rounded-[8px] border border-[#BDC9C1] text-[#3E4943] text-center hover:border-[#005D42]">Langsung App</a>
           </div>
         </div>
       </article>
@@ -193,10 +244,10 @@
     <!-- Sync Info Banner -->
     <section class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
       <div class="flex items-start gap-2.5">
-        <span class="material-symbols-outlined text-[18px] text-[#0369A1] mt-0.5">sync</span>
+        <span class="material-symbols-outlined text-[18px] text-[#005D42] mt-0.5">sync</span>
         <div>
-          <strong class="text-slate-900">Data Uji Coba Otomatis Tersinkronisasi:</strong>
-          PR, PO, vendor baru, dan perubahan aturan yang Anda buat di Desain 01 otomatis muncul saat membuka Desain 02 (berbagi penyimpanan browser yang sama) sehingga sangat mudah dibandingkan langsung.
+          <strong class="text-slate-900">Data Uji Coba Tersinkronisasi di Ketiga Desain:</strong>
+          PR, PO, vendor baru, dan perubahan aturan yang Anda buat di salah satu template otomatis terbawa saat Anda berpindah ke template lainnya melalui strip navigasi atas.
         </div>
       </div>
     </section>
