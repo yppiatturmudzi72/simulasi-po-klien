@@ -377,7 +377,8 @@
     const INITIAL_DATA = () => ({
       screen: 'landing',          // landing | login | app
       role: 'FINANCE',            // FINANCE | PROCUREMENT | APPROVER | FIELD_OPS | MITRA | CLIENT
-      view: 'rab',                // rab | client_po | approvals | po_list | po_create | receiving | matching | catalog | vendors | policy | portal
+      view: 'rab',                // rab | approvals | po_list | po_create | receiving | matching | catalog | vendors | policy | portal
+      orderTab: 'client_po',      // client_po | pr | po (3 tab di PR & Purchase Orders)
       recTab: 'grn',              // grn | bast | timesheet
       portalTab: 'mitra',         // mitra | client
       selectedApprovalId: 'APR-1',
@@ -792,9 +793,18 @@
         state.view = 'portal';
         return render();
       }
+      if (v === 'client_po') {
+        state.orderTab = 'client_po';
+        state.view = 'po_list';
+        return render();
+      }
       if (v === 'po_create' && !can('CREATE_PO') && can('CREATE_PR')) state.createMode = 'PR';
       state.view = v;
       render();
+    }
+    function openOrderTab(tab) {
+      state.orderTab = ['client_po', 'pr', 'po'].includes(tab) ? tab : 'po';
+      openScreenView('po_list');
     }
     function openCreateMode(mode) {
       const u = currentUser();
@@ -1480,7 +1490,7 @@
       if (d.sourcePrNumber) { const srcPr = state.prs.find(p => p.prNumber === d.sourcePrNumber); if (srcPr) srcPr.status = 'CONVERTED'; d.sourcePrNumber = null; }
       logAudit(`${num} (${poType}) diajukan ke ${v.name} senilai ${rp(c.grandTotal)}`);
       toast(`${num} berhasil dibuat!`, 'success');
-      openScreenView('po_list');
+      openOrderTab('po');
     }
 
     function recordGRN(poId, itemId) {
@@ -1973,7 +1983,7 @@
     }
 
     // LAYAR 2B: PO MASUK (INDUK DARI KLIEN) → BAGI / SPLIT PENGERJAAN KE VENDOR + OVERHEAD + MONITOR MARGIN
-    function renderClientPO() {
+    function renderClientPO(embedded = false) {
       const cpos = state.clientPOs || [];
       const cpo = clientPoById(state.selectedClientPoId) || cpos[0];
       if (!cpo) return '<div class="p-6 text-xs">Belum ada data PO Masuk.</div>';
@@ -1983,18 +1993,31 @@
       const canSplit = can('SPLIT_PO') || can('CREATE_PO');
 
       return `
-        <div class="space-y-6 text-xs">
-          <div class="flex flex-wrap justify-between items-end gap-3">
-            <div>
-              <div class="font-mono text-xs text-[var(--primary)] font-semibold">INCOMING CLIENT PO · SPLIT / BAGI PENGERJAAN · OVERHEAD · MARGIN GUARDRAIL</div>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">PO MASUK (INDUK), BAGI KERJA &amp; OVERHEAD</h1>
-              <p class="text-[var(--on-surface-variant)] mt-0.5">Terima PO/SPK dari klien, pecah &amp; bagi item pekerjaannya ke beberapa Vendor/Subkon/Mandor, catat biaya Overhead, dan pantau laba bersih real-time.</p>
+        <div class="space-y-5 text-xs">
+          ${embedded ? `
+            <div class="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3.5 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <strong>PO Masuk (Induk dari Klien), Bagi Kerja &amp; Overhead</strong>
+                <div class="text-[var(--on-surface-variant)]">Terima kontrak/PO dari klien, pecah &amp; bagi item pekerjaannya ke beberapa Vendor/Subkon/Mandor, catat Overhead, dan pantau margin real-time.</div>
+              </div>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button onclick="openOverheadModal('${cpo.id}')" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold cursor-pointer">+ Catat Biaya Overhead</button>
+                <button onclick="openNewClientPoModal()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Terima PO Masuk Baru</button>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openOverheadModal('${cpo.id}')" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold cursor-pointer">+ Catat Biaya Overhead</button>
-              <button onclick="openNewClientPoModal()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Terima PO Masuk Baru</button>
+          ` : `
+            <div class="flex flex-wrap justify-between items-end gap-3">
+              <div>
+                <div class="font-mono text-xs text-[var(--primary)] font-semibold">INCOMING CLIENT PO · SPLIT / BAGI PENGERJAAN · OVERHEAD · MARGIN GUARDRAIL</div>
+                <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">PO MASUK (INDUK), BAGI KERJA &amp; OVERHEAD</h1>
+                <p class="text-[var(--on-surface-variant)] mt-0.5">Terima PO/SPK dari klien, pecah &amp; bagi item pekerjaannya ke beberapa Vendor/Subkon/Mandor, catat biaya Overhead, dan pantau laba bersih real-time.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openOverheadModal('${cpo.id}')" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold cursor-pointer">+ Catat Biaya Overhead</button>
+                <button onclick="openNewClientPoModal()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Terima PO Masuk Baru</button>
+              </div>
             </div>
-          </div>
+          `}
 
           <!-- Selector PO Masuk (Induk) -->
           <div class="flex flex-wrap gap-2">
@@ -2165,7 +2188,7 @@
             <div class="lg:col-span-5 rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
               <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
                 <h2 class="font-semibold text-sm">3. Sub-PO Keluar Terhubung (${linkedPOs.length})</h2>
-                <button onclick="openScreenView('po_list')" class="text-[var(--primary)] font-semibold hover:underline cursor-pointer">Semua PO →</button>
+                <button onclick="openOrderTab('po')" class="text-[var(--primary)] font-semibold hover:underline cursor-pointer">Semua PO →</button>
               </div>
               <div class="p-3 space-y-2.5">
                 ${linkedPOs.length ? linkedPOs.map(p => {
@@ -2276,112 +2299,130 @@
       `;
     }
 
-    // LAYAR 4A: DAFTAR PR & PURCHASE ORDERS
+    // LAYAR 4A: PUSAT PR & PURCHASE ORDERS (3 TAB TERPADU: 1. PO MASUK & BAGI KERJA · 2. PR INTERNAL · 3. PO KELUAR)
     function renderPOList() {
       const q = (state.searchQuery || '').toLowerCase();
+      const tab = state.orderTab || 'po';
+      const cpoCount = (state.clientPOs || []).length;
+      const prRows = (state.prs || []).filter(pr => !q || pr.prNumber.toLowerCase().includes(q) || (pr.title || '').toLowerCase().includes(q) || (pr.requester || '').toLowerCase().includes(q));
       const rows = state.pos.filter(p => {
         const v = vendorById(p.vendorId);
         return (state.poFilter === 'ALL' || p.poType === state.poFilter) && (!q || p.poNumber.toLowerCase().includes(q) || v.name.toLowerCase().includes(q));
       });
-      const prRows = (state.prs || []).filter(pr => !q || pr.prNumber.toLowerCase().includes(q) || (pr.title || '').toLowerCase().includes(q) || (pr.requester || '').toLowerCase().includes(q));
+      const cpoMap = Object.fromEntries((state.clientPOs || []).map(x => [x.id, x.cpoNumber]));
+
       return `
-        <div class="space-y-6">
-          <div class="flex flex-wrap justify-between items-end gap-3">
+        <div class="space-y-5">
+          <!-- Header & 3 Tab Utama -->
+          <div class="flex flex-wrap justify-between items-end gap-3 border-b border-[var(--outline-variant)] pb-4">
             <div>
-              <div class="font-mono text-xs text-[var(--primary)] font-semibold">ALUR PENGADAAN · PR INTERNAL → PO VENDOR (MATERIAL · JASA · LABOUR · MIXED)</div>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">DAFTAR PR &amp; PURCHASE ORDERS</h1>
+              <div class="font-mono text-xs text-[var(--primary)] font-semibold">1. PO MASUK (KLIEN) → 2. PR (INTERNAL) → 3. PO KELUAR (VENDOR)</div>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">PR &amp; PURCHASE ORDERS</h1>
+              <p class="text-xs text-[var(--on-surface-variant)] mt-0.5">Satu rumah untuk terima PO Masuk dari Klien &amp; bagi kerja (+ Overhead), permintaan internal (PR), dan seluruh PO Keluar ke Vendor.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="inline-flex gap-1 text-xs">
-                ${[['ALL','Semua'],['MIXED','Mixed'],['MATERIAL','Material'],['SERVICE','Jasa'],['LABOR','Labour']].map(([k,l]) => `
-                  <button onclick="state.poFilter='${k}'; render();" class="px-3 py-1.5 rounded-[8px] cursor-pointer ${state.poFilter===k?'bg-[var(--primary)] text-[var(--on-primary)] font-semibold':'bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--on-surface-variant)]'}">${l}</button>
-                `).join('')}
-              </div>
-              <button onclick="openCreateMode('PR')" class="px-4 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] text-xs font-semibold cursor-pointer">+ Buat PR (Permintaan)</button>
-              <button onclick="openCreateMode('PO')" class="px-4 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">+ Buat PO Baru</button>
+            <div class="inline-flex flex-wrap rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-xs font-semibold gap-1">
+              <button onclick="openOrderTab('client_po')" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer transition-colors ${tab==='client_po'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'}">1. PO Masuk &amp; Bagi Kerja (${cpoCount})</button>
+              <button onclick="openOrderTab('pr')" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer transition-colors ${tab==='pr'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'}">2. PR Internal (${(state.prs||[]).length})</button>
+              <button onclick="openOrderTab('po')" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer transition-colors ${tab==='po'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]'}">3. PO Keluar (${state.pos.length})</button>
             </div>
           </div>
 
-          <!-- BAGIAN 1: DAFTAR PR (PERMINTAAN INTERNAL) -->
-          <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
-            <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
-              <div>
-                <div class="font-semibold text-xs">1. Daftar Purchase Request / PR (Permintaan Internal)</div>
-                <div class="text-[11px] text-[var(--on-surface-variant)]">Kebutuhan barang/jasa/labour dari tim lapangan. Setelah disetujui PM, klik <strong>Konversi → PO</strong> untuk diterbitkan ke Vendor.</div>
+          ${tab === 'client_po' ? renderClientPO(true) : tab === 'pr' ? `
+            <!-- TAB 2: DAFTAR PR (PERMINTAAN INTERNAL) -->
+            <div class="space-y-4">
+              <div class="rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3.5 flex flex-wrap justify-between items-center gap-3 text-xs">
+                <div>
+                  <strong>Permintaan Pembelian Internal (Purchase Request / PR)</strong>
+                  <div class="text-[var(--on-surface-variant)]">Dibuat oleh pengawas lapangan atau staf untuk meminta barang/jasa/labour. Setelah disetujui PM di Inbox Approval, klik <strong>Konversi → PO</strong>.</div>
+                </div>
+                <button onclick="openCreateMode('PR')" class="px-4 py-2 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer shrink-0">+ Buat PR Baru</button>
               </div>
-              <button onclick="openCreateMode('PR')" class="px-3 py-1 rounded-[8px] border border-[var(--secondary)] text-[var(--secondary)] bg-[var(--surface-container-lowest)] text-xs font-semibold cursor-pointer">+ Buat PR Baru</button>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] bg-[var(--surface-container-lowest)]">
-                    <th class="p-3 font-semibold">Nomor PR</th>
-                    <th class="p-3 font-semibold">Keperluan &amp; Pengaju</th>
-                    <th class="p-3 font-semibold">Status</th>
-                    <th class="p-3 font-semibold text-right">Estimasi Total</th>
-                    <th class="p-3 font-semibold text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-[var(--outline-variant)] tabular">
-                  ${prRows.length ? prRows.map(pr => {
-                    const c = calcPO(pr);
-                    return `
-                      <tr class="hover:bg-[var(--surface-container-low)]/60">
-                        <td class="p-3 font-mono font-semibold whitespace-nowrap"><div>${pr.prNumber}</div><div class="text-[11px] font-normal text-[var(--on-surface-variant)]">Butuh: ${fmtDate(pr.requiredDate)}</div></td>
-                        <td class="p-3"><div class="font-semibold">${escHtml(pr.title)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(pr.requester)} · ${pr.items.length} baris item</div></td>
-                        <td class="p-3 whitespace-nowrap">${badgeSt(pr.status)}</td>
-                        <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
-                        <td class="p-3 text-right whitespace-nowrap">
-                          ${pr.status === 'APPROVED'
-                            ? `<button onclick="convertPRToPO('${pr.id}')" class="px-3 py-1 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi → PO</button>`
-                            : pr.status === 'PENDING_APPROVAL'
-                            ? `<button onclick="openScreenView('approvals')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Buka Inbox</button>`
-                            : `<span class="text-[11px] text-[var(--on-surface-variant)]">Selesai</span>`}
-                        </td>
-                      </tr>
-                    `;
-                  }).join('') : `<tr><td colspan="5" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada PR. Klik <strong>+ Buat PR Baru</strong> untuk mengajukan permintaan internal.</td></tr>`}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- BAGIAN 2: DAFTAR PURCHASE ORDERS (PO KE VENDOR) -->
-          <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
-            <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
-              <div class="font-semibold text-xs">2. Daftar Purchase Orders / PO (Pesanan Resmi ke Vendor)</div>
-              <span class="font-mono text-[11px] text-[var(--on-surface-variant)]">${rows.length} dokumen PO</span>
-            </div>
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
-                  <th class="p-3 font-semibold">Nomor PO</th>
-                  <th class="p-3 font-semibold">Tipe PO</th>
-                  <th class="p-3 font-semibold">Vendor &amp; Kualifikasi SBU</th>
-                  <th class="p-3 font-semibold">Status</th>
-                  <th class="p-3 font-semibold text-right">PPN / PPh</th>
-                  <th class="p-3 font-semibold text-right">Grand Total</th>
-                  <th class="p-3 font-semibold text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--outline-variant)] tabular">
-                ${rows.map(p => {
-                  const v = vendorById(p.vendorId); const c = calcPO(p);
-                  return `
-                    <tr class="hover:bg-[var(--surface-container-low)]/60">
-                      <td class="p-3 font-mono font-semibold whitespace-nowrap"><div>${p.poNumber}</div><div class="text-[11px] font-normal text-[var(--on-surface-variant)]">${fmtDate(p.date)}</div></td>
-                      <td class="p-3 whitespace-nowrap">${badgeType(p.poType)}</td>
-                      <td class="p-3"><div class="font-semibold">${v.name}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${v.sbuType} · ${p.items.length} baris item</div></td>
-                      <td class="p-3 whitespace-nowrap">${badgeSt(p.status)}</td>
-                      <td class="p-3 text-right font-mono text-[11px] whitespace-nowrap"><div class="text-[var(--primary)]">+${rp(c.vat)}</div><div class="text-[var(--tertiary)]">-${rp(c.wht)}</div></td>
-                      <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
-                      <td class="p-3 text-right whitespace-nowrap"><button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] font-semibold cursor-pointer">🖨 Cetak PO</button></td>
+              <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)] bg-[var(--surface-container-low)]">
+                      <th class="p-3 font-semibold">Nomor PR</th>
+                      <th class="p-3 font-semibold">Keperluan &amp; Pengaju</th>
+                      <th class="p-3 font-semibold">Status</th>
+                      <th class="p-3 font-semibold text-right">Estimasi Total</th>
+                      <th class="p-3 font-semibold text-right">Aksi</th>
                     </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                    ${prRows.length ? prRows.map(pr => {
+                      const c = calcPO(pr);
+                      return `
+                        <tr class="hover:bg-[var(--surface-container-low)]/60">
+                          <td class="p-3 font-mono font-semibold whitespace-nowrap"><div>${pr.prNumber}</div><div class="text-[11px] font-normal text-[var(--on-surface-variant)]">Butuh: ${fmtDate(pr.requiredDate)}</div></td>
+                          <td class="p-3"><div class="font-semibold">${escHtml(pr.title)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(pr.requester)} · ${pr.items.length} baris item</div></td>
+                          <td class="p-3 whitespace-nowrap">${badgeSt(pr.status)}</td>
+                          <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
+                          <td class="p-3 text-right whitespace-nowrap">
+                            ${pr.status === 'APPROVED'
+                              ? `<button onclick="convertPRToPO('${pr.id}')" class="px-3 py-1 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi → PO</button>`
+                              : pr.status === 'PENDING_APPROVAL'
+                              ? `<button onclick="openScreenView('approvals')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Buka Inbox</button>`
+                              : `<span class="text-[11px] text-[var(--on-surface-variant)]">Sudah Jadi PO</span>`}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('') : `<tr><td colspan="5" class="p-6 text-center text-[var(--on-surface-variant)]">Belum ada PR. Klik <strong>+ Buat PR Baru</strong> untuk mengajukan permintaan internal.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <!-- TAB 3: DAFTAR PURCHASE ORDERS / PO KELUAR (KE VENDOR) -->
+            <div class="space-y-4">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div class="inline-flex flex-wrap gap-1 text-xs">
+                  ${[['ALL','Semua'],['MIXED','Mixed'],['MATERIAL','Material'],['SERVICE','Jasa'],['LABOR','Labour']].map(([k,l]) => `
+                    <button onclick="state.poFilter='${k}'; render();" class="px-3 py-1.5 rounded-[8px] cursor-pointer ${state.poFilter===k?'bg-[var(--primary)] text-[var(--on-primary)] font-semibold':'bg-[var(--surface-container-low)] border border-[var(--outline-variant)] text-[var(--on-surface-variant)]'}">${l}</button>
+                  `).join('')}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="openCreateMode('PR')" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--secondary)] text-[var(--secondary)] bg-[var(--surface-container-lowest)] text-xs font-semibold cursor-pointer">+ Buat PR</button>
+                  <button onclick="openCreateMode('PO')" class="px-4 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">+ Buat PO Baru</button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
+                      <th class="p-3 font-semibold">Nomor PO &amp; Sumber</th>
+                      <th class="p-3 font-semibold">Tipe PO</th>
+                      <th class="p-3 font-semibold">Vendor &amp; Kualifikasi SBU</th>
+                      <th class="p-3 font-semibold">Status</th>
+                      <th class="p-3 font-semibold text-right">PPN / PPh</th>
+                      <th class="p-3 font-semibold text-right">Grand Total</th>
+                      <th class="p-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                    ${rows.map(p => {
+                      const v = vendorById(p.vendorId); const c = calcPO(p);
+                      const srcCpo = p.parentClientPoId ? cpoMap[p.parentClientPoId] : null;
+                      return `
+                        <tr class="hover:bg-[var(--surface-container-low)]/60">
+                          <td class="p-3 font-mono font-semibold whitespace-nowrap">
+                            <div>${p.poNumber}</div>
+                            <div class="text-[11px] font-normal text-[var(--on-surface-variant)]">${fmtDate(p.date)}${srcCpo ? ` · <button onclick="state.selectedClientPoId='${p.parentClientPoId}'; openOrderTab('client_po');" class="underline text-[var(--secondary)] cursor-pointer">Asal ${srcCpo}</button>` : ''}</div>
+                          </td>
+                          <td class="p-3 whitespace-nowrap">${badgeType(p.poType)}</td>
+                          <td class="p-3"><div class="font-semibold">${v.name}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${v.sbuType} · ${p.items.length} baris item</div></td>
+                          <td class="p-3 whitespace-nowrap">${badgeSt(p.status)}</td>
+                          <td class="p-3 text-right font-mono text-[11px] whitespace-nowrap"><div class="text-[var(--primary)]">+${rp(c.vat)}</div><div class="text-[var(--tertiary)]">-${rp(c.wht)}</div></td>
+                          <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
+                          <td class="p-3 text-right whitespace-nowrap"><button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] font-semibold cursor-pointer">🖨 Cetak PO</button></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
         </div>
       `;
     }
@@ -2950,16 +2991,14 @@
 
       const groups = isUmkm ? [
         { title: 'Menu Inti (UMKM)', items: [
-          { id: 'rab',       label: 'Ringkasan RAB',         icon: 'donut_large' },
-          { id: 'client_po', label: 'PO Masuk & Bagi Kerja', icon: 'call_split' },
-          { id: 'approvals', label: 'Inbox Approval',        icon: 'inbox', badge: pendingApr || null },
-          { id: 'po_list',   label: 'PR & Purchase Orders',  icon: 'receipt_long' },
-          { id: 'policy',    label: 'Policy Engine',         icon: 'tune' }
+          { id: 'rab',       label: 'Ringkasan RAB',        icon: 'donut_large' },
+          { id: 'approvals', label: 'Inbox Approval',       icon: 'inbox', badge: pendingApr || null },
+          { id: 'po_list',   label: 'PR & Purchase Orders', icon: 'receipt_long' },
+          { id: 'policy',    label: 'Policy Engine',        icon: 'tune' }
         ]}
       ] : [
         { title: 'Transaksi Pengadaan', items: [
           { id: 'rab',       label: 'Ringkasan RAB',          icon: 'donut_large' },
-          { id: 'client_po', label: 'PO Masuk & Bagi Kerja',  icon: 'call_split' },
           { id: 'approvals', label: 'Inbox Approval',         icon: 'inbox', badge: pendingApr || null },
           { id: 'po_list',   label: 'PR & Purchase Orders',   icon: 'receipt_long' },
           { id: 'receiving', label: 'Penerimaan (GRN & BAST)',icon: 'inventory_2' },
@@ -3007,11 +3046,12 @@
       _sp('sidebarProfileName', u.name);
       _sp('sidebarProfileRole', u.title);
 
+      const tabLabels = { client_po: 'PR & PO · PO Masuk & Bagi Kerja', pr: 'PR & PO · Daftar PR Internal', po: 'PR & PO · Daftar PO Keluar' };
       const crumbs = {
         rab: ['Transaksi Pengadaan', 'Ringkasan RAB & Audit Pack'],
-        client_po: ['Transaksi Pengadaan', 'PO Masuk (Induk), Bagi Kerja & Overhead'],
+        client_po: ['Transaksi Pengadaan', tabLabels.client_po],
         approvals: ['Transaksi Pengadaan', 'Inbox Approval'],
-        po_list: ['Transaksi Pengadaan', 'PR & Purchase Orders'],
+        po_list: ['Transaksi Pengadaan', tabLabels[state.orderTab] || 'PR & Purchase Orders'],
         po_create: ['Transaksi Pengadaan', state.createMode === 'PR' ? 'Buat PR Baru (Permintaan Internal)' : 'Buat PO Baru (Editor 68/32)'],
         receiving: ['Transaksi Pengadaan', 'Penerimaan (GRN & BAST)'],
         matching: ['Transaksi Pengadaan', '3-Way Match & DP'],
