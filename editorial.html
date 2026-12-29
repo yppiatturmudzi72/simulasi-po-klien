@@ -227,42 +227,44 @@
       { id: 'CREATE_PR',     label: 'Buat PR (Permintaan Internal)' },
       { id: 'CREATE_PO',     label: 'Buat & Konversi PO (Editor 68/32)' },
       { id: 'APPROVE_INBOX', label: 'Setujui / Minta Revisi (Inbox)' },
-      { id: 'RECEIVE_GRN',   label: 'Catat GRN (MAC), BAST 1/2 & Timesheet' },
-      { id: 'MATCH_PAY',     label: '3-Way Match, DP & Pelunasan' },
-      { id: 'MANAGE_MASTER', label: 'Kelola Katalog & Vendor KYC/SBU' },
-      { id: 'MANAGE_POLICY', label: 'Atur Policy Engine & Preset' },
-      { id: 'PORTAL_MITRA',  label: 'Portal Vendor (PO, SJ, Invoice Termin)' },
-      { id: 'PORTAL_CLIENT', label: 'Portal Klien Proyek (Verifikasi BAST)' }
+      { id: 'RECEIVE_GRN',     label: 'Catat GRN (MAC), BAST 1/2 & Timesheet' },
+      { id: 'MATCH_PAY',       label: '3-Way Match, DP & Pelunasan' },
+      { id: 'SPLIT_PO',        label: 'Terima PO Masuk (Induk) & Bagi/Split Kerja ke Vendor' },
+      { id: 'MANAGE_OVERHEAD', label: 'Catat & Kelola Biaya Overhead Proyek' },
+      { id: 'MANAGE_MASTER',   label: 'Kelola Katalog & Vendor KYC/SBU' },
+      { id: 'MANAGE_POLICY',   label: 'Atur Policy Engine & Preset' },
+      { id: 'PORTAL_MITRA',    label: 'Portal Vendor (PO, SJ, Invoice Termin)' },
+      { id: 'PORTAL_CLIENT',   label: 'Portal Klien Proyek (Verifikasi BAST)' }
     ];
 
     const RBAC_ROLES = [
       {
         id: 'FINANCE', initials: 'ML', name: 'Maya Lin', title: 'Finance Controller',
         email: 'maya.lin@procureflow.co.id', dept: 'Finance, AP & Tax', defaultView: 'rab',
-        canTxt: 'Ringkasan RAB, 3-Way Match & DP, Pelunasan + e-Bupot, Policy Engine, Laporan Audit',
-        blockTxt: 'Approve PO milik tim pengadaan, catat GRN fisik gudang',
-        perms: ['MATCH_PAY', 'MANAGE_POLICY']
+        canTxt: 'Ringkasan RAB & Margin, Catat Overhead, 3-Way Match & DP, Pelunasan + e-Bupot, Policy Engine, Laporan Audit',
+        blockTxt: 'Approve PO milik tim pengadaan, split PO ke vendor, catat GRN fisik gudang',
+        perms: ['MATCH_PAY', 'MANAGE_OVERHEAD', 'MANAGE_POLICY']
       },
       {
         id: 'PROCUREMENT', initials: 'BP', name: 'Budi Pratama', title: 'Staf Pengadaan',
         email: 'budi.pengadaan@procureflow.co.id', dept: 'Procurement & Purchasing', defaultView: 'po_list',
-        canTxt: 'Buat PO (Material/Jasa/Labour/Mixed), kelola Katalog Item & Vendor KYC/SBU',
+        canTxt: 'Buat PR & PO, Terima PO Masuk & Bagi/Split Kerja ke Vendor, Catat Overhead, kelola Katalog & Vendor KYC/SBU',
         blockTxt: 'Setujui PO sendiri (Segregation of Duties), Pelunasan Bank, Policy Engine',
-        perms: ['CREATE_PR', 'CREATE_PO', 'MANAGE_MASTER']
+        perms: ['CREATE_PR', 'CREATE_PO', 'SPLIT_PO', 'MANAGE_OVERHEAD', 'MANAGE_MASTER']
       },
       {
         id: 'APPROVER', initials: 'HW', name: 'Hendra Wijaya', title: 'PM / Direktur (Approver)',
         email: 'hendra.pm@procureflow.co.id', dept: 'Management & Otorisasi', defaultView: 'approvals',
-        canTxt: 'Setujui / Minta Revisi di Inbox Approval (PO, Addendum RAB, Termin), Policy Engine',
+        canTxt: 'Setujui / Minta Revisi di Inbox Approval, Terima PO Masuk & Split Kerja, Overhead, Policy Engine',
         blockTxt: 'Catat GRN Gudang, Transfer Pelunasan',
-        perms: ['APPROVE_INBOX', 'MANAGE_POLICY']
+        perms: ['APPROVE_INBOX', 'SPLIT_PO', 'MANAGE_OVERHEAD', 'MANAGE_POLICY']
       },
       {
         id: 'FIELD_OPS', initials: 'DS', name: 'Dedi Santoso', title: 'Pengawas Lapangan & QC',
         email: 'dedi.site@procureflow.co.id', dept: 'Site QC & Warehouse', defaultView: 'receiving',
-        canTxt: 'Buat PR Lapangan, GRN (MAC) + Retur + Material Out, BAST 1/2 + Foto QC/Punch List, Daily Log & Timesheet',
+        canTxt: 'Buat PR Lapangan, Catat Overhead & Kasbon, GRN (MAC) + Retur + Material Out, BAST 1/2 + QC, Daily Log & Timesheet',
         blockTxt: 'Terbitkan PO ke Vendor, Approve Inbox, Pelunasan, Policy Engine',
-        perms: ['CREATE_PR', 'RECEIVE_GRN']
+        perms: ['CREATE_PR', 'RECEIVE_GRN', 'MANAGE_OVERHEAD']
       },
       {
         id: 'MITRA', initials: 'BJ', name: 'PT Bangun Jaya Perkasa', title: 'Portal Vendor',
@@ -281,20 +283,21 @@
     ];
 
     // ============================================================
-    // 2. INITIAL STATE (10-SCREEN SPEC DATA)
+    // 2. INITIAL STATE (10-SCREEN SPEC DATA + PO MASUK & OVERHEAD)
     // ============================================================
     const INITIAL_DATA = () => ({
       screen: 'landing',          // landing | login | app
       role: 'FINANCE',            // FINANCE | PROCUREMENT | APPROVER | FIELD_OPS | MITRA | CLIENT
-      view: 'rab',                // rab | approvals | po_list | po_create | receiving | matching | catalog | vendors | policy | portal
+      view: 'rab',                // rab | client_po | approvals | po_list | po_create | receiving | matching | catalog | vendors | policy | portal
       recTab: 'grn',              // grn | bast | timesheet
       portalTab: 'mitra',         // mitra | client
       selectedApprovalId: 'APR-1',
+      selectedClientPoId: 'CPO-088',
       searchQuery: '',
       poFilter: 'ALL',
       preset: 'KONTRAKTOR',       // UMKM | KONTRAKTOR | ENTERPRISE
       createMode: 'PO',           // PR | PO (di Editor 68/32)
-      seqPR: 103, seqPO: 845, seqInv: 304, seqGrn: 112, seqKas: 22, seqAtt: 4,
+      seqPR: 103, seqPO: 845, seqInv: 304, seqGrn: 112, seqKas: 22, seqAtt: 4, seqCPO: 92, seqOvh: 6,
 
       policy: {
         requirePRBeforePO: false,
@@ -311,14 +314,73 @@
         code: 'PRJ-2026-GB02',
         spk: 'SPK/YON-VI/2026/088',
         name: 'Renovasi & Instalasi MEP Gudang B',
-        rabTotal: 850000000,
+        contractValue: 1150000000,
+        minMarginPct: 15,
+        rabTotal: 930000000,
         categories: {
-          MATERIAL: { name: 'Material & Bahan',    pagu: 400000000, committed: 145000000, spent: 98000000 },
-          SERVICE:  { name: 'Jasa Subkontraktor',  pagu: 280000000, committed: 85000000,  spent: 62000000 },
-          LABOR:    { name: 'Labour / Tenaga Kerja', pagu: 120000000, committed: 38000000,  spent: 26000000 },
-          ADDENDUM: { name: 'Cadangan Addendum',   pagu: 50000000,  committed: 12000000,  spent: 0 }
+          MATERIAL: { name: 'Material & Bahan',        pagu: 400000000, committed: 145000000, spent: 98000000 },
+          SERVICE:  { name: 'Jasa Subkontraktor',      pagu: 280000000, committed: 85000000,  spent: 62000000 },
+          LABOR:    { name: 'Labour / Tenaga Kerja',   pagu: 120000000, committed: 38000000,  spent: 26000000 },
+          OVERHEAD: { name: 'Overhead Proyek & Umum',  pagu: 80000000,  committed: 24500000,  spent: 18500000 },
+          ADDENDUM: { name: 'Cadangan Addendum',       pagu: 50000000,  committed: 12000000,  spent: 0 }
         }
       },
+
+      clientPOs: [
+        {
+          id: 'CPO-088', cpoNumber: 'CPO-2026-088', refSpk: 'SPK/YON-VI/2026/088',
+          clientName: 'PT Properti Nusantara Tbk', projectName: 'Renovasi & Instalasi MEP Gudang B',
+          date: '2026-12-15', contractValue: 1150000000, overheadPct: 8, minMarginPct: 15,
+          scopes: [
+            {
+              id: 'SC-1', itemType: 'MATERIAL', desc: 'Pengadaan Semen, Kabel & Material Sipil Struktur',
+              qty: 300, uom: 'SAK', clientPrice: 1100000, allocatedQty: 200,
+              assignedPOs: [{ poId: 'PO-842', poNumber: 'PO-2026-0842', vendorName: 'PT Bangun Jaya Perkasa', qty: 200, cost: 29900000 }]
+            },
+            {
+              id: 'SC-2', itemType: 'MATERIAL', desc: 'Material Pipa Galvanis & Fitting Hydrant Area Utara',
+              qty: 100, uom: 'BTG', clientPrice: 1800000, allocatedQty: 0,
+              assignedPOs: []
+            },
+            {
+              id: 'SC-3', itemType: 'SERVICE', desc: 'Jasa Instalasi & Commissioning Panel MEP',
+              qty: 1, uom: 'LS', clientPrice: 320000000, allocatedQty: 1,
+              assignedPOs: [{ poId: 'PO-842', poNumber: 'PO-2026-0842', vendorName: 'PT Bangun Jaya Perkasa', qty: 1, cost: 45000000 }]
+            },
+            {
+              id: 'SC-4', itemType: 'SERVICE', desc: 'Jasa Penyambungan & Uji Tekan Pipa Gudang B',
+              qty: 1, uom: 'LS', clientPrice: 170000000, allocatedQty: 1,
+              assignedPOs: [{ poId: 'PO-843', poNumber: 'PO-2026-0843', vendorName: 'CV Karya Teknik Mandiri', qty: 1, cost: 18000000 }]
+            },
+            {
+              id: 'SC-5', itemType: 'LABOR', desc: 'Tenaga Kerja Sipil, Listrik & Helper Lapangan',
+              qty: 180, uom: 'HOK', clientPrice: 830000, allocatedQty: 148,
+              assignedPOs: [
+                { poId: 'PO-842', poNumber: 'PO-2026-0842', vendorName: 'PT Bangun Jaya Perkasa', qty: 40, cost: 9000000 },
+                { poId: 'PO-844', poNumber: 'PO-2026-0844', vendorName: 'Mandor H. Suryadi & Tim', qty: 108, cost: 20940000 }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'CPO-091', cpoNumber: 'CPO-2026-091', refSpk: 'PO-CLI/SINAR/2026/114',
+          clientName: 'PT Sinar Logistik Indonesia', projectName: 'Maintenance AC Chiller & Panel Gudang C',
+          date: '2026-12-27', contractValue: 320000000, overheadPct: 7, minMarginPct: 18,
+          scopes: [
+            { id: 'SC-6', itemType: 'MATERIAL', desc: 'Pengadaan Refrigerant, Kompresor & Sparepart Panel', qty: 40, uom: 'UNIT', clientPrice: 3500000, allocatedQty: 0, assignedPOs: [] },
+            { id: 'SC-7', itemType: 'SERVICE',  desc: 'Jasa Overhaul Chiller & Balancing Ducting',          qty: 1,  uom: 'LS',   clientPrice: 120000000, allocatedQty: 0, assignedPOs: [] },
+            { id: 'SC-8', itemType: 'LABOR',    desc: 'Teknisi HVAC & Helper Lapangan (HOK)',               qty: 50, uom: 'HOK',  clientPrice: 1200000, allocatedQty: 0, assignedPOs: [] }
+          ]
+        }
+      ],
+
+      overheads: [
+        { id: 'OVH-01', code: 'OVH-01', clientPoId: 'CPO-088', category: 'Sewa & Direksi Keet', desc: 'Sewa Direksi Keet, Gudang Sementara & Scaffolding (3 Bln)', amount: 12000000, status: 'PAID',      date: '2026-12-16', pic: 'Maya Lin' },
+        { id: 'OVH-02', code: 'OVH-02', clientPoId: 'CPO-088', category: 'K3 & APD',            desc: 'Helm Proyek, Rompi Safety, Body Harness & Kotak P3K',       amount: 6500000,  status: 'PAID',      date: '2026-12-18', pic: 'Dedi Santoso' },
+        { id: 'OVH-03', code: 'OVH-03', clientPoId: 'CPO-088', category: 'Listrik & Air',       desc: 'Listrik Kerja Sementara, Air Proyek & Internet Site Office', amount: 9500000,  status: 'COMMITTED', date: '2026-12-22', pic: 'Budi Pratama' },
+        { id: 'OVH-04', code: 'OVH-04', clientPoId: 'CPO-088', category: 'BBM & Transportasi',  desc: 'BBM Mobilisasi Material, Sewa Pick-up & Keamanan Lokasi',    amount: 15000000, status: 'COMMITTED', date: '2026-12-26', pic: 'Dedi Santoso' },
+        { id: 'OVH-05', code: 'OVH-05', clientPoId: 'CPO-091', category: 'K3 & APD',            desc: 'APD Kerja Ketinggian & Perizinan Akses Gudang C',            amount: 4500000,  status: 'COMMITTED', date: '2026-12-28', pic: 'Dedi Santoso' }
+      ],
 
       vendors: [
         { id: 'M-01', name: 'PT Bangun Jaya Perkasa', kyc: 'VERIFIED', sbuType: 'SBU Menengah/Besar', whtDefault: 'PPH42_265', whtRate: 2.65, npwp: '01.345.678.9-412.000', pkp: true,  bank: 'BCA 522-091-8821', category: 'Material & Jasa MEP' },
@@ -339,7 +401,7 @@
 
       pos: [
         {
-          id: 'PO-842', poNumber: 'PO-2026-0842', poType: 'MIXED', vendorId: 'M-01', date: '2026-12-22', dueDate: '2027-01-15',
+          id: 'PO-842', poNumber: 'PO-2026-0842', poType: 'MIXED', vendorId: 'M-01', parentClientPoId: 'CPO-088', date: '2026-12-22', dueDate: '2027-01-15',
           status: 'ISSUED', mitraConfirmed: true, sjSent: true, dpPaid: 25000000, retentionPct: 5,
           bast1Approved: true, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: 'Panel terpasang rapi, menunggu uji beban FHO.',
           items: [
@@ -350,7 +412,7 @@
           ]
         },
         {
-          id: 'PO-843', poNumber: 'PO-2026-0843', poType: 'SERVICE', vendorId: 'M-02', date: '2026-12-26', dueDate: '2027-01-20',
+          id: 'PO-843', poNumber: 'PO-2026-0843', poType: 'SERVICE', vendorId: 'M-02', parentClientPoId: 'CPO-088', date: '2026-12-26', dueDate: '2027-01-20',
           status: 'PENDING_APPROVAL', mitraConfirmed: false, sjSent: false, dpPaid: 0, retentionPct: 5,
           bast1Approved: false, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: '',
           items: [
@@ -358,7 +420,7 @@
           ]
         },
         {
-          id: 'PO-844', poNumber: 'PO-2026-0844', poType: 'LABOR', vendorId: 'M-04', date: '2026-12-27', dueDate: '2027-01-10',
+          id: 'PO-844', poNumber: 'PO-2026-0844', poType: 'LABOR', vendorId: 'M-04', parentClientPoId: 'CPO-088', date: '2026-12-27', dueDate: '2027-01-10',
           status: 'ISSUED', mitraConfirmed: true, sjSent: false, dpPaid: 0, retentionPct: 0,
           bast1Approved: false, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: '',
           items: [
@@ -477,14 +539,26 @@
             it.uom = sanitizeUom(it.uom, def);
           });
           const def = INITIAL_DATA();
-          ['createMode','seqPR','seqKas','seqAtt','prs','draftPR','directExpenses','dailyLogs','materialHandovers','returns','attachments'].forEach(k => {
+          Object.keys(def).forEach(k => {
             if (parsed[k] === undefined) parsed[k] = def[k];
           });
           parsed.policy = { ...def.policy, ...(parsed.policy || {}) };
+          if (!parsed.project) parsed.project = def.project;
+          if (!parsed.project.contractValue) parsed.project.contractValue = def.project.contractValue;
+          if (!parsed.project.minMarginPct) parsed.project.minMarginPct = def.project.minMarginPct;
+          if (!parsed.project.categories) parsed.project.categories = def.project.categories;
+          if (!parsed.project.categories.OVERHEAD) {
+            parsed.project.categories.OVERHEAD = def.project.categories.OVERHEAD;
+            parsed.project.rabTotal = Object.values(parsed.project.categories).reduce((s, x) => s + (x.pagu || 0), 0);
+          }
           if (parsed.draftPO) fixItems(parsed.draftPO.items);
           if (parsed.draftPR) fixItems(parsed.draftPR.items);
           (parsed.prs || []).forEach(pr => fixItems(pr.items));
-          (parsed.pos || []).forEach(p => { fixItems(p.items); if (!p.qcStatus) p.qcStatus = 'PASSED'; });
+          (parsed.pos || []).forEach(p => {
+            fixItems(p.items);
+            if (!p.qcStatus) p.qcStatus = 'PASSED';
+            if (!p.parentClientPoId && ['PO-842','PO-843','PO-844'].includes(p.id)) p.parentClientPoId = 'CPO-088';
+          });
           fixItems(parsed.catalog);
           return parsed;
         }
@@ -752,7 +826,14 @@
         if (a.docType === 'PR' && a.prId) { const pr = state.prs.find(x => x.id === a.prId); if (pr) pr.status = 'APPROVED'; }
         if (a.docType === 'KASBON' && a.kasId) {
           const ex = state.directExpenses.find(x => x.id === a.kasId);
-          if (ex) { ex.status = 'APPROVED'; state.project.categories.ADDENDUM.spent += ex.amount; }
+          if (ex) {
+            ex.status = 'APPROVED';
+            if (ex.itemType === 'OVERHEAD' && state.project.categories.OVERHEAD) {
+              state.project.categories.OVERHEAD.spent += ex.amount;
+            } else {
+              state.project.categories.ADDENDUM.spent += ex.amount;
+            }
+          }
         }
         if (a.poId) { const p = poById(a.poId); if (p && p.status === 'PENDING_APPROVAL') p.status = 'ISSUED'; }
         logAudit(`Menyetujui ${a.docRef} (${rp(a.amount)})`);
@@ -857,7 +938,7 @@
         <div class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nama Toko / Warung</label><input id="kMerch" placeholder="Contoh: TB Makmur Jaya" class="input-ui w-full px-3 py-2" /></div>
-            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Kategori</label><select id="kType" class="input-ui w-full px-3 py-2"><option value="MATERIAL">Material</option><option value="SERVICE">Jasa</option><option value="LABOR">Labour</option></select></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Kategori</label><select id="kType" class="input-ui w-full px-3 py-2"><option value="MATERIAL">Material</option><option value="SERVICE">Jasa</option><option value="LABOR">Labour</option><option value="OVERHEAD">Overhead (K3 / BBM / Listrik / Umum)</option></select></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2"><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Keperluan Belanja</label><input id="kDesc" placeholder="Beli baut dynabolt & lem pipa mendadak" class="input-ui w-full px-3 py-2" /></div>
@@ -883,13 +964,270 @@
       if (f && f.files && f.files.length) uploadAttachment(f, num, 'Struk Kasbon');
       state.approvals.unshift({
         id: 'APR-' + (state.approvals.length + 1), docType: 'KASBON', docRef: num, kasId: id, poId: null,
-        title: `Struk Kasbon Tunai — ${m} (${desc})`, amount: amt,
+        title: `Struk Kasbon Tunai (${tp}) — ${m} (${desc})`, amount: amt,
         rabImpactPct: Number(((amt / state.project.rabTotal) * 100).toFixed(2)), rabSafe: true,
         tier: 'Tier 1/1 · Project Manager', sla: '06j 00m tersisa', slaUrgent: false, status: 'PENDING', revisionNote: '', date: '2026-12-28'
       });
       logAudit(`Kasbon ${num} (${m} · ${rp(amt)}) diajukan ke Inbox Approval`);
       closeModal();
       toast(`Struk ${num} tersimpan & masuk ke Inbox Approval!`, 'success');
+      render();
+    }
+
+    // ---- PO MASUK (INDUK), BAGI / SPLIT PENGERJAAN & OVERHEAD HANDLERS ----
+    function clientPoById(id) { return (state.clientPOs || []).find(x => x.id === id) || (state.clientPOs || [])[0]; }
+    function calcClientPoMetrics(cpo) {
+      const linked = state.pos.filter(p => p.parentClientPoId === cpo.id);
+      const subPoCost = linked.reduce((s, p) => s + calcPO(p).dpp, 0);
+      const ovhTotal = (state.overheads || []).filter(o => o.clientPoId === cpo.id).reduce((s, o) => s + o.amount, 0);
+      const ovhBudget = Math.round(cpo.contractValue * ((cpo.overheadPct || 8) / 100));
+      const totalScopesVal = cpo.scopes.reduce((s, sc) => s + sc.qty * sc.clientPrice, 0);
+      const allocScopesVal = cpo.scopes.reduce((s, sc) => s + Math.min(sc.qty, sc.allocatedQty) * sc.clientPrice, 0);
+      const allocPct = totalScopesVal > 0 ? (allocScopesVal / totalScopesVal) * 100 : 0;
+      const marginAmt = cpo.contractValue - subPoCost - ovhTotal;
+      const marginPct = cpo.contractValue > 0 ? (marginAmt / cpo.contractValue) * 100 : 0;
+      const marginSafe = marginPct >= (cpo.minMarginPct || 15);
+      return { subPoCost, ovhTotal, ovhBudget, allocPct, marginAmt, marginPct, marginSafe };
+    }
+
+    function openOverheadModal(cpoId) {
+      if (!requirePerm('MANAGE_OVERHEAD', 'Mencatat Biaya Overhead Proyek')) return;
+      const cpo = clientPoById(cpoId);
+      document.getElementById('modalTitle').textContent = `Catat Biaya Overhead — ${cpo ? cpo.cpoNumber : state.project.code}`;
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Kategori Overhead</label>
+              <select id="ovhCat" class="input-ui w-full px-3 py-2">
+                <option value="K3 & APD">K3, Helm, Rompi &amp; APD</option>
+                <option value="Sewa & Direksi Keet">Sewa Direksi Keet / Alat Bantu</option>
+                <option value="Listrik & Air">Listrik, Air Proyek &amp; Internet</option>
+                <option value="BBM & Transportasi">BBM, Mobilisasi &amp; Transportasi</option>
+                <option value="ATK & Admin">ATK, Print Gambar &amp; Administrasi</option>
+                <option value="Keamanan & Lainnya">Keamanan, Izin &amp; Biaya Umum</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Status Pembayaran</label>
+              <select id="ovhSt" class="input-ui w-full px-3 py-2">
+                <option value="COMMITTED">Komitmen / Tagihan Berjalan</option>
+                <option value="PAID">Sudah Dibayar (Lunas)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2"><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Uraian Biaya Overhead</label><input id="ovhDesc" placeholder="Contoh: Sewa genset cadangan & solar 1 bulan" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nominal (Rp)</label><input id="ovhAmt" type="number" min="1" placeholder="5500000" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+          </div>
+          <div class="flex justify-end pt-2"><button onclick="saveOverhead('${cpo ? cpo.id : 'CPO-088'}')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Simpan Biaya Overhead</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveOverhead(cpoId) {
+      if (!requirePerm('MANAGE_OVERHEAD', 'Mencatat Biaya Overhead Proyek')) return;
+      const cat = document.getElementById('ovhCat').value;
+      const st = document.getElementById('ovhSt').value;
+      const desc = (document.getElementById('ovhDesc').value || '').trim();
+      const amt = Number(document.getElementById('ovhAmt').value) || 0;
+      if (!desc || amt <= 0) return toast('Lengkapi uraian dan nominal overhead.', 'error');
+      const code = `OVH-0${state.seqOvh++}`;
+      state.overheads.unshift({ id: code, code, clientPoId: cpoId, category: cat, desc, amount: amt, status: st, date: '2026-12-29', pic: currentUser().name });
+      if (cpoId === 'CPO-088' && state.project.categories.OVERHEAD) {
+        if (st === 'PAID') state.project.categories.OVERHEAD.spent += amt;
+        else state.project.categories.OVERHEAD.committed += amt;
+      }
+      logAudit(`Biaya Overhead ${code} (${cat} · ${rp(amt)}) dicatat pada ${cpoId}`);
+      closeModal();
+      toast(`Overhead ${code} (${rp(amt)}) berhasil dicatat & otomatis memotong estimasi margin!`, 'success');
+      render();
+    }
+
+    function markOverheadPaid(ovhId) {
+      if (!requirePerm('MANAGE_OVERHEAD', 'Menandai Biaya Overhead Lunas')) return;
+      const o = (state.overheads || []).find(x => x.id === ovhId); if (!o || o.status === 'PAID') return;
+      o.status = 'PAID';
+      if (o.clientPoId === 'CPO-088' && state.project.categories.OVERHEAD) {
+        state.project.categories.OVERHEAD.committed = Math.max(0, state.project.categories.OVERHEAD.committed - o.amount);
+        state.project.categories.OVERHEAD.spent += o.amount;
+      }
+      logAudit(`Overhead ${o.code} (${rp(o.amount)}) ditandai LUNAS`);
+      toast(`Overhead ${o.code} ditandai LUNAS!`, 'success');
+      render();
+    }
+
+    function openNewClientPoModal() {
+      if (!requirePerm('SPLIT_PO', 'Menerima PO Masuk (Induk) dari Klien')) return;
+      document.getElementById('modalTitle').textContent = 'Terima PO Masuk / SPK Induk Baru dari Klien';
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nama Klien / Pemberi Kerja</label><input id="ncClient" placeholder="Contoh: PT Logistik Nusantara" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nomor PO / SPK dari Klien</label><input id="ncSpk" placeholder="PO-KLIEN/2026/099" class="input-ui w-full px-3 py-2 font-mono" /></div>
+          </div>
+          <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nama Pekerjaan / Proyek</label><input id="ncProj" placeholder="Contoh: Pembangunan Pos Jaga & Kanopi Baja" class="input-ui w-full px-3 py-2" /></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nilai Kontrak (Rp)</label><input id="ncVal" type="number" min="1000000" value="450000000" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Alokasi Overhead (%)</label><input id="ncOvh" type="number" min="0" max="40" value="8" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Target Margin Min (%)</label><input id="ncMar" type="number" min="5" max="60" value="15" class="input-ui w-full px-3 py-2 text-right tabular" /></div>
+          </div>
+          <p class="text-[11px] text-[var(--on-surface-variant)]">Sistem otomatis membuat 3 pos ruang lingkup awal (Material 45%, Jasa Subkon 35%, Labour 20%) yang bisa langsung Anda bagi ke beberapa Vendor.</p>
+          <div class="flex justify-end pt-2"><button onclick="saveNewClientPo()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Simpan PO Masuk &amp; Siap Dibagi</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveNewClientPo() {
+      if (!requirePerm('SPLIT_PO', 'Menerima PO Masuk (Induk) dari Klien')) return;
+      const client = (document.getElementById('ncClient').value || '').trim();
+      const spk = (document.getElementById('ncSpk').value || '').trim() || `SPK-CLI/2026/${state.seqCPO}`;
+      const proj = (document.getElementById('ncProj').value || '').trim();
+      const val = Number(document.getElementById('ncVal').value) || 0;
+      const ovh = Number(document.getElementById('ncOvh').value) || 8;
+      const mar = Number(document.getElementById('ncMar').value) || 15;
+      if (!client || !proj || val <= 0) return toast('Lengkapi nama klien, proyek, dan nilai kontrak.', 'error');
+      const num = `CPO-2026-0${state.seqCPO++}`;
+      const id = 'CPO-' + state.seqCPO;
+      const matVal = Math.round(val * 0.45), srvVal = Math.round(val * 0.35), labVal = val - matVal - srvVal;
+      state.clientPOs.unshift({
+        id, cpoNumber: num, refSpk: spk, clientName: client, projectName: proj,
+        date: '2026-12-29', contractValue: val, overheadPct: ovh, minMarginPct: mar,
+        scopes: [
+          { id: id + '-S1', itemType: 'MATERIAL', desc: `Paket Pengadaan Material — ${proj}`, qty: 100, uom: 'UNIT', clientPrice: Math.round(matVal / 100), allocatedQty: 0, assignedPOs: [] },
+          { id: id + '-S2', itemType: 'SERVICE',  desc: `Paket Jasa Subkon / Instalasi — ${proj}`, qty: 1, uom: 'LS', clientPrice: srvVal, allocatedQty: 0, assignedPOs: [] },
+          { id: id + '-S3', itemType: 'LABOR',    desc: `Paket Tenaga Kerja Lapangan — ${proj}`, qty: 60, uom: 'HOK', clientPrice: Math.round(labVal / 60), allocatedQty: 0, assignedPOs: [] }
+        ]
+      });
+      state.selectedClientPoId = id;
+      logAudit(`PO Masuk ${num} dari ${client} (${rp(val)}) terdaftar & siap dibagi`);
+      closeModal();
+      toast(`PO Masuk ${num} tersimpan! Silakan klik "Bagi / Split ke Vendor" pada tiap baris pekerjaan.`, 'success');
+      render();
+    }
+
+    function openSplitScopeModal(cpoId, scopeId) {
+      if (!requirePerm('SPLIT_PO', 'Membagi / Split Pekerjaan PO Masuk ke Vendor')) return;
+      const cpo = clientPoById(cpoId);
+      const sc = cpo && cpo.scopes.find(x => x.id === scopeId);
+      if (!cpo || !sc) return;
+      const rem = Math.max(0, sc.qty - sc.allocatedQty);
+      if (rem <= 0) return toast('Pekerjaan ini sudah terbagi penuh.', 'info');
+      const defHpp = Math.round(sc.clientPrice * 0.78);
+      document.getElementById('modalTitle').textContent = `Bagi / Split Pekerjaan — ${cpo.cpoNumber}`;
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3.5 text-xs">
+          <div class="rounded-[10px] bg-[var(--surface-container-low)] border border-[var(--outline-variant)] p-3 space-y-1">
+            <div class="flex items-center gap-2">${badgeType(sc.itemType)} <strong>${escHtml(sc.desc)}</strong></div>
+            <div class="text-[11px] text-[var(--on-surface-variant)] font-mono">Sisa belum dibagi: <strong>${rem} ${sc.uom}</strong> · Harga Jual ke Klien: <strong>${rp(sc.clientPrice)}/${sc.uom}</strong></div>
+          </div>
+          <div>
+            <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Pilih Vendor / Subkon / Mandor Pelaksana</label>
+            <select id="spVendor" class="input-ui w-full px-3 py-2">
+              ${state.vendors.map(v => `<option value="${v.id}">${v.name} · ${v.category} (${v.sbuType}) [${v.kyc}]</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Porsi / Qty yang Dibagi (maks ${rem} ${sc.uom})</label>
+              <input id="spQty" type="number" min="1" max="${rem}" value="${rem}" class="input-ui w-full px-3 py-2 text-right tabular font-mono" />
+              <div class="text-[10px] text-[var(--on-surface-variant)] mt-0.5">Isi lebih kecil dari ${rem} jika ingin memecah ke lebih dari 1 Vendor.</div>
+            </div>
+            <div>
+              <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Harga Modal / Beli ke Vendor (per ${sc.uom})</label>
+              <input id="spPrice" type="number" min="1" value="${defHpp}" class="input-ui w-full px-3 py-2 text-right tabular font-mono" />
+              <div class="text-[10px] text-[var(--on-surface-variant)] mt-0.5">Target HPP disarankan ≤ ${rp(defHpp)} (margin ~22%)</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-[var(--outline-variant)]">
+            <button onclick="executeSplitScope('${cpo.id}','${sc.id}','EDITOR')" class="px-3.5 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">Muat ke Editor PO (Edit Dulu)</button>
+            <button onclick="executeSplitScope('${cpo.id}','${sc.id}','DIRECT')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Terbitkan Sub-PO Sekarang →</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function executeSplitScope(cpoId, scopeId, mode) {
+      if (!requirePerm('SPLIT_PO', 'Membagi / Split Pekerjaan PO Masuk ke Vendor')) return;
+      const cpo = clientPoById(cpoId);
+      const sc = cpo && cpo.scopes.find(x => x.id === scopeId);
+      if (!cpo || !sc) return;
+      const rem = Math.max(0, sc.qty - sc.allocatedQty);
+      const vId = document.getElementById('spVendor').value;
+      const qty = Math.min(rem, Math.max(1, Number(document.getElementById('spQty').value) || 1));
+      const price = Math.max(1, Number(document.getElementById('spPrice').value) || 1);
+      const v = vendorById(vId);
+      if (state.policy.kycSbuMandatory && v.kyc !== 'VERIFIED') {
+        return toast(`🔒 Policy KYC/SBU Aktif: "${v.name}" belum Terverifikasi KYC! Pilih vendor lain atau verifikasi dulu di menu Vendor.`, 'error');
+      }
+      const vatCode = sc.itemType === 'LABOR' ? 'NONE' : 'PPN11';
+      const whtCode = sc.itemType === 'MATERIAL' ? 'NONE' : (sc.itemType === 'LABOR' ? 'PPH21' : v.whtDefault);
+
+      if (mode === 'EDITOR') {
+        state.createMode = 'PO';
+        state.draftPO.vendorId = v.id;
+        state.draftPO.sourcePrNumber = `${cpo.cpoNumber} (Split)`;
+        state.draftPO.items = [{
+          sku: 'SPL-' + sc.id, itemType: sc.itemType, desc: `${sc.desc} [Split ${cpo.cpoNumber}]`,
+          qty, uom: sc.uom, price, vatCode, whtCode,
+          manpower: sc.itemType === 'LABOR' ? Math.max(1, Math.round(qty / 5)) : undefined,
+          duration: sc.itemType === 'LABOR' ? 5 : undefined
+        }];
+        closeModal();
+        toast(`Porsi ${qty} ${sc.uom} dimuat ke Editor PO untuk ${v.name}!`, 'info');
+        return openScreenView('po_create');
+      }
+
+      const num = `PO-2026-0${state.seqPO++}`;
+      const id = 'PO-' + state.seqPO;
+      const newPO = {
+        id, poNumber: num, poType: sc.itemType, vendorId: v.id, parentClientPoId: cpo.id,
+        date: '2026-12-29', dueDate: '2027-01-15',
+        status: state.policy.approvalMatrix ? 'PENDING_APPROVAL' : 'ISSUED',
+        mitraConfirmed: false, sjSent: false, dpPaid: 0,
+        retentionPct: (state.policy.retention5Pct && sc.itemType === 'SERVICE') ? 5 : 0,
+        bast1Approved: false, bast2Approved: false, retentionReleased: false, qcStatus: 'PASSED', qcNote: '',
+        items: [{
+          id: `IT-${state.seqPO}-0`, sku: 'SPL-' + sc.id, itemType: sc.itemType,
+          desc: `${sc.desc} [${cpo.cpoNumber}]`, qty, uom: sc.uom, price, vatCode, whtCode, received: 0,
+          manpower: sc.itemType === 'LABOR' ? Math.max(1, Math.round(qty / 5)) : undefined,
+          duration: sc.itemType === 'LABOR' ? 5 : undefined
+        }]
+      };
+      const c = calcPO(newPO);
+      state.pos.unshift(newPO);
+      sc.allocatedQty += qty;
+      sc.assignedPOs = sc.assignedPOs || [];
+      sc.assignedPOs.push({ poId: id, poNumber: num, vendorName: v.name, qty, cost: c.dpp });
+      if (cpo.id === 'CPO-088') {
+        state.project.categories.MATERIAL.committed += c.subMat;
+        state.project.categories.SERVICE.committed  += c.subSrv;
+        state.project.categories.LABOR.committed    += c.subLab;
+      }
+      if (state.policy.approvalMatrix) {
+        state.approvals.unshift({
+          id: 'APR-' + (state.approvals.length + 1), docType: 'PO', docRef: num, poId: id,
+          title: `Sub-PO Split (${cpo.cpoNumber}) — ${v.name}`, amount: c.grandTotal,
+          rabImpactPct: Number(((c.dpp / state.project.rabTotal) * 100).toFixed(1)), rabSafe: true,
+          tier: c.grandTotal > 20000000 ? 'Tier 1/2 · PM → Direktur' : 'Tier 1/1 · Project Manager',
+          sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-29'
+        });
+      }
+      const mAfter = calcClientPoMetrics(cpo);
+      logAudit(`Split ${cpo.cpoNumber}: ${qty} ${sc.uom} (${sc.desc}) → ${num} ke ${v.name} (${rp(c.dpp)})`);
+      closeModal();
+      toast(
+        mAfter.marginSafe
+          ? `Sub-PO ${num} diterbitkan ke ${v.name}! Estimasi Margin proyek: ${pct(mAfter.marginPct)}.`
+          : `Sub-PO ${num} diterbitkan, namun ⚠ Margin proyek turun ke ${pct(mAfter.marginPct)} (di bawah target ${cpo.minMarginPct}%)!`,
+        mAfter.marginSafe ? 'success' : 'warn'
+      );
       render();
     }
 
@@ -1416,18 +1754,40 @@
         });
       });
 
+      const contractVal = state.project.contractValue || 1150000000;
+      const totOvh = (state.overheads || []).filter(o => o.clientPoId === 'CPO-088').reduce((s, o) => s + o.amount, 0);
+      const estMargin = contractVal - (totComm + totSpnt);
+      const estMarginPct = contractVal > 0 ? (estMargin / contractVal) * 100 : 0;
+      const marginSafe = estMarginPct >= (state.project.minMarginPct || 15);
+
       return `
         <div class="space-y-6">
           <div class="flex flex-wrap justify-between items-end gap-3">
             <div>
               <div class="font-mono text-xs text-[var(--primary)] font-semibold">${state.project.spk} · ${state.project.code}</div>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">RINGKASAN RAB &amp; AUDIT PACK</h1>
-              <p class="text-xs text-[var(--on-surface-variant)]">${state.project.name} · Pemantauan pagu anggaran, pajak ganda &amp; retensi 5%</p>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">RINGKASAN RAB, OVERHEAD &amp; AUDIT PACK</h1>
+              <p class="text-xs text-[var(--on-surface-variant)]">${state.project.name} · Pemantauan pagu anggaran, biaya overhead, margin kontrak, pajak ganda &amp; retensi 5%</p>
             </div>
             <div class="no-print flex flex-wrap gap-2">
-              ${state.policy.enableDirectCash ? `<button onclick="openKasbonModal()" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold text-xs cursor-pointer">+ Catat Struk Kasbon</button>` : ''}
-              <button onclick="exportAuditCSV()" class="px-3.5 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer">⬇ Export CSV Audit Pack</button>
+              <button onclick="openScreenView('client_po')" class="px-3.5 py-2 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold text-xs cursor-pointer">⇄ PO Masuk &amp; Bagi Kerja</button>
+              <button onclick="openOverheadModal('CPO-088')" class="px-3.5 py-2 rounded-[8px] badge-srv font-semibold text-xs cursor-pointer">+ Catat Overhead</button>
+              ${state.policy.enableDirectCash ? `<button onclick="openKasbonModal()" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold text-xs cursor-pointer">+ Struk Kasbon</button>` : ''}
+              <button onclick="exportAuditCSV()" class="px-3.5 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer">⬇ Export CSV</button>
               <button onclick="window.print()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer">🖨 Cetak Laporan</button>
+            </div>
+          </div>
+
+          <!-- Strip Profit & Overhead vs PO Masuk Klien -->
+          <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 flex flex-wrap items-center justify-between gap-4 text-xs tabular">
+            <div class="flex flex-wrap items-center gap-5">
+              <div><div class="text-[11px] text-[var(--on-surface-variant)]">Nilai PO Masuk Klien</div><div class="font-mono font-bold text-sm">${rp(contractVal)}</div></div>
+              <div><div class="text-[11px] text-[var(--on-surface-variant)]">Total Biaya (PO + Overhead)</div><div class="font-mono font-bold text-sm text-[var(--secondary)]">${rp(totComm + totSpnt)}</div></div>
+              <div><div class="text-[11px] text-[var(--on-surface-variant)]">Rincian Overhead Proyek</div><div class="font-mono font-bold text-sm text-[var(--tertiary)]">${rp(totOvh)}</div></div>
+              <div><div class="text-[11px] text-[var(--on-surface-variant)]">Estimasi Margin Bersih</div><div class="font-mono font-bold text-sm ${marginSafe ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${rp(estMargin)} (${pct(estMarginPct)})</div></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-[6px] font-semibold ${marginSafe ? 'st-ok' : 'st-err'}">${marginSafe ? '✓ Margin Sehat' : '⚠ Di Bawah Target ' + (state.project.minMarginPct || 15) + '%'}</span>
+              <button onclick="openScreenView('client_po')" class="px-3 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Bagi Pengerjaan →</button>
             </div>
           </div>
 
@@ -1439,7 +1799,7 @@
               <div class="font-mono text-[11px] opacity-80">Pagu: ${rp(state.project.rabTotal)}</div>
             </article>
             <article class="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-5 space-y-1">
-              <div class="text-xs text-[var(--on-surface-variant)]">Terkunci di PO (Committed)</div>
+              <div class="text-xs text-[var(--on-surface-variant)]">Terkunci di PO &amp; Overhead</div>
               <div class="font-display text-3xl font-bold text-[var(--secondary)]">${rp(totComm)}</div>
               <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">${pct((totComm/state.project.rabTotal)*100)} dari pagu</div>
             </article>
@@ -1458,13 +1818,13 @@
           <!-- Precision Geometric RAB Utilization Bars (max 4px corner radius) -->
           <section class="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-5 space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-2">
-              <h2 class="text-base font-semibold">Serapan RAB per Kategori Pengadaan</h2>
+              <h2 class="text-base font-semibold">Serapan RAB per Kategori (Termasuk Overhead Proyek)</h2>
               <div class="flex items-center gap-4 text-[11px] text-[var(--on-surface-variant)]">
                 <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-[var(--primary)]"></span>Realisasi Lunas</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-[var(--secondary)]"></span>Terkunci PO</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-[var(--secondary)]"></span>Terkunci PO / Komitmen</span>
               </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 tabular">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 tabular">
               ${Object.entries(cats).map(([k, x]) => {
                 const sp = Math.min(100, (x.spent / x.pagu) * 100);
                 const cm = Math.min(100 - sp, (x.committed / x.pagu) * 100);
@@ -1517,6 +1877,226 @@
             <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
               <h3 class="font-semibold text-sm">Rekap Log Kerja Harian Lapangan (${state.dailyLogs.length})</h3>
               ${state.dailyLogs.map(dl => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> — ${escHtml(dl.itemDesc)}: <strong>${dl.workers} org hadir</strong> (${escHtml(dl.note)})</div>`).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // LAYAR 2B: PO MASUK (INDUK DARI KLIEN) → BAGI / SPLIT PENGERJAAN KE VENDOR + OVERHEAD + MONITOR MARGIN
+    function renderClientPO() {
+      const cpos = state.clientPOs || [];
+      const cpo = clientPoById(state.selectedClientPoId) || cpos[0];
+      if (!cpo) return '<div class="p-6 text-xs">Belum ada data PO Masuk.</div>';
+      const m = calcClientPoMetrics(cpo);
+      const ovhList = (state.overheads || []).filter(o => o.clientPoId === cpo.id);
+      const linkedPOs = state.pos.filter(p => p.parentClientPoId === cpo.id);
+      const canSplit = can('SPLIT_PO') || can('CREATE_PO');
+
+      return `
+        <div class="space-y-6 text-xs">
+          <div class="flex flex-wrap justify-between items-end gap-3">
+            <div>
+              <div class="font-mono text-xs text-[var(--primary)] font-semibold">INCOMING CLIENT PO · SPLIT / BAGI PENGERJAAN · OVERHEAD · MARGIN GUARDRAIL</div>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">PO MASUK (INDUK), BAGI KERJA &amp; OVERHEAD</h1>
+              <p class="text-[var(--on-surface-variant)] mt-0.5">Terima PO/SPK dari klien, pecah &amp; bagi item pekerjaannya ke beberapa Vendor/Subkon/Mandor, catat biaya Overhead, dan pantau laba bersih real-time.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openOverheadModal('${cpo.id}')" class="px-3.5 py-2 rounded-[8px] badge-lab font-semibold cursor-pointer">+ Catat Biaya Overhead</button>
+              <button onclick="openNewClientPoModal()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Terima PO Masuk Baru</button>
+            </div>
+          </div>
+
+          <!-- Selector PO Masuk (Induk) -->
+          <div class="flex flex-wrap gap-2">
+            ${cpos.map(x => {
+              const xm = calcClientPoMetrics(x);
+              const act = x.id === cpo.id;
+              return `
+                <button onclick="state.selectedClientPoId='${x.id}'; render();" class="px-3.5 py-2.5 rounded-[12px] border text-left cursor-pointer transition-colors ${act ? 'border-[var(--primary)] bg-[var(--surface-container-low)] ring-1 ring-[var(--primary)]' : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)]'}">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono font-bold text-[var(--primary)]">${x.cpoNumber}</span>
+                    <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] ${xm.marginSafe ? 'st-ok' : 'st-err'}">Margin ${pct(xm.marginPct)}</span>
+                  </div>
+                  <div class="font-semibold mt-0.5">${escHtml(x.projectName)}</div>
+                  <div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(x.clientName)} · ${rp(x.contractValue)}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${!canSplit ? `
+            <div class="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/60 p-3 flex flex-wrap justify-between items-center gap-2 text-[var(--on-warning-container)]">
+              <div><strong>🔒 Info RBAC:</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>. Anda dapat memantau profit &amp; overhead, namun untuk memecah PO Masuk ke Vendor gunakan peran <strong>Staf Pengadaan</strong> atau <strong>PM / Direktur</strong>.</div>
+              <button onclick="loginAs('PROCUREMENT'); openScreenView('client_po');" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer shrink-0">Ganti ke Staf Pengadaan</button>
+            </div>
+          ` : ''}
+
+          <!-- 4 KPI Profit, Pembagian & Overhead -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular">
+            <article class="rounded-[16px] bg-[var(--primary)] text-[var(--on-primary)] p-5 space-y-1">
+              <div class="opacity-85">Nilai PO Masuk (Kontrak Klien)</div>
+              <div class="font-display text-3xl font-bold">${rp(cpo.contractValue)}</div>
+              <div class="font-mono text-[11px] opacity-80">${escHtml(cpo.clientName)} · ${escHtml(cpo.refSpk)}</div>
+            </article>
+            <article class="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-5 space-y-1">
+              <div class="text-[var(--on-surface-variant)]">Total Sub-PO Keluar (HPP)</div>
+              <div class="font-display text-3xl font-bold text-[var(--secondary)]">${rp(m.subPoCost)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">${pct(m.allocPct)} ruang lingkup sudah dibagi (${linkedPOs.length} PO)</div>
+            </article>
+            <article class="rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-5 space-y-1">
+              <div class="text-[var(--on-surface-variant)]">Biaya Overhead (${cpo.overheadPct}% Alokasi)</div>
+              <div class="font-display text-3xl font-bold text-[var(--tertiary)]">${rp(m.ovhTotal)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">Pagu Overhead: ${rp(m.ovhBudget)} (${ovhList.length} pos)</div>
+            </article>
+            <article class="rounded-[16px] border p-5 space-y-1 ${m.marginSafe ? 'border-[var(--success)]/40 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
+              <div class="flex justify-between items-center">
+                <span class="text-[var(--on-surface-variant)]">Estimasi Laba / Margin Bersih</span>
+                <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${m.marginSafe ? 'st-ok' : 'st-err'}">${m.marginSafe ? 'SEHAT' : 'WASPADA'}</span>
+              </div>
+              <div class="font-display text-3xl font-bold ${m.marginSafe ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${rp(m.marginAmt)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">${pct(m.marginPct)} · Target min ${cpo.minMarginPct}%</div>
+            </article>
+          </div>
+
+          <!-- BAGIAN 1: PEMBAGIAN / SPLIT PENGERJAAN KE VENDOR, SUBKON & TIM -->
+          <section class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+            <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h2 class="font-semibold text-sm">1. Rincian Pekerjaan PO Masuk &amp; Pembagian (Split) ke Pelaksana</h2>
+                <p class="text-[11px] text-[var(--on-surface-variant)]">Setiap item pekerjaan dari klien dapat dibagi seluruhnya atau dipecah sebagian ke beberapa Vendor Material, Subkon Jasa, maupun Mandor Labour berbeda.</p>
+              </div>
+              <span class="font-mono text-[11px] px-2.5 py-1 rounded-[6px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)]">Progres Bagi Kerja: <strong>${pct(m.allocPct)}</strong></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
+                    <th class="p-3 font-semibold">Tipe</th>
+                    <th class="p-3 font-semibold">Item Pekerjaan (PO Masuk Klien)</th>
+                    <th class="p-3 font-semibold text-right">Nilai Klien</th>
+                    <th class="p-3 font-semibold">Progres Dibagi</th>
+                    <th class="p-3 font-semibold">Pelaksana / Sub-PO Terbit</th>
+                    <th class="p-3 font-semibold text-right">Aksi Pembagian</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                  ${cpo.scopes.map(sc => {
+                    const rem = Math.max(0, sc.qty - sc.allocatedQty);
+                    const pPct = sc.qty > 0 ? Math.min(100, (sc.allocatedQty / sc.qty) * 100) : 0;
+                    const clientTotal = sc.qty * sc.clientPrice;
+                    return `
+                      <tr class="hover:bg-[var(--surface-container-low)]/60">
+                        <td class="p-3 whitespace-nowrap">${badgeType(sc.itemType)}</td>
+                        <td class="p-3">
+                          <div class="font-semibold">${escHtml(sc.desc)}</div>
+                          <div class="text-[11px] text-[var(--on-surface-variant)] font-mono">Total: ${sc.qty} ${sc.uom} · Harga Klien: ${rp(sc.clientPrice)}/${sc.uom}</div>
+                        </td>
+                        <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(clientTotal)}</td>
+                        <td class="p-3 min-w-[140px]">
+                          <div class="flex justify-between font-mono text-[11px] mb-1">
+                            <span>${sc.allocatedQty}/${sc.qty} ${sc.uom}</span>
+                            <span class="${rem===0?'text-[var(--success)] font-bold':'text-[var(--warning)]'}">${rem===0?'Penuh':'Sisa '+rem}</span>
+                          </div>
+                          <div class="w-full h-2 rounded-[4px] bg-[var(--surface-container-low)] overflow-hidden">
+                            <div class="h-full ${rem===0?'bg-[var(--success)]':'bg-[var(--secondary)]'}" style="width:${pPct}%"></div>
+                          </div>
+                        </td>
+                        <td class="p-3">
+                          ${(sc.assignedPOs || []).length ? `
+                            <div class="flex flex-wrap gap-1.5">
+                              ${sc.assignedPOs.map(ap => `
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[11px]">
+                                  <strong class="font-mono text-[var(--primary)]">${ap.poNumber}</strong>
+                                  <span>${escHtml(ap.vendorName)}</span>
+                                  <span class="font-mono text-[var(--on-surface-variant)]">(${ap.qty} ${sc.uom})</span>
+                                </span>
+                              `).join('')}
+                            </div>
+                          ` : `<span class="text-[11px] text-[var(--on-surface-variant)] italic">Belum ada pelaksana ditunjuk</span>`}
+                        </td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                          ${rem > 0
+                            ? `<button onclick="openSplitScopeModal('${cpo.id}','${sc.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">⇄ Bagi / Split ke Vendor</button>`
+                            : `<span class="px-2.5 py-1 rounded-[6px] st-ok font-semibold">✓ Terbagi Penuh</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- BAGIAN 2: RINCIAN BIAYA OVERHEAD PROYEK & OPERASIONAL -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-7 rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+              <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h2 class="font-semibold text-sm">2. Biaya Overhead Proyek &amp; Operasional</h2>
+                  <p class="text-[11px] text-[var(--on-surface-variant)]">K3/APD, direksi keet, listrik/air proyek, BBM/transportasi, ATK &amp; biaya umum yang langsung memotong margin proyek.</p>
+                </div>
+                <button onclick="openOverheadModal('${cpo.id}')" class="px-3 py-1.5 rounded-[8px] badge-lab font-semibold cursor-pointer">+ Catat Overhead</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]">
+                      <th class="p-3 font-semibold">Kode &amp; Kategori</th>
+                      <th class="p-3 font-semibold">Uraian Biaya Overhead</th>
+                      <th class="p-3 font-semibold text-right">Nominal</th>
+                      <th class="p-3 font-semibold text-right">Status / Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                    ${ovhList.length ? ovhList.map(o => `
+                      <tr class="hover:bg-[var(--surface-container-low)]/60">
+                        <td class="p-3 whitespace-nowrap">
+                          <div class="font-mono font-semibold">${o.code}</div>
+                          <span class="px-1.5 py-0.5 rounded-[4px] bg-[var(--surface-container-low)] text-[10px] font-semibold">${escHtml(o.category)}</span>
+                        </td>
+                        <td class="p-3">
+                          <div class="font-semibold">${escHtml(o.desc)}</div>
+                          <div class="text-[11px] text-[var(--on-surface-variant)]">${fmtDate(o.date)} · ${escHtml(o.pic)}</div>
+                        </td>
+                        <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(o.amount)}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                          ${o.status === 'PAID'
+                            ? badgeSt('PAID')
+                            : `<div class="flex items-center justify-end gap-1.5"><span class="px-2 py-0.5 rounded-[6px] st-warn font-semibold">Komitmen</span><button onclick="markOverheadPaid('${o.id}')" class="px-2 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Tandai Lunas</button></div>`}
+                        </td>
+                      </tr>
+                    `).join('') : `<tr><td colspan="4" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada catatan biaya overhead untuk PO Masuk ini.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- BAGIAN 3: SUB-PO KELUAR TERHUBUNG -->
+            <div class="lg:col-span-5 rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+              <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
+                <h2 class="font-semibold text-sm">3. Sub-PO Keluar Terhubung (${linkedPOs.length})</h2>
+                <button onclick="openScreenView('po_list')" class="text-[var(--primary)] font-semibold hover:underline cursor-pointer">Semua PO →</button>
+              </div>
+              <div class="p-3 space-y-2.5">
+                ${linkedPOs.length ? linkedPOs.map(p => {
+                  const v = vendorById(p.vendorId); const c = calcPO(p);
+                  return `
+                    <div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3 flex justify-between items-center gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <strong class="font-mono text-[var(--primary)]">${p.poNumber}</strong>
+                          ${badgeType(p.poType)}
+                          ${badgeSt(p.status)}
+                        </div>
+                        <div class="font-semibold truncate mt-0.5">${escHtml(v.name)}</div>
+                        <div class="text-[11px] text-[var(--on-surface-variant)]">${p.items.length} baris item · DPP ${rp(c.dpp)}</div>
+                      </div>
+                      <button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer shrink-0">🖨 PO</button>
+                    </div>
+                  `;
+                }).join('') : `<div class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada Sub-PO yang diterbitkan. Klik <strong>Bagi / Split ke Vendor</strong> di tabel kiri untuk membagi pekerjaan!</div>`}
+              </div>
             </div>
           </section>
         </div>
@@ -2281,14 +2861,16 @@
 
       const groups = isUmkm ? [
         { title: 'Menu Inti (UMKM)', items: [
-          { id: 'rab',       label: 'Ringkasan RAB',        icon: 'donut_large' },
-          { id: 'approvals', label: 'Inbox Approval',       icon: 'inbox', badge: pendingApr || null },
-          { id: 'po_list',   label: 'PR & Purchase Orders', icon: 'receipt_long' },
-          { id: 'policy',    label: 'Policy Engine',        icon: 'tune' }
+          { id: 'rab',       label: 'Ringkasan RAB',         icon: 'donut_large' },
+          { id: 'client_po', label: 'PO Masuk & Bagi Kerja', icon: 'call_split' },
+          { id: 'approvals', label: 'Inbox Approval',        icon: 'inbox', badge: pendingApr || null },
+          { id: 'po_list',   label: 'PR & Purchase Orders',  icon: 'receipt_long' },
+          { id: 'policy',    label: 'Policy Engine',         icon: 'tune' }
         ]}
       ] : [
         { title: 'Transaksi Pengadaan', items: [
           { id: 'rab',       label: 'Ringkasan RAB',          icon: 'donut_large' },
+          { id: 'client_po', label: 'PO Masuk & Bagi Kerja',  icon: 'call_split' },
           { id: 'approvals', label: 'Inbox Approval',         icon: 'inbox', badge: pendingApr || null },
           { id: 'po_list',   label: 'PR & Purchase Orders',   icon: 'receipt_long' },
           { id: 'receiving', label: 'Penerimaan (GRN & BAST)',icon: 'inventory_2' },
@@ -2338,6 +2920,7 @@
 
       const crumbs = {
         rab: ['Transaksi Pengadaan', 'Ringkasan RAB & Audit Pack'],
+        client_po: ['Transaksi Pengadaan', 'PO Masuk (Induk), Bagi Kerja & Overhead'],
         approvals: ['Transaksi Pengadaan', 'Inbox Approval'],
         po_list: ['Transaksi Pengadaan', 'PR & Purchase Orders'],
         po_create: ['Transaksi Pengadaan', state.createMode === 'PR' ? 'Buat PR Baru (Permintaan Internal)' : 'Buat PO Baru (Editor 68/32)'],
@@ -2402,6 +2985,7 @@
 
       const el = document.getElementById('mainContent');
       if (state.view === 'rab') el.innerHTML = renderRAB();
+      else if (state.view === 'client_po') el.innerHTML = renderClientPO();
       else if (state.view === 'approvals') el.innerHTML = renderApprovals();
       else if (state.view === 'po_list') el.innerHTML = renderPOList();
       else if (state.view === 'po_create') el.innerHTML = renderPOCreate();
