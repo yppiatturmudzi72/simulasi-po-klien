@@ -115,6 +115,11 @@
     .surface-enter { animation: enterUp 200ms cubic-bezier(0.2, 0, 0, 1) both; }
     :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     h1, h2 { text-wrap: balance; }
+    .kpi-num { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(1.05rem, 1.45vw, 1.55rem); line-height: 1.15; font-weight: 700; }
+    .kpi-rp { font-size: 0.58em; font-weight: 600; opacity: 0.72; }
+    .kpi-sub { font-size: 11px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    details.info-fold > summary { list-style: none; cursor: pointer; }
+    details.info-fold > summary::-webkit-details-marker { display: none; }
     .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 600; }
     .skip-link:focus { left: 12px; }
     @media (max-width: 640px) { button, select { min-height: 40px; } }
@@ -633,8 +638,29 @@
     // ============================================================
     // 3. HELPERS, RBAC & FINANCIAL CALCULATIONS
     // ============================================================
-    function rp(n) { return 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'); }
-    function rpMask(n) { return can('VIEW_FINANCIALS') ? rp(n) : 'Rp ••••••'; }
+    function rp(n) {
+      const v = Math.round(n || 0);
+      return (v < 0 ? '-Rp\u00A0' : 'Rp\u00A0') + Math.abs(v).toLocaleString('id-ID');
+    }
+    function rpShort(n) {
+      const v = Math.round(n || 0);
+      const sign = v < 0 ? '-' : '';
+      const abs = Math.abs(v);
+      if (abs >= 1e9) return `${sign}Rp\u00A0${(abs / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })}\u00A0M`;
+      if (abs >= 1e6) return `${sign}Rp\u00A0${(abs / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })}\u00A0Jt`;
+      return rp(v);
+    }
+    function rpKpi(n) {
+      const v = Math.round(n || 0);
+      const sign = v < 0 ? '-' : '';
+      const abs = Math.abs(v);
+      const full = rp(v);
+      const main = abs >= 1e10
+        ? `${(abs / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })}\u00A0M`
+        : abs.toLocaleString('id-ID');
+      return `<span class="kpi-num" title="${full}"><span class="kpi-rp">${sign}Rp</span>${main}</span>`;
+    }
+    function rpMask(n) { return can('VIEW_FINANCIALS') ? rp(n) : 'Rp\u00A0••••••'; }
     function pct(n) { return Number(n || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%'; }
     function fmtDate(iso) {
       if (!iso || iso.length < 10) return iso || '-';
@@ -1958,7 +1984,7 @@
             <div class="text-[11px] text-[var(--on-surface-variant)] truncate">${escHtml(p.projectName)}</div>
             <div class="space-y-1 pt-0.5">
               <div class="flex justify-between items-center text-[10px] font-mono text-[var(--on-surface-variant)]">
-                <span>${can('VIEW_FINANCIALS') ? rp(p.contractValue) : 'Progres Kerja'}</span>
+                <span title="${can('VIEW_FINANCIALS') ? rp(p.contractValue) : ''}">${can('VIEW_FINANCIALS') ? rpShort(p.contractValue) : 'Progres Kerja'}</span>
                 <strong class="text-[var(--on-surface)]">${m.progress}%</strong>
               </div>
               <div class="w-full h-1.5 rounded-full bg-[var(--surface-container-high)] overflow-hidden">
@@ -2020,58 +2046,58 @@
               <div class="text-[var(--on-surface-variant)] text-xs sm:text-sm">${escHtml(prj.projectName)}</div>
             </div>
             <div class="no-print flex flex-wrap gap-2">
-              ${prj.status === 'PENAWARAN' ? `<button onclick="activateQuotation('${prj.id}')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Aktifkan Jadi PO Masuk</button>` : ''}
-              ${prj.status === 'AKTIF' && !prj.isInternal ? `<button onclick="markProjectDone('${prj.id}')" class="px-3 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">✓ Tandai Selesai</button>` : ''}
-              <button onclick="sendProjectWaSummary('${prj.id}')" class="px-3.5 py-2 rounded-[8px] st-wa font-semibold cursor-pointer">💬 Kirim WA</button>
-              <button onclick="exportProjectCSV('${prj.id}')" class="px-3 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ CSV</button>
+              ${prj.status === 'PENAWARAN' ? `<button onclick="activateQuotation('${prj.id}')" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span><span>Aktifkan Jadi PO Masuk</span></button>` : ''}
+              ${prj.status === 'AKTIF' && !prj.isInternal ? `<button onclick="markProjectDone('${prj.id}')" class="px-3 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">task_alt</span><span>Selesai</span></button>` : ''}
+              <button onclick="sendProjectWaSummary('${prj.id}')" class="px-3.5 py-2 rounded-[8px] st-wa font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span><span>Kirim WA</span></button>
+              <button onclick="exportProjectCSV('${prj.id}')" class="px-3 py-2 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>CSV</span></button>
             </div>
           </div>
 
-          <!-- 4 KPI Cards (Financials hidden automatically for FIELD_OPS!) -->
+          <!-- 4 KPI Cards (Max 3 Clean Lines · Non-Wrapping Rp · Hidden automatically for FIELD_OPS!) -->
           ${showFin ? `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 tabular">
-              <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1">
-                <div class="opacity-85">${prj.isInternal ? 'Pagu Anggaran Kantor' : 'Nilai PO Masuk (Kontrak)'}</div>
-                <div class="font-display text-2xl sm:text-3xl font-bold">${rp(prj.contractValue)}</div>
-                <div class="font-mono text-[11px] opacity-80">Termin Masuk: ${rp(m.cashIn)}</div>
+              <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1.5 min-w-0">
+                <div class="opacity-85 truncate">${prj.isInternal ? 'Pagu Anggaran Kantor' : 'Nilai Kontrak (PO Masuk)'}</div>
+                <div class="font-display">${rpKpi(prj.contractValue)}</div>
+                <div class="kpi-sub font-mono" title="Termin Masuk: ${rp(m.cashIn)}">Masuk ${rpShort(m.cashIn)}</div>
               </article>
-              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
-                <div class="text-[var(--on-surface-variant)]">Total Biaya (Sub-PO + Overhead)</div>
-                <div class="font-display text-2xl sm:text-3xl font-bold text-[var(--secondary)]">${rp(m.totalCost)}</div>
-                <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">Overhead: ${rp(m.ovhTotal)} · ${m.pPOs.length} PO</div>
+              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1.5 min-w-0">
+                <div class="text-[var(--on-surface-variant)] truncate">Total Biaya (PO + Ovh)</div>
+                <div class="font-display text-[var(--secondary)]">${rpKpi(m.totalCost)}</div>
+                <div class="kpi-sub font-mono text-[var(--on-surface-variant)]" title="Overhead: ${rp(m.ovhTotal)} · ${m.pPOs.length} PO">Ovh ${rpShort(m.ovhTotal)} · ${m.pPOs.length} PO</div>
               </article>
-              <article class="rounded-[14px] border p-4 space-y-1 ${m.marginSafe ? 'border-[var(--success)]/35 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
-                <div class="flex justify-between items-center">
-                  <span class="text-[var(--on-surface-variant)]">${prj.isInternal ? 'Sisa Anggaran' : 'Estimasi Laba Bersih'}</span>
-                  <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${m.marginSafe ? 'st-ok' : 'st-err'}">${m.marginSafe ? 'SEHAT' : 'WASPADA'}</span>
+              <article class="rounded-[14px] border p-4 space-y-1.5 min-w-0 ${m.marginSafe ? 'border-[var(--success)]/35 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="text-[var(--on-surface-variant)] truncate">${prj.isInternal ? 'Sisa Anggaran' : 'Estimasi Laba Bersih'}</span>
+                  <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold shrink-0 ${m.marginSafe ? 'st-ok' : 'st-err'}">${m.marginSafe ? 'SEHAT' : 'WASPADA'}</span>
                 </div>
-                <div class="font-display text-2xl sm:text-3xl font-bold ${m.marginSafe ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${rp(m.marginAmt)}</div>
-                <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">${prj.isInternal ? 'Kontrol Pagu Internal' : `${pct(m.marginPct)} · Target min ${prj.minMarginPct}%`}</div>
+                <div class="font-display ${m.marginSafe ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${rpKpi(m.marginAmt)}</div>
+                <div class="kpi-sub font-mono text-[var(--on-surface-variant)]">${prj.isInternal ? 'Pagu Internal' : `${pct(m.marginPct)} · Min ${prj.minMarginPct}%`}</div>
               </article>
-              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
-                <div class="flex justify-between items-center">
-                  <span class="text-[var(--on-surface-variant)]">Arus Kas Riil (Cashflow)</span>
-                  <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${m.cashflow >= 0 ? 'st-ok' : 'st-warn'}">${m.cashflow >= 0 ? 'SURPLUS' : 'DEFISIT'}</span>
+              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1.5 min-w-0">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="text-[var(--on-surface-variant)] truncate">Cashflow Riil</span>
+                  <span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold shrink-0 ${m.cashflow >= 0 ? 'st-ok' : 'st-warn'}">${m.cashflow >= 0 ? 'SURPLUS' : 'DEFISIT'}</span>
                 </div>
-                <div class="font-display text-2xl sm:text-3xl font-bold ${m.cashflow >= 0 ? 'text-[var(--primary)]' : 'text-[var(--tertiary)]'}">${rp(m.cashflow)}</div>
-                <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">Keluar Riil: ${rp(m.cashOut)}</div>
+                <div class="font-display ${m.cashflow >= 0 ? 'text-[var(--primary)]' : 'text-[var(--tertiary)]'}">${rpKpi(m.cashflow)}</div>
+                <div class="kpi-sub font-mono text-[var(--on-surface-variant)]" title="Keluar Riil: ${rp(m.cashOut)}">Keluar ${rpShort(m.cashOut)}</div>
               </article>
             </div>
           ` : `
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 tabular">
-              <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1">
+              <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1.5 min-w-0">
                 <div class="opacity-85">Progres Fisik Lapangan</div>
                 <div class="font-display text-3xl font-bold">${pct(m.recPct)}</div>
-                <div class="font-mono text-[11px] opacity-80">${m.pPOs.length} PO Aktif di Lapangan</div>
+                <div class="kpi-sub font-mono">${m.pPOs.length} PO aktif di lapangan</div>
               </article>
-              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
+              <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1.5 min-w-0">
                 <div class="text-[var(--on-surface-variant)]">Ruang Lingkup Terbagi</div>
                 <div class="font-display text-3xl font-bold text-[var(--secondary)]">${pct(m.splitPct)}</div>
-                <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">${prj.scopes.length} pos pekerjaan</div>
+                <div class="kpi-sub font-mono text-[var(--on-surface-variant)]">${prj.scopes.length} pos pekerjaan</div>
               </article>
               <article class="rounded-[14px] border border-[var(--warning)]/35 bg-[var(--warning-container)]/40 p-4 space-y-1 text-[var(--on-warning-container)]">
-                <div class="font-semibold">🔒 Mode Privasi Staf Lapangan</div>
-                <div class="text-[11px]">Harga kontrak, HPP vendor &amp; laba perusahaan disembunyikan otomatis oleh RBAC. Fokus pada kuantitas, QC &amp; log kerja.</div>
+                <div class="font-semibold inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span><span>Mode Privasi Lapangan</span></div>
+                <div class="text-[11px]">Harga kontrak &amp; laba disembunyikan otomatis oleh RBAC.</div>
               </article>
             </div>
           `}
@@ -2556,9 +2582,9 @@
               </div>
             ` : ''}
 
-            <div class="rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] p-3 flex flex-wrap justify-between items-center gap-2">
-              <div class="text-xs"><strong class="text-[var(--primary)]">Akuntansi &amp; Pajak Otomatis:</strong> Seluruh termin masuk, pelunasan vendor, overhead &amp; PPN/PPh proyek ini langsung tercatat di Buku Kas, Laba Rugi, Jurnal, dan e-Faktur DJP.</div>
-              <button onclick="state.finProjFilter='${prj.id}'; state.finTab='pnl'; openUtility('finance');" class="px-3 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer shrink-0">Buka Keuangan &amp; e-Faktur DJP →</button>
+            <div class="rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] px-3.5 py-2.5 flex flex-wrap justify-between items-center gap-2">
+              <div class="text-xs"><strong class="text-[var(--primary)]">Tersinkron Otomatis</strong> · Buku Kas, Laba Rugi, Jurnal &amp; e-Faktur DJP proyek ini.</div>
+              <button onclick="state.finProjFilter='${prj.id}'; state.finTab='pnl'; openUtility('finance');" class="px-3 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer shrink-0">Buka Keuangan &amp; Pajak →</button>
             </div>
 
             <!-- Cashflow Termin Klien Masuk vs. Pembayaran Keluar -->
@@ -3274,14 +3300,16 @@
       const totWhtAll = s.totPph21 + s.totPph23 + s.totPphFinal;
       const isBalanced = Math.round(s.sumDebit) === Math.round(s.sumCredit) && Math.round(s.totalAssets) === Math.round(s.totalLiabEq);
 
+      const _kpi = (n) => typeof rpKpi === 'function' ? rpKpi(n) : rp(n);
+      const _sh  = (n) => typeof rpShort === 'function' ? rpShort(n) : rp(n);
+
       return `
         <div class="space-y-5 text-xs">
-          <!-- Header + Project Filter -->
+          <!-- Header + Project Filter (Clean & Breathable) -->
           <div class="flex flex-wrap justify-between items-end gap-3 border-b border-[var(--outline-variant)] pb-4">
             <div>
-              <div class="font-mono text-xs text-[var(--primary)] font-semibold">ALL-IN-ONE ACCOUNTING · CORETAX / e-FAKTUR DJP · OPSI INTEGRASI</div>
+              <div class="font-mono text-[11px] text-[var(--primary)] font-semibold">AKUNTANSI OTOMATIS · CORETAX / e-FAKTUR DJP</div>
               <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">KEUANGAN, AKUNTANSI &amp; PAJAK</h1>
-              <p class="text-[var(--on-surface-variant)] mt-0.5">Seluruh Buku Kas, Laba Rugi, Jurnal Debit/Kredit, Neraca, dan Faktur Pajak DJP terhitung otomatis dari transaksi proyek — nol ketik ulang.</p>
             </div>
             <div class="no-print flex flex-wrap items-center gap-2">
               <select aria-label="Filter proyek laporan keuangan" onchange="state.finProjFilter=this.value; render();" class="input-ui px-3 py-1.5 text-xs font-semibold">
@@ -3292,27 +3320,27 @@
             </div>
           </div>
 
-          <!-- 4 Executive KPI Cards -->
+          <!-- 4 Executive KPI Cards (Max 3 Clean Lines · Non-Wrapping Rp) -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 tabular">
-            <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1">
-              <div class="flex justify-between items-center"><span class="opacity-85">Saldo Kas &amp; Bank</span>${state.finProjFilter==='ALL' && s.canEdit ? `<button onclick="editOpeningCash()" class="no-print text-[11px] underline opacity-90 cursor-pointer">Ubah Awal</button>` : ''}</div>
-              <div class="font-display text-2xl sm:text-3xl font-bold">${rp(s.endingCash)}</div>
-              <div class="font-mono text-[11px] opacity-80">Masuk ${rp(s.totCashIn)} · Keluar ${rp(s.totCashOut)}</div>
+            <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1.5 min-w-0">
+              <div class="flex justify-between items-center gap-2"><span class="opacity-85 truncate">Saldo Kas &amp; Bank</span>${state.finProjFilter==='ALL' && s.canEdit ? `<button onclick="editOpeningCash()" class="no-print text-[11px] underline opacity-90 cursor-pointer shrink-0">Ubah Awal</button>` : ''}</div>
+              <div class="font-display">${_kpi(s.endingCash)}</div>
+              <div class="kpi-sub font-mono" title="Masuk ${rp(s.totCashIn)} · Keluar ${rp(s.totCashOut)}">+${_sh(s.totCashIn)} · -${_sh(s.totCashOut)}</div>
             </article>
-            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
-              <div class="text-[var(--on-surface-variant)]">Pendapatan Kontrak (Aktif)</div>
-              <div class="font-display text-2xl sm:text-3xl font-bold text-[var(--secondary)]">${rp(s.revTotal)}</div>
-              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">Piutang Klien: ${rp(Math.max(0, s.coaBal['1102']))}</div>
+            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1.5 min-w-0">
+              <div class="text-[var(--on-surface-variant)] truncate">Pendapatan Kontrak</div>
+              <div class="font-display text-[var(--secondary)]">${_kpi(s.revTotal)}</div>
+              <div class="kpi-sub font-mono text-[var(--on-surface-variant)]" title="Piutang Klien: ${rp(Math.max(0, s.coaBal['1102']))}">Piutang ${_sh(Math.max(0, s.coaBal['1102']))}</div>
             </article>
-            <article class="rounded-[14px] border p-4 space-y-1 ${s.netProfit >= 0 ? 'border-[var(--success)]/35 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
-              <div class="flex justify-between items-center"><span class="text-[var(--on-surface-variant)]">Laba Bersih (P&amp;L)</span><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${s.netProfit>=0?'st-ok':'st-err'}">${pct(s.netMarginPct)}</span></div>
-              <div class="font-display text-2xl sm:text-3xl font-bold ${s.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${rp(s.netProfit)}</div>
-              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">HPP ${rp(s.totHpp)} · Ovh ${rp(s.ovhTotal + s.kasTotal)}</div>
+            <article class="rounded-[14px] border p-4 space-y-1.5 min-w-0 ${s.netProfit >= 0 ? 'border-[var(--success)]/35 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
+              <div class="flex justify-between items-center gap-2"><span class="text-[var(--on-surface-variant)] truncate">Laba Bersih</span><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold shrink-0 ${s.netProfit>=0?'st-ok':'st-err'}">${pct(s.netMarginPct)}</span></div>
+              <div class="font-display ${s.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${_kpi(s.netProfit)}</div>
+              <div class="kpi-sub font-mono text-[var(--on-surface-variant)]" title="HPP ${rp(s.totHpp)} · Overhead &amp; Kasbon ${rp(s.ovhTotal + s.kasTotal)}">HPP ${_sh(s.totHpp)} · Ovh ${_sh(s.ovhTotal + s.kasTotal)}</div>
             </article>
-            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
-              <div class="text-[var(--on-surface-variant)]">Pajak (PPN 11% &amp; PPh)</div>
-              <div class="font-display text-2xl sm:text-3xl font-bold text-[var(--tertiary)]">${rp(s.totPpn + totWhtAll)}</div>
-              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">PPN ${rp(s.totPpn)} · PPh ${rp(totWhtAll)}</div>
+            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1.5 min-w-0">
+              <div class="text-[var(--on-surface-variant)] truncate">Total Pajak (PPN &amp; PPh)</div>
+              <div class="font-display text-[var(--tertiary)]">${_kpi(s.totPpn + totWhtAll)}</div>
+              <div class="kpi-sub font-mono text-[var(--on-surface-variant)]" title="PPN ${rp(s.totPpn)} · PPh ${rp(totWhtAll)}">PPN ${_sh(s.totPpn)} · PPh ${_sh(totWhtAll)}</div>
             </article>
           </div>
 
@@ -3328,7 +3356,7 @@
             <!-- TAB 1: BUKU KAS & BANK -->
             <div class="space-y-3">
               <div class="flex flex-wrap justify-between items-center gap-2">
-                <div class="text-[var(--on-surface-variant)]">Seluruh mutasi uang masuk (Termin Klien) &amp; uang keluar (DP/Pelunasan Vendor, Overhead Lunas, Kasbon Disetujui).</div>
+                <strong class="text-sm">Mutasi Buku Kas &amp; Bank</strong>
                 <div class="no-print flex flex-wrap gap-2">
                   ${s.addTerminBtn}
                   <button onclick="exportCashbookCSV()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export Buku Kas (CSV)</span></button>
@@ -3339,8 +3367,8 @@
                   <thead><tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">Tanggal</th><th class="p-3">Referensi</th><th class="p-3">Pihak / Keterangan</th><th class="p-3 text-right">Kas Masuk (+)</th><th class="p-3 text-right">Kas Keluar (-)</th><th class="p-3 text-right">Saldo Berjalan</th></tr></thead>
                   <tbody class="divide-y divide-[var(--outline-variant)] tabular">
                     <tr class="bg-[var(--surface-container-low)]/40 font-semibold">
-                      <td class="p-3 font-mono">01 Des 2026</td><td class="p-3 font-mono">SALDO-AWAL</td><td class="p-3">Saldo Awal Kas &amp; Bank ${state.finProjFilter==='ALL'?'Perusahaan':'(Filter Proyek)'}</td>
-                      <td class="p-3 text-right font-mono">${rp(s.openingCash)}</td><td class="p-3 text-right font-mono">—</td><td class="p-3 text-right font-mono font-bold">${rp(s.openingCash)}</td>
+                      <td class="p-3 font-mono whitespace-nowrap">01 Des 2026</td><td class="p-3 font-mono whitespace-nowrap">SALDO-AWAL</td><td class="p-3">Saldo Awal Kas &amp; Bank ${state.finProjFilter==='ALL'?'Perusahaan':'(Filter Proyek)'}</td>
+                      <td class="p-3 text-right font-mono whitespace-nowrap">${rp(s.openingCash)}</td><td class="p-3 text-right font-mono">—</td><td class="p-3 text-right font-mono font-bold whitespace-nowrap">${rp(s.openingCash)}</td>
                     </tr>
                     ${s.cashLedger.map(r => `<tr>
                       <td class="p-3 font-mono whitespace-nowrap">${fmtDate(r.date)}</td>
@@ -3364,14 +3392,14 @@
                 </div>
                 <table class="w-full text-left border-collapse tabular">
                   <tbody class="divide-y divide-[var(--outline-variant)]">
-                    <tr class="bg-[var(--surface-container-low)]/40 font-bold"><td class="p-3">PENDAPATAN USAHA (4101)</td><td class="p-3 text-right font-mono text-[var(--primary)]">${rp(s.revTotal)}</td></tr>
-                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Material &amp; Bahan</td><td class="p-3 text-right font-mono">- ${rp(s.hppMat)}</td></tr>
-                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Jasa Subkontraktor</td><td class="p-3 text-right font-mono">- ${rp(s.hppSrv)}</td></tr>
-                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Labour / Tenaga Kerja</td><td class="p-3 text-right font-mono">- ${rp(s.hppLab)}</td></tr>
-                    <tr class="bg-[var(--surface-container-low)]/60 font-bold"><td class="p-3">LABA KOTOR (Gross Profit · ${pct(s.grossMarginPct)})</td><td class="p-3 text-right font-mono">${rp(s.grossProfit)}</td></tr>
-                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Overhead Proyek &amp; Umum (6101)</td><td class="p-3 text-right font-mono text-[var(--tertiary)]">- ${rp(s.ovhTotal)}</td></tr>
-                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Kasbon &amp; Operasional Lapangan (6102)</td><td class="p-3 text-right font-mono text-[var(--tertiary)]">- ${rp(s.kasTotal)}</td></tr>
-                    <tr class="bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm"><td class="p-3.5">LABA BERSIH OPERASIONAL (Net Profit)</td><td class="p-3.5 text-right font-mono">${rp(s.netProfit)}</td></tr>
+                    <tr class="bg-[var(--surface-container-low)]/40 font-bold"><td class="p-3">PENDAPATAN USAHA (4101)</td><td class="p-3 text-right font-mono text-[var(--primary)] whitespace-nowrap">${rp(s.revTotal)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Material &amp; Bahan</td><td class="p-3 text-right font-mono whitespace-nowrap">- ${rp(s.hppMat)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Jasa Subkontraktor</td><td class="p-3 text-right font-mono whitespace-nowrap">- ${rp(s.hppSrv)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Labour / Tenaga Kerja</td><td class="p-3 text-right font-mono whitespace-nowrap">- ${rp(s.hppLab)}</td></tr>
+                    <tr class="bg-[var(--surface-container-low)]/60 font-bold"><td class="p-3">LABA KOTOR (Gross Profit · ${pct(s.grossMarginPct)})</td><td class="p-3 text-right font-mono whitespace-nowrap">${rp(s.grossProfit)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Overhead Proyek &amp; Umum (6101)</td><td class="p-3 text-right font-mono text-[var(--tertiary)] whitespace-nowrap">- ${rp(s.ovhTotal)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Kasbon &amp; Operasional Lapangan (6102)</td><td class="p-3 text-right font-mono text-[var(--tertiary)] whitespace-nowrap">- ${rp(s.kasTotal)}</td></tr>
+                    <tr class="bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm"><td class="p-3.5">LABA BERSIH OPERASIONAL (Net Profit)</td><td class="p-3.5 text-right font-mono whitespace-nowrap">${rp(s.netProfit)}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -3381,9 +3409,9 @@
                   ${s.allProjects.map(p => {
                     const ps = computeFinanceSnapshot(p.id);
                     return `<div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3 space-y-1">
-                      <div class="flex justify-between items-center"><strong class="truncate">${escHtml(p.clientName)}</strong><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${ps.netProfit>=0?'st-ok':'st-err'}">${p.isInternal?'INTERNAL':pct(ps.netMarginPct)}</span></div>
-                      <div class="flex justify-between text-[11px] font-mono text-[var(--on-surface-variant)]"><span>Kontrak: ${rp(ps.revTotal)}</span><span>Biaya: ${rp(ps.totHpp + ps.ovhTotal + ps.kasTotal)}</span></div>
-                      <div class="flex justify-between text-xs font-mono font-bold"><span>Laba Bersih</span><span class="${ps.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${rp(ps.netProfit)}</span></div>
+                      <div class="flex justify-between items-center gap-2"><strong class="truncate">${escHtml(p.clientName)}</strong><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold shrink-0 ${ps.netProfit>=0?'st-ok':'st-err'}">${p.isInternal?'INTERNAL':pct(ps.netMarginPct)}</span></div>
+                      <div class="flex justify-between text-[11px] font-mono text-[var(--on-surface-variant)]"><span>Kontrak ${_sh(ps.revTotal)}</span><span>Biaya ${_sh(ps.totHpp + ps.ovhTotal + ps.kasTotal)}</span></div>
+                      <div class="flex justify-between text-xs font-mono font-bold"><span>Laba Bersih</span><span class="whitespace-nowrap ${ps.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${rp(ps.netProfit)}</span></div>
                     </div>`;
                   }).join('')}
                 </div>
@@ -3393,8 +3421,8 @@
             <!-- TAB 3: JURNAL OTOMATIS (DOUBLE-ENTRY) & NERACA RINGKAS -->
             <div class="space-y-5">
               <div class="rounded-[12px] p-3 flex flex-wrap justify-between items-center gap-2 ${isBalanced ? 'st-ok' : 'st-err'} font-semibold">
-                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">${isBalanced ? 'verified' : 'warning'}</span><span>${isBalanced ? 'Neraca &amp; Jurnal Umum SEIMBANG 100% (Balance)' : 'Ketidakseimbangan terdeteksi'} — Total Debit: ${rp(s.sumDebit)} = Total Kredit: ${rp(s.sumCredit)}</span></span>
-                <span class="font-mono text-[11px]">Aset ${rp(s.totalAssets)} = Pasiva ${rp(s.totalLiabEq)}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">${isBalanced ? 'verified' : 'warning'}</span><span>${isBalanced ? 'Neraca &amp; Jurnal Umum SEIMBANG 100%' : 'Ketidakseimbangan terdeteksi'}</span></span>
+                <span class="font-mono text-[11px] whitespace-nowrap">Debit = Kredit: ${rp(s.sumDebit)}</span>
               </div>
 
               <!-- Neraca Ringkas (Balance Sheet) -->
@@ -3402,21 +3430,21 @@
                 <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                   <div class="px-4 py-2.5 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] font-bold">ASET (AKTIVA)</div>
                   <div class="p-4 space-y-2">
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1101</code> Kas &amp; Bank Perusahaan</span><strong class="font-mono">${rp(s.coaBal['1101'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1102</code> Piutang Usaha Klien</span><strong class="font-mono">${rp(s.coaBal['1102'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1104</code> PPN Masukan (Kredit Pajak)</span><strong class="font-mono">${rp(s.coaBal['1104'])}</strong></div>
-                    <div class="flex justify-between pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL ASET</span><span class="font-mono text-[var(--primary)]">${rp(s.totalAssets)}</span></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">1101</code> Kas &amp; Bank Perusahaan</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['1101'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">1102</code> Piutang Usaha Klien</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['1102'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">1104</code> PPN Masukan (Kredit Pajak)</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['1104'])}</strong></div>
+                    <div class="flex justify-between gap-2 pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL ASET</span><span class="font-mono text-[var(--primary)] whitespace-nowrap">${rp(s.totalAssets)}</span></div>
                   </div>
                 </div>
                 <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                   <div class="px-4 py-2.5 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] font-bold">KEWAJIBAN &amp; EKUITAS (PASIVA)</div>
                   <div class="p-4 space-y-2">
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2101</code> Utang Usaha Vendor</span><strong class="font-mono">${rp(s.coaBal['2101'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2102</code> Utang Pajak PPh (21/23/Final)</span><strong class="font-mono">${rp(s.coaBal['2102'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2103</code> Utang Retensi 5% Vendor</span><strong class="font-mono">${rp(s.coaBal['2103'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">3101</code> Modal Awal Kas</span><strong class="font-mono">${rp(s.coaBal['3101'])}</strong></div>
-                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">3102</code> Laba Tahun Berjalan</span><strong class="font-mono text-[var(--success)]">${rp(s.netProfit)}</strong></div>
-                    <div class="flex justify-between pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL KEWAJIBAN + EKUITAS</span><span class="font-mono text-[var(--primary)]">${rp(s.totalLiabEq)}</span></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">2101</code> Utang Usaha Vendor</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['2101'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">2102</code> Utang Pajak PPh (21/23/Final)</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['2102'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">2103</code> Utang Retensi 5% Vendor</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['2103'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">3101</code> Modal Awal Kas</span><strong class="font-mono whitespace-nowrap">${rp(s.coaBal['3101'])}</strong></div>
+                    <div class="flex justify-between gap-2"><span><code class="font-mono text-[11px]">3102</code> Laba Tahun Berjalan</span><strong class="font-mono text-[var(--success)] whitespace-nowrap">${rp(s.netProfit)}</strong></div>
+                    <div class="flex justify-between gap-2 pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL KEWAJIBAN + EKUITAS</span><span class="font-mono text-[var(--primary)] whitespace-nowrap">${rp(s.totalLiabEq)}</span></div>
                   </div>
                 </div>
               </div>
@@ -3437,8 +3465,8 @@
                       <tr class="${idx===0?'border-t-2 border-[var(--outline-variant)]':''}">
                         <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
                         <td class="p-2.5 ${l.credit>0?'pl-7 text-[var(--on-surface-variant)]':'font-semibold'}"><code class="font-mono text-[11px] mr-1">${l.coa}</code> ${l.name}</td>
-                        <td class="p-2.5 text-right font-mono">${l.debit > 0 ? rp(l.debit) : '—'}</td>
-                        <td class="p-2.5 text-right font-mono">${l.credit > 0 ? rp(l.credit) : '—'}</td>
+                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.debit > 0 ? rp(l.debit) : '—'}</td>
+                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.credit > 0 ? rp(l.credit) : '—'}</td>
                       </tr>
                     `).join('')).join('')}
                   </tbody>
@@ -3448,25 +3476,30 @@
           ` : `
             <!-- TAB 4: PAJAK (CORETAX / e-FAKTUR DJP) & OPSI INTEGRASI -->
             <div class="space-y-5">
-              <!-- Ringkasan Kepatuhan Aturan Pajak DJP -->
-              <div class="rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] p-3.5 text-[11px] flex flex-wrap gap-x-5 gap-y-1.5 items-center">
-                <strong class="text-[var(--primary)] inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span><span>Aturan Pajak DJP Aktif:</span></strong>
-                <span><strong>PPN (PMK 131/2024):</strong> Khusus Vendor PKP (omzet &gt; Rp 4,8M) · DPP Nilai Lain 11/12 × 12% = <strong>11% Efektif</strong> (Non-PKP dikunci 0%)</span>
-                <span><strong>PPh 21 (PMK 168/2023):</strong> Harian ≤ Rp 450rb = <strong>0%</strong> · &gt;450rb–2,5jt = <strong>0,5%</strong> · Mandor Borongan = <strong>2,5%</strong></span>
-                <span><strong>PPh Konstruksi (PP 9/2022):</strong> 1,75% / 2,65% / 4%</span>
-                <span><strong>Bea Materai:</strong> Rp 10.000 (&gt; Rp 5 Jt)</span>
-              </div>
+              <!-- Progressive Disclosure: Aturan Pajak DJP (Dilipat Rapi) -->
+              <details class="info-fold rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] px-3.5 py-2.5 text-[11px]">
+                <summary class="flex items-center justify-between gap-2 font-semibold text-[var(--primary)]">
+                  <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">info</span><span>Aturan Pajak DJP Aktif (PKP · PMK 131/2024 · PMK 168/2023 · Bea Materai)</span></span>
+                  <span class="text-[var(--on-surface-variant)] font-normal">Lihat rincian ▾</span>
+                </summary>
+                <div class="mt-2.5 pt-2.5 border-t border-[var(--outline-variant)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--on-surface-variant)]">
+                  <div><strong>PPN (PMK 131/2024):</strong> Khusus Vendor PKP (omzet &gt; Rp 4,8M) · DPP Nilai Lain 11/12 × 12% = <strong>11% Efektif</strong> (Non-PKP dikunci 0%).</div>
+                  <div><strong>PPh 21 (PMK 168/2023):</strong> Upah Harian ≤ Rp 450rb = <strong>0%</strong> · &gt;450rb–2,5jt = <strong>0,5%</strong> · Mandor Borongan = <strong>2,5%</strong>.</div>
+                  <div><strong>PPh Konstruksi (PP 9/2022):</strong> SBU Kecil 1,75% · Menengah/Besar 2,65% · Non-SBU 4% · PPh 23 Jasa 2%.</div>
+                  <div><strong>Bea Materai (UU No. 10/2020):</strong> Rp 10.000 otomatis untuk nilai PO &gt; Rp 5.000.000.</div>
+                </div>
+              </details>
 
               <!-- Faktur Pajak Masukan (PPN 11% Efektif — PMK 131/2024) -->
               <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                 <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
                   <div>
-                    <strong class="text-sm">1. Faktur Pajak Masukan (PPN 11% Efektif · PMK 131/2024) — Siap Impor Coretax / e-Faktur DJP</strong>
-                    <div class="text-[11px] text-[var(--on-surface-variant)]">Total PPN Masukan: <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong> (${s.taxPpnRows.length} dokumen PKP). Klik NSFP untuk ubah nomor faktur.</div>
+                    <strong class="text-sm">1. Faktur Pajak Masukan — Coretax / e-Faktur DJP</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">${s.taxPpnRows.length} dokumen PKP · Total PPN <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong></div>
                   </div>
                   <div class="no-print flex flex-wrap gap-2">
-                    <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export XML Coretax DJP</span></button>
-                    <button onclick="exportEfakturCSV()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export CSV e-Faktur (FM)</span></button>
+                    <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>XML Coretax DJP</span></button>
+                    <button onclick="exportEfakturCSV()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>CSV e-Faktur (FM)</span></button>
                   </div>
                 </div>
                 <div class="overflow-x-auto">
