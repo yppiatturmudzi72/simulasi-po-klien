@@ -111,11 +111,17 @@
     .material-symbols-outlined { display:inline-block; width:1em; height:1em; line-height:1!important; box-sizing:content-box; overflow:hidden; white-space:nowrap; vertical-align:middle; }
     @keyframes emFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .surface-enter { animation: emFadeUp 200ms cubic-bezier(0.2, 0, 0, 1) both; }
-    @media (prefers-reduced-motion: reduce) { .surface-enter { animation: none !important; } }
+    .em-theme :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .em-theme h1, .em-theme h2 { text-wrap: balance; }
+    .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 8px 14px; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 600; }
+    .skip-link:focus { left: 12px; }
+    @media (max-width: 640px) { .em-theme button, .em-theme select { min-height: 40px; } }
+    @media (prefers-reduced-motion: reduce) { .surface-enter, *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
     @media print { .no-print { display: none !important; } body { background: white !important; color: black !important; } #modalBackdrop { position: static !important; background: transparent !important; padding: 0 !important; } }
   </style>
 </head>
 <body class="em-theme antialiased p-0 m-0">
+  <a href="#mainContent" class="skip-link no-print">Lewati ke konten utama</a>
   <div class="no-print bg-[#0F172A] text-[#F8FAFC] text-[11px] font-mono border-b border-[#1E293B]">
     <div class="max-w-full px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
@@ -135,11 +141,11 @@
   <!-- Full-Screen Overlay for Layar 1 (Landing Page) & Login Page -->
   <div id="screenOverlay" class="hidden"></div>
 
-  <!-- ISOLATED EXTERNAL PORTAL TOP BAR (Layar 10: Portal Mitra & Klien Proyek — NO Internal ERP Sidebar!) -->
+  <!-- ISOLATED EXTERNAL PORTAL TOP BAR (Layar 10: Portal Vendor & Klien Proyek — NO Internal ERP Sidebar!) -->
   <header id="extPortalTopBar" class="no-print hidden sticky top-0 z-30 bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
     <div class="flex items-center gap-3">
       <div class="w-8 h-8 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center">
-        <span class="material-symbols-outlined text-[18px]">hub</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hub</span>
       </div>
       <div>
         <div class="font-display text-lg font-bold tracking-tight leading-none">Apex Ledger <span class="text-[var(--primary)]">Portal Eksternal</span></div>
@@ -147,42 +153,47 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer">
-        <span class="material-symbols-outlined text-[16px]" id="extThemeIcon">dark_mode</span>
+      <button onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]" id="extThemeIcon" aria-hidden="true">dark_mode</span>
         <span class="hidden sm:inline" id="extThemeLbl">Gelap</span>
       </button>
       <button onclick="openRbacMatrixModal()" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-mono font-semibold cursor-pointer">RBAC</button>
       <button onclick="goToLogin()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-[15px]">switch_account</span>
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">switch_account</span>
         <span>Ganti Akun / Keluar</span>
       </button>
     </div>
   </header>
 
-  <!-- INTERNAL ERP APP SHELL (Persistent 240px Sidebar + Top Bar + 32px Flow Card) -->
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileDrawerBg" onclick="toggleMobileDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/50 lg:hidden" aria-hidden="true"></div>
+
+  <!-- INTERNAL ERP APP SHELL (Persistent 240px Sidebar + Mobile Drawer + Top Bar + 32px Flow Card) -->
   <div id="app" class="flex flex-col lg:flex-row pb-12">
 
-    <!-- Persistent Left Sidebar (240px / w-60, 3 Functional Groups, Dynamic Preset Menu) -->
-    <aside id="erpSidebar" class="no-print lg:w-60 lg:shrink-0 bg-[var(--surface-container-lowest)] border-b lg:border-b-0 lg:border-r border-[var(--outline-variant)] flex flex-col justify-between">
-      <div>
-        <div class="h-16 px-4 border-b border-[var(--outline-variant)] flex items-center justify-between gap-2">
+    <!-- Persistent Left Sidebar (240px desktop / slide-over drawer mobile) -->
+    <aside id="erpSidebar" aria-label="Menu navigasi utama" class="no-print fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 lg:w-60 lg:shrink-0 bg-[var(--surface-container-lowest)] border-r border-[var(--outline-variant)] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="flex-1 flex flex-col min-h-0">
+        <div class="h-16 px-4 border-b border-[var(--outline-variant)] flex items-center justify-between gap-2 shrink-0">
           <button type="button" onclick="openScreenView('rab')" class="flex items-center gap-2.5 text-left cursor-pointer">
             <div class="w-8 h-8 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[18px]">account_balance</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance</span>
             </div>
             <div>
               <div class="font-display text-lg font-bold tracking-tight leading-none">Apex Ledger</div>
               <div id="sidebarPresetLabel" class="text-[11px] text-[var(--on-surface-variant)] mt-0.5">Kontraktor Menengah</div>
             </div>
           </button>
-          <button onclick="toggleTheme()" class="lg:hidden p-1.5 rounded-[8px] border border-[var(--outline-variant)] cursor-pointer"><span class="material-symbols-outlined text-[16px]">contrast</span></button>
+          <button type="button" onclick="toggleMobileDrawer(false)" aria-label="Tutup menu navigasi" class="lg:hidden w-9 h-9 rounded-[8px] border border-[var(--outline-variant)] flex items-center justify-center cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
         </div>
 
-        <nav id="navList" class="p-3 space-y-3 overflow-x-auto lg:overflow-x-visible"></nav>
+        <nav id="navList" aria-label="Daftar modul ERP" class="flex-1 overflow-y-auto p-3 space-y-3"></nav>
       </div>
 
       <!-- Profile Block (ML · Maya Lin · Finance Controller — syncs with active RBAC user) -->
-      <div class="hidden lg:block p-3.5 border-t border-[var(--outline-variant)] space-y-2.5 bg-[var(--surface-container-low)]/50">
+      <div class="p-3.5 border-t border-[var(--outline-variant)] space-y-2.5 bg-[var(--surface-container-low)]/50 shrink-0">
         <div class="flex items-center gap-2.5">
           <div id="sidebarProfileInit" class="w-8 h-8 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-mono text-xs font-semibold flex items-center justify-center shrink-0">ML</div>
           <div class="min-w-0">
@@ -199,60 +210,66 @@
 
     <!-- Main Workspace Column -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <!-- Top Bar (Breadcrumb left; Global Search ⌘K, Riwayat, Notifikasi, Light/Dark, RBAC right) -->
-      <header id="erpTopBar" class="no-print sticky top-0 z-20 h-16 bg-[var(--surface-container-lowest)]/95 backdrop-blur border-b border-[var(--outline-variant)] px-4 sm:px-6 flex items-center justify-between gap-3">
-        <div id="topBreadcrumb" class="text-xs sm:text-[13px] truncate"></div>
+      <!-- Top Bar (Mobile Menu + Breadcrumb left; Global Search ⌘K, Riwayat, Notifikasi, Light/Dark, RBAC right) -->
+      <header id="erpTopBar" class="no-print sticky top-0 z-20 h-16 bg-[var(--surface-container-lowest)]/95 backdrop-blur border-b border-[var(--outline-variant)] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Buka menu navigasi" class="lg:hidden px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] flex items-center gap-1 text-xs font-semibold cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+            <span>Menu</span>
+          </button>
+          <div id="topBreadcrumb" class="text-xs sm:text-[13px] truncate"></div>
+        </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div class="hidden xl:flex items-center relative">
-            <span class="material-symbols-outlined text-[16px] text-[var(--on-surface-variant)] absolute left-2.5 pointer-events-none">search</span>
-            <input id="globalSearchInput" type="text" oninput="setSearch(this.value)" placeholder="Cari PO, SKU, Vendor..." class="input-ui pl-8 pr-10 py-1.5 text-xs w-48" />
+            <span class="material-symbols-outlined text-[16px] text-[var(--on-surface-variant)] absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+            <input id="globalSearchInput" type="text" aria-label="Cari PO, SKU, atau Vendor" oninput="setSearch(this.value)" placeholder="Cari PO, SKU, Vendor..." class="input-ui pl-8 pr-10 py-1.5 text-xs w-48" />
             <span class="font-mono text-[10px] text-[var(--on-surface-variant)] bg-[var(--surface-container-low)] border border-[var(--outline-variant)] px-1.5 py-0.5 rounded-[6px] absolute right-2 pointer-events-none">⌘K</span>
           </div>
 
-          <button onclick="openAuditLogModal()" title="Riwayat Audit" class="hidden sm:inline-flex p-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">
-            <span class="material-symbols-outlined text-[17px]">history</span>
+          <button onclick="openAuditLogModal()" title="Riwayat Audit" aria-label="Buka riwayat audit" class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">history</span>
           </button>
 
-          <button onclick="openScreenView('approvals')" title="Notifikasi Approval" class="relative hidden sm:inline-flex p-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">
-            <span class="material-symbols-outlined text-[17px]">notifications</span>
-            <span id="notifDot" class="w-2 h-2 rounded-full bg-[var(--warning)] absolute top-1 right-1"></span>
+          <button onclick="openScreenView('approvals')" title="Notifikasi Approval" aria-label="Buka notifikasi approval" class="relative hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-[var(--on-surface-variant)] hover:text-[var(--primary)] cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">notifications</span>
+            <span id="notifDot" class="w-2 h-2 rounded-full bg-[var(--warning)] absolute top-1.5 right-1.5"></span>
           </button>
 
-          <button onclick="toggleTheme()" title="Mode Terang / Gelap" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer">
-            <span id="themeIcon" class="material-symbols-outlined text-[16px]">dark_mode</span>
+          <button onclick="toggleTheme()" title="Mode Terang / Gelap" aria-label="Ganti mode terang atau gelap" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold flex items-center gap-1 cursor-pointer">
+            <span id="themeIcon" class="material-symbols-outlined text-[16px]" aria-hidden="true">dark_mode</span>
             <span id="themeLabel" class="hidden md:inline">Gelap</span>
           </button>
 
           <div id="roleBar" class="inline-flex items-center gap-1 rounded-[8px] p-0.5 bg-[var(--surface-container-low)] border border-[var(--outline-variant)]"></div>
 
-          <button onclick="openScreenView('po_create')" id="ctaNewPoBtn" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer flex items-center gap-1 hover:opacity-95">
-            <span class="material-symbols-outlined text-[16px]">add</span>
+          <button onclick="openScreenView('po_create')" id="ctaNewPoBtn" class="px-3 sm:px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer flex items-center gap-1 hover:opacity-95">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
             <span class="hidden sm:inline">Buat PO</span>
           </button>
         </div>
       </header>
 
       <!-- Main 1360px Fluid Container with 32px Flow Card -->
-      <div class="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 pt-6 space-y-4">
+      <div class="flex-1 max-w-[1360px] w-full mx-auto px-3 sm:px-6 pt-5 sm:pt-6 space-y-4">
         <div id="rbacBannerHost"></div>
-        <main id="mainContent" class="rounded-[20px] lg:rounded-[32px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 sm:p-6 lg:p-8 surface-enter min-w-0"></main>
+        <main id="mainContent" tabindex="-1" class="rounded-[20px] lg:rounded-[32px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 sm:p-6 lg:p-8 surface-enter min-w-0"></main>
       </div>
     </div>
   </div>
 
 
   <!-- Toast -->
-  <div id="toastArea" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-[12px] border bg-[var(--surface-container-lowest)] px-4 py-3 text-xs font-medium popover-shadow flex items-center justify-between gap-3"></div>
+  <div id="toastArea" role="status" aria-live="polite" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-[12px] border bg-[var(--surface-container-lowest)] px-4 py-3 text-xs font-medium popover-shadow flex items-center justify-between gap-3"></div>
 
   <!-- Modal -->
-  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+  <div id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] rounded-[20px] w-full max-w-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 popover-shadow">
       <div class="no-print flex items-center justify-between gap-2 border-b border-[var(--outline-variant)] pb-3">
         <h2 id="modalTitle" class="text-base font-semibold">Pratinjau</h2>
         <div class="flex items-center gap-2">
-          <button id="modalPrintBtn" onclick="window.print()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">print</span><span>Cetak / PDF</span></button>
-          <button onclick="closeModal()" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold cursor-pointer">Tutup</button>
+          <button id="modalPrintBtn" onclick="window.print()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold cursor-pointer flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">print</span><span>Cetak / PDF</span></button>
+          <button onclick="closeModal()" aria-label="Tutup dialog" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs font-semibold cursor-pointer">Tutup</button>
         </div>
       </div>
       <div id="modalBody" class="text-xs"></div>
@@ -780,9 +797,17 @@
       return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[8px] ${cls} text-[11px] font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-current"></span>${txt}</span>`;
     }
 
+    function toggleMobileDrawer(open) {
+      const sb = document.getElementById('erpSidebar');
+      const bg = document.getElementById('mobileDrawerBg');
+      if (!sb || !bg) return;
+      sb.classList.toggle('-translate-x-full', !open);
+      bg.classList.toggle('hidden', !open);
+    }
+
     // Navigation & Auth
-    function goToLanding() { state.screen = 'landing'; render(); window.scrollTo({ top: 0 }); }
-    function goToLogin(roleId) { if (roleId) loginSelectedRole = roleId; state.screen = 'login'; render(); window.scrollTo({ top: 0 }); }
+    function goToLanding() { toggleMobileDrawer(false); state.screen = 'landing'; render(); window.scrollTo({ top: 0 }); }
+    function goToLogin(roleId) { toggleMobileDrawer(false); if (roleId) loginSelectedRole = roleId; state.screen = 'login'; render(); window.scrollTo({ top: 0 }); }
     function selectLoginRole(id) { loginSelectedRole = id; render(); }
     function loginAs(roleId) {
       const r = RBAC_ROLES.find(x => x.id === roleId) || RBAC_ROLES[0];
@@ -792,6 +817,7 @@
       if (r.id === 'MITRA') { state.view = 'portal'; state.portalTab = 'mitra'; }
       else if (r.id === 'CLIENT') { state.view = 'portal'; state.portalTab = 'client'; }
       else state.view = r.defaultView;
+      toggleMobileDrawer(false);
       toast(`Masuk sebagai ${r.name} (${r.title}).`, 'success');
       render();
       window.scrollTo({ top: 0 });
@@ -804,9 +830,10 @@
       loginAs(found ? found.id : loginSelectedRole);
     }
     function openScreenView(v) {
+      toggleMobileDrawer(false);
       const u = currentUser();
       if ((u.id === 'MITRA' || u.id === 'CLIENT') && v !== 'portal') {
-        toast('🔒 Portal Eksternal terisolasi dari workspace ERP internal.', 'warn');
+        toast('Portal Eksternal terisolasi dari workspace ERP internal.', 'warn');
         state.view = 'portal';
         return render();
       }
@@ -824,9 +851,10 @@
       openScreenView('po_list');
     }
     function openCreateMode(mode) {
+      toggleMobileDrawer(false);
       const u = currentUser();
       if (u.id === 'MITRA' || u.id === 'CLIENT') {
-        toast('🔒 Portal Eksternal terisolasi dari workspace ERP internal.', 'warn');
+        toast('Portal Eksternal terisolasi dari workspace ERP internal.', 'warn');
         state.view = 'portal';
         return render();
       }
@@ -835,13 +863,16 @@
       render();
     }
     function setSearch(q) { state.searchQuery = q || ''; render(); }
-    function resetDemo() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} state = INITIAL_DATA(); state.screen = 'app'; toast('Data demo dikembalikan ke awal.', 'info'); render(); }
+    function resetDemo() { toggleMobileDrawer(false); try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} state = INITIAL_DATA(); state.screen = 'app'; toast('Data demo dikembalikan ke awal.', 'info'); render(); }
 
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         const inp = document.getElementById('globalSearchInput');
         if (inp) { inp.focus(); inp.select(); }
+      } else if (e.key === 'Escape') {
+        if (typeof closeModal === 'function') closeModal();
+        toggleMobileDrawer(false);
       }
     });
 
@@ -3064,7 +3095,7 @@
         const flat = groups.flatMap(g => g.items);
         navEl.innerHTML = flat.map(it => {
           const act = state.view === it.id || (it.id === 'po_list' && state.view === 'po_create');
-          return `<button onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="px-2.5 py-2 border-b-2 inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${act ? 'border-[#000000] text-[#0A0A0A] font-semibold' : 'border-transparent text-[#52525B] hover:text-[#0A0A0A] font-medium'}">
+          return `<button ${act ? 'aria-current="page"' : ''} onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="px-2.5 py-2 border-b-2 inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${act ? 'border-[#000000] text-[#0A0A0A] font-semibold' : 'border-transparent text-[#52525B] hover:text-[#0A0A0A] font-medium'}">
             <span>${it.label}</span>
             ${it.badge ? `<span class="px-1.5 py-0.5 st-warn font-mono text-[10px] font-semibold leading-none">${it.badge}</span>` : ''}
           </button>`;
@@ -3075,8 +3106,8 @@
             <div class="px-2.5 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--on-surface-variant)]">${g.title}</div>
             ${g.items.map(it => {
               const act = state.view === it.id || (it.id === 'po_list' && state.view === 'po_create');
-              return `<button onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="w-full px-2.5 py-2 rounded-[8px] flex items-center justify-between gap-2 text-left text-[13px] cursor-pointer transition-colors duration-[120ms] ${act ? 'badge-mat font-semibold' : 'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] font-medium'}">
-                <span class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-[17px]">${it.icon}</span><span class="truncate">${it.label}</span></span>
+              return `<button ${act ? 'aria-current="page"' : ''} onclick="${it.id==='portal' ? "loginAs('MITRA')" : `openScreenView('${it.id}')`}" class="w-full px-2.5 py-2 rounded-[8px] flex items-center justify-between gap-2 text-left text-[13px] cursor-pointer transition-colors duration-[120ms] ${act ? 'badge-mat font-semibold' : 'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] font-medium'}">
+                <span class="flex items-center gap-2 min-w-0"><span class="material-symbols-outlined text-[17px]" aria-hidden="true">${it.icon}</span><span class="truncate">${it.label}</span></span>
                 ${it.badge ? `<span class="px-1.5 py-0.5 rounded-full st-warn font-mono text-[10px] font-semibold leading-none">${it.badge}</span>` : ''}
               </button>`;
             }).join('')}
@@ -3510,9 +3541,9 @@
       if (!s.canView) {
         return `
           <div class="rounded-[16px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/50 p-6 space-y-3 text-xs text-[var(--on-warning-container)]">
-            <div class="font-display text-2xl font-bold">🔒 AKSES KEUANGAN &amp; PAJAK TERBATAS (RBAC)</div>
+            <div class="font-display text-2xl font-bold flex items-center gap-2"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span><span>AKSES KEUANGAN &amp; PAJAK TERBATAS (RBAC)</span></div>
             <p>Laporan Buku Kas, Laba Rugi, Neraca, dan e-Faktur DJP hanya dapat diakses oleh peran <strong>Finance Controller</strong> dan <strong>PM / Direktur</strong> untuk menjaga kerahasiaan keuangan perusahaan.</p>
-            <button onclick="${s.switchFinJs}" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Masuk 1-Klik: Finance Controller (Maya)</button>
+            <button onclick="${s.switchFinJs}" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">switch_account</span><span>Masuk 1-Klik: Finance Controller (Maya)</span></button>
           </div>
         `;
       }
@@ -3530,18 +3561,18 @@
               <p class="text-[var(--on-surface-variant)] mt-0.5">Seluruh Buku Kas, Laba Rugi, Jurnal Debit/Kredit, Neraca, dan Faktur Pajak DJP terhitung otomatis dari transaksi proyek — nol ketik ulang.</p>
             </div>
             <div class="no-print flex flex-wrap items-center gap-2">
-              <select onchange="state.finProjFilter=this.value; render();" class="input-ui px-3 py-1.5 text-xs font-semibold">
+              <select aria-label="Filter proyek laporan keuangan" onchange="state.finProjFilter=this.value; render();" class="input-ui px-3 py-1.5 text-xs font-semibold">
                 <option value="ALL" ${state.finProjFilter==='ALL'?'selected':''}>Gabungan Semua Proyek (${s.allProjects.length})</option>
                 ${s.allProjects.map(p => `<option value="${p.id}" ${state.finProjFilter===p.id?'selected':''}>${escHtml(p.clientName)} (${p.code || p.cpoNumber})</option>`).join('')}
               </select>
-              <button onclick="window.print()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">🖨 Cetak PDF</button>
+              <button onclick="window.print()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">print</span><span>Cetak PDF</span></button>
             </div>
           </div>
 
           <!-- 4 Executive KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 tabular">
             <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1">
-              <div class="flex justify-between items-center"><span class="opacity-85">Saldo Kas &amp; Bank</span>${state.finProjFilter==='ALL' && s.canEdit ? `<button onclick="editOpeningCash()" class="no-print text-[10px] underline opacity-85 cursor-pointer">Ubah Awal</button>` : ''}</div>
+              <div class="flex justify-between items-center"><span class="opacity-85">Saldo Kas &amp; Bank</span>${state.finProjFilter==='ALL' && s.canEdit ? `<button onclick="editOpeningCash()" class="no-print text-[11px] underline opacity-90 cursor-pointer">Ubah Awal</button>` : ''}</div>
               <div class="font-display text-2xl sm:text-3xl font-bold">${rp(s.endingCash)}</div>
               <div class="font-mono text-[11px] opacity-80">Masuk ${rp(s.totCashIn)} · Keluar ${rp(s.totCashOut)}</div>
             </article>
@@ -3563,11 +3594,11 @@
           </div>
 
           <!-- 4 Tabs Switcher -->
-          <div class="no-print inline-flex flex-wrap rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold gap-1">
-            <button onclick="state.finTab='cash'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='cash'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buku Kas &amp; Bank (${s.cashLedger.length})</button>
-            <button onclick="state.finTab='pnl'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='pnl'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Laporan Laba Rugi (P&amp;L)</button>
-            <button onclick="state.finTab='journal'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='journal'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">3. Jurnal Otomatis &amp; Neraca</button>
-            <button onclick="state.finTab='tax'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='tax'?'bg-[var(--tertiary)] text-[var(--on-tertiary)]':'text-[var(--on-surface-variant)]'}">4. Pajak (Coretax / e-Faktur DJP) &amp; Integrasi</button>
+          <div role="tablist" aria-label="Tab Keuangan dan Pajak" class="no-print inline-flex flex-wrap rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold gap-1">
+            <button role="tab" aria-selected="${tab==='cash'}" onclick="state.finTab='cash'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='cash'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buku Kas &amp; Bank (${s.cashLedger.length})</button>
+            <button role="tab" aria-selected="${tab==='pnl'}" onclick="state.finTab='pnl'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='pnl'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Laporan Laba Rugi (P&amp;L)</button>
+            <button role="tab" aria-selected="${tab==='journal'}" onclick="state.finTab='journal'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='journal'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">3. Jurnal Otomatis &amp; Neraca</button>
+            <button role="tab" aria-selected="${tab==='tax'}" onclick="state.finTab='tax'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='tax'?'bg-[var(--tertiary)] text-[var(--on-tertiary)]':'text-[var(--on-surface-variant)]'}">4. Pajak (Coretax / e-Faktur DJP) &amp; Integrasi</button>
           </div>
 
           ${tab === 'cash' ? `
@@ -3577,7 +3608,7 @@
                 <div class="text-[var(--on-surface-variant)]">Seluruh mutasi uang masuk (Termin Klien) &amp; uang keluar (DP/Pelunasan Vendor, Overhead Lunas, Kasbon Disetujui).</div>
                 <div class="no-print flex flex-wrap gap-2">
                   ${s.addTerminBtn}
-                  <button onclick="exportCashbookCSV()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Buku Kas (CSV)</button>
+                  <button onclick="exportCashbookCSV()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export Buku Kas (CSV)</span></button>
                 </div>
               </div>
               <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
@@ -3639,7 +3670,7 @@
             <!-- TAB 3: JURNAL OTOMATIS (DOUBLE-ENTRY) & NERACA RINGKAS -->
             <div class="space-y-5">
               <div class="rounded-[12px] p-3 flex flex-wrap justify-between items-center gap-2 ${isBalanced ? 'st-ok' : 'st-err'} font-semibold">
-                <span>${isBalanced ? '✓ Neraca &amp; Jurnal Umum SEIMBANG 100% (Balance)' : '⚠ Ketidakseimbangan terdeteksi'} — Total Debit: ${rp(s.sumDebit)} = Total Kredit: ${rp(s.sumCredit)}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">${isBalanced ? 'verified' : 'warning'}</span><span>${isBalanced ? 'Neraca &amp; Jurnal Umum SEIMBANG 100% (Balance)' : 'Ketidakseimbangan terdeteksi'} — Total Debit: ${rp(s.sumDebit)} = Total Kredit: ${rp(s.sumCredit)}</span></span>
                 <span class="font-mono text-[11px]">Aset ${rp(s.totalAssets)} = Pasiva ${rp(s.totalLiabEq)}</span>
               </div>
 
@@ -3669,11 +3700,11 @@
 
               <!-- Jurnal Umum Otomatis -->
               <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
-                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
+                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
                   <strong class="text-sm">Jurnal Umum Otomatis (${s.journals.length} Entri Double-Entry)</strong>
                   <div class="no-print flex gap-2">
-                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">⬇ CSV Accurate</button>
-                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">⬇ CSV Mekari Jurnal</button>
+                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Accurate</span></button>
+                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Mekari Jurnal</span></button>
                   </div>
                 </div>
                 <table class="w-full text-left border-collapse tabular">
@@ -3681,7 +3712,7 @@
                   <tbody class="divide-y divide-[var(--outline-variant)]">
                     ${s.journals.map(j => j.lines.map((l, idx) => `
                       <tr class="${idx===0?'border-t-2 border-[var(--outline-variant)]':''}">
-                        <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[10px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
+                        <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
                         <td class="p-2.5 ${l.credit>0?'pl-7 text-[var(--on-surface-variant)]':'font-semibold'}"><code class="font-mono text-[11px] mr-1">${l.coa}</code> ${l.name}</td>
                         <td class="p-2.5 text-right font-mono">${l.debit > 0 ? rp(l.debit) : '—'}</td>
                         <td class="p-2.5 text-right font-mono">${l.credit > 0 ? rp(l.credit) : '—'}</td>
@@ -3696,7 +3727,7 @@
             <div class="space-y-5">
               <!-- Ringkasan Kepatuhan Aturan Pajak DJP -->
               <div class="rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] p-3.5 text-[11px] flex flex-wrap gap-x-5 gap-y-1.5 items-center">
-                <strong class="text-[var(--primary)]">✓ Aturan Pajak DJP Aktif:</strong>
+                <strong class="text-[var(--primary)] inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span><span>Aturan Pajak DJP Aktif:</span></strong>
                 <span><strong>PPN (PMK 131/2024):</strong> Khusus Vendor PKP (omzet &gt; Rp 4,8M) · DPP Nilai Lain 11/12 × 12% = <strong>11% Efektif</strong> (Non-PKP dikunci 0%)</span>
                 <span><strong>PPh 21 (PMK 168/2023):</strong> Harian ≤ Rp 450rb = <strong>0%</strong> · &gt;450rb–2,5jt = <strong>0,5%</strong> · Mandor Borongan = <strong>2,5%</strong></span>
                 <span><strong>PPh Konstruksi (PP 9/2022):</strong> 1,75% / 2,65% / 4%</span>
@@ -3711,8 +3742,8 @@
                     <div class="text-[11px] text-[var(--on-surface-variant)]">Total PPN Masukan: <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong> (${s.taxPpnRows.length} dokumen PKP). Klik NSFP untuk ubah nomor faktur.</div>
                   </div>
                   <div class="no-print flex flex-wrap gap-2">
-                    <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">⬇ Export XML Coretax DJP</button>
-                    <button onclick="exportEfakturCSV()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">⬇ Export CSV e-Faktur (FM)</button>
+                    <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export XML Coretax DJP</span></button>
+                    <button onclick="exportEfakturCSV()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export CSV e-Faktur (FM)</span></button>
                   </div>
                 </div>
                 <div class="overflow-x-auto">
@@ -3723,7 +3754,7 @@
                         <td class="p-3 font-mono whitespace-nowrap">${s.canEdit ? `<button onclick="editNsfp('${r.refKey}','${escHtml(r.nsfp)}')" class="underline font-semibold text-[var(--primary)] cursor-pointer" title="Klik untuk edit NSFP">${escHtml(r.nsfp)}</button>` : escHtml(r.nsfp)}</td>
                         <td class="p-3"><div class="font-semibold">${escHtml(r.vendorName)}</div><div class="font-mono text-[11px] text-[var(--on-surface-variant)]">NPWP ${r.npwp}</div></td>
                         <td class="p-3 font-mono whitespace-nowrap">${r.docRef}</td>
-                        <td class="p-3 text-right font-mono"><div>${rp(r.dpp)}</div><div class="text-[10px] text-[var(--on-surface-variant)]">NL 11/12: ${rp(r.dppNilaiLain)}</div></td>
+                        <td class="p-3 text-right font-mono"><div>${rp(r.dpp)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">NL 11/12: ${rp(r.dppNilaiLain)}</div></td>
                         <td class="p-3 text-right font-mono font-bold text-[var(--primary)]">${rp(r.vat)}</td>
                         <td class="p-3 text-right whitespace-nowrap"><span class="px-2 py-0.5 rounded-[5px] text-[10px] font-semibold ${r.creditable?'st-ok':'st-warn'}">${r.creditable?'Dapat Dikreditkan (PKP)':'Non-PKP'}</span></td>
                       </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada transaksi PPN dari Vendor PKP.</td></tr>'}
@@ -3739,7 +3770,7 @@
                     <strong class="text-sm">2. Bukti Potong PPh (e-Bupot Unifikasi · PPh 21 · PPh 23 · PPh Final SBU)</strong>
                     <div class="text-[11px] text-[var(--on-surface-variant)]">PPh Final SBU: <strong>${rp(s.totPphFinal)}</strong> · PPh 21 Labour: <strong>${rp(s.totPph21)}</strong> · PPh 23 Jasa: <strong>${rp(s.totPph23)}</strong></div>
                   </div>
-                  <button onclick="exportEbupotCSV()" class="no-print px-3.5 py-1.5 rounded-[8px] badge-lab font-semibold cursor-pointer">⬇ Export CSV e-Bupot Unifikasi</button>
+                  <button onclick="exportEbupotCSV()" class="no-print px-3.5 py-1.5 rounded-[8px] badge-lab font-semibold cursor-pointer inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Export CSV e-Bupot Unifikasi</span></button>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-left border-collapse tabular">
@@ -3766,8 +3797,8 @@
                     <div class="text-[11px] text-[var(--on-surface-variant)]">Secara default aplikasi bekerja 100% mandiri dengan Export File. Nyalakan saklar di bawah jika perusahaan sudah memakai Accurate, Mekari Jurnal, atau PJAP DJP.</div>
                   </div>
                   <div class="no-print flex flex-wrap gap-2">
-                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Format Accurate</button>
-                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Format Mekari Jurnal</button>
+                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Format Accurate</span></button>
+                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span><span>Format Mekari Jurnal</span></button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
