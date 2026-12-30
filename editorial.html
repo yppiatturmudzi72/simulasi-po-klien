@@ -2905,6 +2905,7 @@
           { id: 'rab',       label: 'Ringkasan RAB',        icon: 'donut_large' },
           { id: 'approvals', label: 'Inbox Approval',       icon: 'inbox', badge: pendingApr || null },
           { id: 'po_list',   label: 'PR & Purchase Orders', icon: 'receipt_long' },
+          { id: 'finance',   label: 'Keuangan & Pajak',     icon: 'account_balance_wallet' },
           { id: 'policy',    label: 'Policy Engine',        icon: 'tune' }
         ]}
       ] : [
@@ -2919,7 +2920,8 @@
           { id: 'catalog',   label: 'Katalog Item & Jasa',    icon: 'category' },
           { id: 'vendors',   label: 'Vendor & KYC/SBU',        icon: 'storefront' }
         ]},
-        { title: 'Kontrol & Portal', items: [
+        { title: 'Kontrol & Laporan', items: [
+          { id: 'finance',   label: 'Keuangan & Pajak',       icon: 'account_balance_wallet' },
           { id: 'policy',    label: 'Policy Engine',          icon: 'tune' },
           { id: 'portal',    label: 'Portal Vendor & Klien',   icon: 'open_in_new' }
         ]}
@@ -2968,6 +2970,7 @@
         matching: ['Transaksi Pengadaan', '3-Way Match & DP'],
         catalog: ['Master Data', 'Katalog Item & Jasa'],
         vendors: ['Master Data', 'Vendor & KYC/SBU'],
+        finance: ['Kontrol & Laporan', 'Keuangan, Akuntansi & Pajak (e-Faktur DJP)'],
         policy: ['Kontrol & Laporan', 'Policy Engine (Modul 0)'],
         portal: ['Portal Eksternal', 'Portal Vendor & Klien Proyek']
       };
@@ -3003,6 +3006,640 @@
       `;
     }
 
+
+    // ============================================================
+    // KEUANGAN, AKUNTANSI & PAJAK (CORETAX / e-FAKTUR DJP + INTEGRASI)
+    // ============================================================
+    function _ftEnsureState() {
+      if (state.finTab === undefined) state.finTab = 'cash';
+      if (state.finProjFilter === undefined) state.finProjFilter = 'ALL';
+      if (state.openingCash === undefined) state.openingCash = 450000000;
+      if (!state.integrations) state.integrations = { coretaxPjap: false, accurateOnline: false, mekariJurnal: false };
+      if (!state.nsfpMap) state.nsfpMap = { 'INV-301': '010.004-26.00018421', 'INV-302': '010.004-26.00018499' };
+      if (state.clientPOs) {
+        state.clientPOs.forEach(c => {
+          if (!c.clientPayments) {
+            c.clientPayments = c.id === 'CPO-088'
+              ? [{ id: 'CP-1', label: 'DP Kontrak (25%)', date: '2026-12-16', amount: 287500000, ref: 'TRF-BCA-99102' }, { id: 'CP-2', label: 'Termin 1 (Progres BAST 1)', date: '2026-12-27', amount: 230000000, ref: 'TRF-BCA-99418' }]
+              : c.id === 'CPO-091'
+              ? [{ id: 'CP-3', label: 'DP Kontrak (30%)', date: '2026-12-28', amount: 96000000, ref: 'TRF-MDR-44210' }]
+              : [];
+          }
+        });
+      }
+    }
+
+    function computeFinanceSnapshot(filterProjId = 'ALL') {
+      _ftEnsureState();
+
+      function _ftProjects() { return (state.clientPOs || []).map(c => ({ ...c, code: c.cpoNumber, status: 'AKTIF', isInternal: false })); }
+      function _ftProjIdOfPo(p) { return p.parentClientPoId || 'CPO-088'; }
+      function _ftProjIdOfOvh(o) { return o.clientPoId || 'CPO-088'; }
+      function _ftProjIdOfKas(k) { return k.clientPoId || 'CPO-088'; }
+      function _ftProjLabel(p) { return `${p.clientName} (${p.cpoNumber || p.code})`; }
+      function _ftCanViewFin() { return can('MATCH_PAY') || can('APPROVE_INBOX'); }
+      function _ftCanEditFin() { return can('MATCH_PAY') || can('MANAGE_POLICY'); }
+      function _ftSwitchFinJs() { return "loginAs('FINANCE'); openScreenView('finance');"; }
+      function _ftAddTerminBtn(projId) { return `<button onclick="openFinClientPaymentModal('${projId}')" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Catat Termin Masuk Klien</button>`; }
+      function _ftAudit(msg) { logAudit(msg); }
+
+      const allProjects = _ftProjects();
+      const selProjects = filterProjId === 'ALL' ? allProjects : allProjects.filter(p => p.id === filterProjId);
+      const selIds = new Set(selProjects.map(p => p.id));
+      const projMap = Object.fromEntries(allProjects.map(p => [p.id, p]));
+
+      const pos = (state.pos || []).filter(p => filterProjId === 'ALL' || selIds.has(_ftProjIdOfPo(p)));
+      const ovhs = (state.overheads || []).filter(o => filterProjId === 'ALL' || selIds.has(_ftProjIdOfOvh(o)));
+      const kasbons = (state.directExpenses || []).filter(k => k.status === 'APPROVED' && (filterProjId === 'ALL' || selIds.has(_ftProjIdOfKas(k))));
+      const invs = (state.invoices || []).filter(inv => {
+        const po = poById(inv.poId);
+        return filterProjId === 'ALL' || (po && selIds.has(_ftProjIdOfPo(po)));
+      });
+
+      const openingCash = filterProjId === 'ALL' ? (Number(state.openingCash) || 0) : 0;
+      const cashLedger = [];
+      const journals = [];
+
+      const pushJournal = (date, ref, projName, desc, lines) => {
+        journals.push({ date, ref, projName, desc, lines });
+      };
+
+      // 1. Pendapatan Kontrak & Piutang Usaha + Termin Masuk Klien
+      let revTotal = 0;
+      selProjects.forEach(p => {
+        const pName = p.clientName;
+        if (!p.isInternal && p.contractValue > 0) {
+          revTotal += p.contractValue;
+          pushJournal(p.date || '2026-12-15', p.code || p.cpoNumber, pName, `Pengakuan Kontrak / PO Masuk — ${p.projectName}`, [
+            { coa: '1102', name: 'Piutang Usaha Klien', debit: p.contractValue, credit: 0 },
+            { coa: '4101', name: 'Pendapatan Kontrak Proyek', debit: 0, credit: p.contractValue }
+          ]);
+        }
+        (p.clientPayments || []).forEach(cp => {
+          cashLedger.push({ date: cp.date, ref: cp.ref, party: pName, desc: `${cp.label} (${p.code || p.cpoNumber})`, cashIn: cp.amount, cashOut: 0 });
+          pushJournal(cp.date, cp.ref, pName, `Penerimaan ${cp.label}`, [
+            { coa: '1101', name: 'Kas & Bank Perusahaan', debit: cp.amount, credit: 0 },
+            { coa: '1102', name: 'Piutang Usaha Klien', debit: 0, credit: cp.amount }
+          ]);
+        });
+      });
+
+      // 2. PO Keluar (HPP Material/Jasa/Labour + PPN Masukan + Utang PPh + Retensi + Utang Vendor) & DP
+      let hppMat = 0, hppSrv = 0, hppLab = 0;
+      let totPpn = 0, totPph21 = 0, totPph23 = 0, totPphFinal = 0;
+      const taxPpnRows = [];
+      const taxWhtRows = [];
+
+      pos.forEach(p => {
+        const v = vendorById(p.vendorId);
+        const c = calcPO(p);
+        const prj = projMap[_ftProjIdOfPo(p)] || { clientName: 'Proyek Utama' };
+        hppMat += c.subMat; hppSrv += c.subSrv; hppLab += c.subLab;
+        totPpn += c.vat;
+
+        const retHeld = p.retentionReleased ? 0 : Math.round(c.retention);
+        const dppR = Math.round(c.dpp), vatR = Math.round(c.vat), whtR = Math.round(c.wht);
+        const apNet = dppR + vatR - whtR - retHeld;
+        const jLines = [{ coa: '5101', name: 'HPP Proyek (Material/Jasa/Labour)', debit: dppR, credit: 0 }];
+        if (vatR > 0) jLines.push({ coa: '1104', name: 'PPN Masukan (11%)', debit: vatR, credit: 0 });
+        if (whtR > 0) jLines.push({ coa: '2102', name: 'Utang Pajak PPh (21/23/Final)', debit: 0, credit: whtR });
+        if (retHeld > 0) jLines.push({ coa: '2103', name: 'Utang Retensi 5% Vendor', debit: 0, credit: retHeld });
+        jLines.push({ coa: '2101', name: 'Utang Usaha Vendor', debit: 0, credit: apNet });
+        pushJournal(p.date, p.poNumber, prj.clientName, `Pengakuan PO ${p.poType} — ${v.name}`, jLines);
+
+        if (p.dpPaid > 0) {
+          cashLedger.push({ date: p.date, ref: `DP-${p.poNumber}`, party: v.name, desc: `Pembayaran DP PO ${p.poNumber}`, cashIn: 0, cashOut: p.dpPaid });
+          pushJournal(p.date, `DP-${p.poNumber}`, prj.clientName, `Pembayaran DP ke ${v.name}`, [
+            { coa: '2101', name: 'Utang Usaha Vendor', debit: p.dpPaid, credit: 0 },
+            { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: p.dpPaid }
+          ]);
+        }
+
+        // Collect Tax PPN & WHT rows
+        if (vatR > 0) {
+          const dppTaxable = Math.round((p.items || []).reduce((acc, it) => acc + (vatRateOf(it.vatCode) > 0 ? (Number(it.qty) || 0) * (Number(it.price) || 0) : 0), 0));
+          const invMatch = invs.find(x => x.poId === p.id);
+          const refKey = invMatch ? invMatch.id : p.id;
+          const nsfp = (state.nsfpMap && state.nsfpMap[refKey]) || `010.004-26.000${p.poNumber.slice(-4)}`;
+          taxPpnRows.push({ refKey, date: p.date, docRef: invMatch ? invMatch.invNumber : p.poNumber, poNumber: p.poNumber, vendorName: v.name, npwp: v.npwp, pkp: v.pkp, nsfp, dpp: dppTaxable, vat: vatR, creditable: !!v.pkp });
+        }
+        p.items.forEach(it => {
+          const base = Math.round((Number(it.qty) || 0) * (Number(it.price) || 0));
+          const r = whtRateOf(it.whtCode);
+          if (r > 0 && base > 0) {
+            const amt = Math.round(base * (r / 100));
+            let objCode = '28-409-01', kind = 'PPh Final Konstruksi SBU';
+            if (it.whtCode === 'PPH21') { totPph21 += amt; objCode = '21-100-01'; kind = 'PPh 21 Upah / Mandor'; }
+            else if (it.whtCode === 'PPH23') { totPph23 += amt; objCode = '24-104-01'; kind = 'PPh 23 Jasa'; }
+            else { totPphFinal += amt; objCode = '28-409-01'; kind = `PPh Final (${v.sbuType})`; }
+            const invMatch = invs.find(x => x.poId === p.id && x.ebupot);
+            taxWhtRows.push({ date: p.date, poNumber: p.poNumber, vendorName: v.name, npwp: v.npwp, objCode, kind, rate: r, base, wht: amt, ebupot: invMatch ? invMatch.ebupot : 'Menunggu Pelunasan' });
+          }
+        });
+      });
+
+      // 3. Pelunasan Invoice Vendor (Cash Out)
+      invs.filter(i => i.payStatus === 'PAID').forEach(inv => {
+        const v = vendorById(inv.vendorId);
+        const po = poById(inv.poId);
+        const prj = projMap[po ? _ftProjIdOfPo(po) : ''] || { clientName: 'Proyek Utama' };
+        const paidNet = Math.max(0, Math.round(inv.billedBase + inv.vatAmt - inv.whtAmt - inv.retentionAmt - inv.dpDeducted));
+        if (paidNet > 0) {
+          cashLedger.push({ date: inv.date, ref: inv.invNumber, party: v.name, desc: `Pelunasan ${inv.termin} (${inv.ebupot || 'Lunas'})`, cashIn: 0, cashOut: paidNet });
+          pushJournal(inv.date, inv.invNumber, prj.clientName, `Pelunasan Invoice ${inv.invNumber} — ${v.name}`, [
+            { coa: '2101', name: 'Utang Usaha Vendor', debit: paidNet, credit: 0 },
+            { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: paidNet }
+          ]);
+        }
+      });
+
+      // 4. Biaya Overhead Proyek
+      let ovhTotal = 0;
+      ovhs.forEach(o => {
+        const prj = projMap[_ftProjIdOfOvh(o)] || { clientName: 'Proyek Utama' };
+        ovhTotal += o.amount;
+        if (o.status === 'PAID') {
+          cashLedger.push({ date: o.date, ref: o.code, party: o.category, desc: `Overhead Lunas: ${o.desc}`, cashIn: 0, cashOut: o.amount });
+          pushJournal(o.date, o.code, prj.clientName, `Biaya Overhead Lunas — ${o.desc}`, [
+            { coa: '6101', name: 'Beban Overhead Proyek', debit: o.amount, credit: 0 },
+            { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: o.amount }
+          ]);
+        } else {
+          pushJournal(o.date, o.code, prj.clientName, `Komitmen Overhead — ${o.desc}`, [
+            { coa: '6101', name: 'Beban Overhead Proyek', debit: o.amount, credit: 0 },
+            { coa: '2101', name: 'Utang Usaha Vendor', debit: 0, credit: o.amount }
+          ]);
+        }
+      });
+
+      // 5. Kasbon Tunai Disetujui
+      let kasTotal = 0;
+      kasbons.forEach(k => {
+        const prj = projMap[_ftProjIdOfKas(k)] || { clientName: 'Proyek Utama' };
+        kasTotal += k.amount;
+        cashLedger.push({ date: k.date, ref: k.num, party: k.merchant, desc: `Kasbon Tunai (${k.itemType || 'UMUM'}): ${k.desc}`, cashIn: 0, cashOut: k.amount });
+        pushJournal(k.date, k.num, prj.clientName, `Beban Kasbon Lapangan — ${k.merchant}`, [
+          { coa: '6102', name: 'Beban Kasbon & Operasional', debit: k.amount, credit: 0 },
+          { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: k.amount }
+        ]);
+      });
+
+      // Sort cash ledger chronologically & compute running balance
+      cashLedger.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      let runBal = openingCash, totCashIn = 0, totCashOut = 0;
+      cashLedger.forEach(row => {
+        totCashIn += row.cashIn; totCashOut += row.cashOut;
+        runBal += row.cashIn - row.cashOut;
+        row.balance = runBal;
+      });
+
+      // Aggregate General Ledger by COA (Exact Double-Entry Trial Balance!)
+      const coaBal = { '1101': openingCash, '1102': 0, '1104': 0, '2101': 0, '2102': 0, '2103': 0, '3101': openingCash, '4101': 0, '5101': 0, '6101': 0, '6102': 0 };
+      let sumDebit = 0, sumCredit = 0;
+      journals.forEach(j => {
+        j.lines.forEach(l => {
+          sumDebit += l.debit; sumCredit += l.credit;
+          if (['1101','1102','1104','5101','6101','6102'].includes(l.coa)) coaBal[l.coa] = (coaBal[l.coa] || 0) + l.debit - l.credit;
+          else coaBal[l.coa] = (coaBal[l.coa] || 0) + l.credit - l.debit;
+        });
+      });
+
+      const totHpp = hppMat + hppSrv + hppLab;
+      const grossProfit = revTotal - totHpp;
+      const netProfit = coaBal['4101'] - coaBal['5101'] - coaBal['6101'] - coaBal['6102'];
+      const grossMarginPct = revTotal > 0 ? (grossProfit / revTotal) * 100 : 0;
+      const netMarginPct = revTotal > 0 ? (netProfit / revTotal) * 100 : 0;
+
+      const totalAssets = coaBal['1101'] + coaBal['1102'] + coaBal['1104'];
+      const totalLiabEq = coaBal['2101'] + coaBal['2102'] + coaBal['2103'] + coaBal['3101'] + netProfit;
+
+      const firstClientProj = selProjects.find(p => !p.isInternal);
+
+      return {
+        allProjects, selProjects, openingCash, cashLedger, totCashIn, totCashOut, endingCash: runBal,
+        revTotal, hppMat, hppSrv, hppLab, totHpp, ovhTotal, kasTotal, grossProfit, netProfit, grossMarginPct, netMarginPct,
+        journals, sumDebit, sumCredit, coaBal, totalAssets, totalLiabEq,
+        totPpn, totPph21, totPph23, totPphFinal, taxPpnRows, taxWhtRows,
+        canView: _ftCanViewFin(), canEdit: _ftCanEditFin(), switchFinJs: _ftSwitchFinJs(),
+        addTerminBtn: (firstClientProj && _ftCanEditFin()) ? _ftAddTerminBtn(firstClientProj.id) : ''
+      };
+    }
+
+    function editOpeningCash() {
+      _ftEnsureState();
+      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah Saldo Awal Kas.', 'error');
+      const val = prompt('Masukkan Saldo Awal Kas & Bank Perusahaan (Rp):', String(state.openingCash || 450000000));
+      if (val === null) return;
+      const n = Number(String(val).replace(/[^0-9]/g, ''));
+      if (isNaN(n) || n < 0) return toast('Nominal saldo awal tidak valid.', 'error');
+      state.openingCash = n;
+      toast(`Saldo Awal Kas & Bank diperbarui menjadi ${rp(n)}.`, 'success');
+      render();
+    }
+
+    function editNsfp(refKey, cur) {
+      _ftEnsureState();
+      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah NSFP Faktur Pajak.', 'error');
+      const val = prompt('Masukkan Nomor Seri Faktur Pajak (NSFP) Vendor:', cur || '010.004-26.00018421');
+      if (!val || !val.trim()) return;
+      state.nsfpMap[refKey] = val.trim();
+      toast(`NSFP ${val.trim()} tersimpan & siap diekspor ke Coretax / e-Faktur DJP!`, 'success');
+      render();
+    }
+
+    function toggleIntegration(key) {
+      _ftEnsureState();
+      if (!can('MANAGE_POLICY') && !can('MATCH_PAY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah konektor integrasi.', 'error');
+      state.integrations[key] = !state.integrations[key];
+      const names = { coretaxPjap: 'Coretax / e-Faktur DJP (via PJAP)', accurateOnline: 'Accurate Online API', mekariJurnal: 'Mekari Jurnal API' };
+      toast(`${names[key]}: ${state.integrations[key] ? 'Mode Koneksi API AKTIF (Simulasi)' : 'Mode Mandiri (Export File)'}.`, 'info');
+      render();
+    }
+
+    function openFinClientPaymentModal(cpoId) {
+      if (!requirePerm('MATCH_PAY', 'Mencatat Termin Uang Masuk dari Klien')) return;
+      const list = state.clientPOs || [];
+      const cpo = list.find(x => x.id === cpoId) || list[0];
+      if (!cpo) return;
+      document.getElementById('modalTitle').textContent = 'Catat Termin Uang Masuk Klien';
+      document.getElementById('modalPrintBtn').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Proyek / PO Masuk Klien</label>
+            <select id="fcpCpo" class="input-ui w-full px-3 py-2">
+              ${list.map(c => `<option value="${c.id}" ${c.id===cpo.id?'selected':''}>${escHtml(c.clientName)} (${c.cpoNumber})</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Keterangan Termin</label><input id="fcpLbl" placeholder="Contoh: Termin 2 (Progres 70%)" class="input-ui w-full px-3 py-2" /></div>
+            <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">Nominal Masuk (Rp)</label><input id="fcpAmt" type="number" min="1" placeholder="200000000" class="input-ui w-full px-3 py-2 text-right tabular font-mono" /></div>
+          </div>
+          <div><label class="block text-[var(--on-surface-variant)] font-semibold mb-1">No. Referensi Transfer Bank</label><input id="fcpRef" placeholder="TRF-BCA-2026-9981" class="input-ui w-full px-3 py-2 font-mono" /></div>
+          <div class="flex justify-end pt-2"><button onclick="saveFinClientPayment()" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Simpan Termin Masuk</button></div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function saveFinClientPayment(cpoIdOpt) {
+      if (!requirePerm('MATCH_PAY', 'Mencatat Termin Uang Masuk dari Klien')) return;
+      const selEl = document.getElementById('fcpCpo');
+      const targetId = cpoIdOpt || (selEl ? selEl.value : '');
+      const cpo = (state.clientPOs || []).find(x => x.id === targetId) || (state.clientPOs || [])[0];
+      if (!cpo) return;
+      const lbl = (document.getElementById('fcpLbl').value || '').trim();
+      const amt = Number(document.getElementById('fcpAmt').value) || 0;
+      const ref = (document.getElementById('fcpRef').value || '').trim() || 'TRF-BANK-2026';
+      if (!lbl || amt <= 0) return toast('Lengkapi keterangan & nominal transfer.', 'error');
+      cpo.clientPayments = cpo.clientPayments || [];
+      cpo.clientPayments.push({ id: 'CP-' + Date.now(), label: lbl, date: '2026-12-29', amount: amt, ref });
+      if (typeof logAudit === 'function') logAudit(`Termin masuk ${lbl} (${cpo.clientName}) sebesar ${rp(amt)}`);
+      closeModal();
+      toast(`Termin masuk ${rp(amt)} dicatat ke Buku Kas & Jurnal Otomatis!`, 'success');
+      render();
+    }
+
+    function _downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    function exportCashbookCSV() {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      const lines = ['Tanggal,Referensi,Pihak,Keterangan,Kas_Masuk,Kas_Keluar,Saldo_Berjalan'];
+      lines.push(`2026-12-01,SALDO-AWAL,Kas Perusahaan,Saldo Awal Kas & Bank,${s.openingCash},0,${s.openingCash}`);
+      s.cashLedger.forEach(r => lines.push(`${r.date},"${r.ref}","${r.party}","${r.desc}",${r.cashIn},${r.cashOut},${r.balance}`));
+      _downloadFile('Buku_Kas_Bank_ProcureFlow.csv', lines.join('\n'), 'text/csv;charset=utf-8;');
+      toast('Buku Kas & Bank (CSV) berhasil diunduh!', 'success');
+    }
+
+    function exportCoretaxXML() {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      const itemsXml = s.taxPpnRows.map(r => `    <TaxInvoice>\n      <InvoiceDate>${r.date}</InvoiceDate>\n      <NSFP>${r.nsfp}</NSFP>\n      <Reference>${r.docRef}</Reference>\n      <SellerNPWP>${r.npwp.replace(/[^0-9]/g,'')}</SellerNPWP>\n      <SellerName>${r.vendorName.replace(/&/g,'&amp;')}</SellerName>\n      <DPP>${r.dpp}</DPP>\n      <PPN>${r.vat}</PPN>\n      <Creditable>${r.creditable ? 'YES' : 'NO'}</Creditable>\n    </TaxInvoice>`).join('\n');
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<TaxInvoiceBulk xmlns="urn:djp:coretax:efaktur:v1">\n  <TIN>019998887412000</TIN>\n  <TaxPeriod>2026-12</TaxPeriod>\n  <ListOfTaxInvoice>\n${itemsXml}\n  </ListOfTaxInvoice>\n</TaxInvoiceBulk>`;
+      _downloadFile('Coretax_DJP_FakturMasukan_202612.xml', xml, 'application/xml;charset=utf-8;');
+      toast(`File XML Coretax DJP (${s.taxPpnRows.length} Faktur Pajak Masukan) berhasil diunduh!`, 'success');
+    }
+
+    function exportEfakturCSV() {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      const lines = ['FM,KD_JENIS_TRANSAKSI,FG_PENGGANTI,NOMOR_FAKTUR,MASA_PAJAK,TAHUN_PAJAK,TANGGAL_FAKTUR,NPWP,NAMA,JUMLAH_DPP,JUMLAH_PPN,IS_CREDITABLE'];
+      s.taxPpnRows.forEach(r => {
+        const cleanNpwp = r.npwp.replace(/[^0-9]/g,'');
+        const num = r.nsfp.replace(/[^0-9]/g,'').slice(-13);
+        lines.push(`FM,01,0,${num},12,2026,${r.date},${cleanNpwp},"${r.vendorName}",${r.dpp},${r.vat},${r.creditable?1:0}`);
+      });
+      _downloadFile('eFaktur_DJP_FM_202612.csv', lines.join('\n'), 'text/csv;charset=utf-8;');
+      toast(`CSV e-Faktur DJP (${s.taxPpnRows.length} baris FM) siap diimpor ke portal DJP!`, 'success');
+    }
+
+    function exportEbupotCSV() {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      const lines = ['Tanggal,Nomor_PO,Kode_Objek_Pajak,Jenis_PPh,NPWP_Vendor,Nama_Vendor,DPP,Tarif_Pct,PPh_Dipotong,Nomor_eBupot'];
+      s.taxWhtRows.forEach(r => lines.push(`${r.date},${r.poNumber},${r.objCode},"${r.kind}",${r.npwp},"${r.vendorName}",${r.base},${r.rate},${r.wht},"${r.ebupot}"`));
+      _downloadFile('eBupot_Unifikasi_DJP_202612.csv', lines.join('\n'), 'text/csv;charset=utf-8;');
+      toast(`CSV e-Bupot Unifikasi (${s.taxWhtRows.length} bukti potong) berhasil diunduh!`, 'success');
+    }
+
+    function exportAccountingSoftwareCSV(target) {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      const isAcc = target === 'accurate';
+      const header = isAcc
+        ? 'TRANS_DATE,TRANS_NO,DESCRIPTION,ACCOUNT_NO,ACCOUNT_NAME,DEBIT,CREDIT,PROJECT_NAME'
+        : 'TransactionDate,TransactionNumber,Memo,AccountCode,AccountName,Debit,Credit,Tags';
+      const lines = [header];
+      s.journals.forEach(j => {
+        j.lines.forEach(l => lines.push(`${j.date},"${j.ref}","${j.desc}",${l.coa},"${l.name}",${l.debit},${l.credit},"${j.projName}"`));
+      });
+      const fname = isAcc ? 'Accurate_Online_Jurnal_202612.csv' : 'Mekari_Jurnal_Import_202612.csv';
+      _downloadFile(fname, lines.join('\n'), 'text/csv;charset=utf-8;');
+      toast(`File Jurnal siap impor ${isAcc ? 'Accurate Online' : 'Mekari Jurnal'} berhasil diunduh!`, 'success');
+    }
+
+    function renderFinanceTax() {
+      const s = computeFinanceSnapshot(state.finProjFilter);
+      if (!s.canView) {
+        return `
+          <div class="rounded-[16px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/50 p-6 space-y-3 text-xs text-[var(--on-warning-container)]">
+            <div class="font-display text-2xl font-bold">🔒 AKSES KEUANGAN &amp; PAJAK TERBATAS (RBAC)</div>
+            <p>Laporan Buku Kas, Laba Rugi, Neraca, dan e-Faktur DJP hanya dapat diakses oleh peran <strong>Finance Controller</strong> dan <strong>PM / Direktur</strong> untuk menjaga kerahasiaan keuangan perusahaan.</p>
+            <button onclick="${s.switchFinJs}" class="px-4 py-2 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">Masuk 1-Klik: Finance Controller (Maya)</button>
+          </div>
+        `;
+      }
+      const tab = state.finTab || 'cash';
+      const totWhtAll = s.totPph21 + s.totPph23 + s.totPphFinal;
+      const isBalanced = Math.round(s.sumDebit) === Math.round(s.sumCredit) && Math.round(s.totalAssets) === Math.round(s.totalLiabEq);
+
+      return `
+        <div class="space-y-5 text-xs">
+          <!-- Header + Project Filter -->
+          <div class="flex flex-wrap justify-between items-end gap-3 border-b border-[var(--outline-variant)] pb-4">
+            <div>
+              <div class="font-mono text-xs text-[var(--primary)] font-semibold">ALL-IN-ONE ACCOUNTING · CORETAX / e-FAKTUR DJP · OPSI INTEGRASI</div>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">KEUANGAN, AKUNTANSI &amp; PAJAK</h1>
+              <p class="text-[var(--on-surface-variant)] mt-0.5">Seluruh Buku Kas, Laba Rugi, Jurnal Debit/Kredit, Neraca, dan Faktur Pajak DJP terhitung otomatis dari transaksi proyek — nol ketik ulang.</p>
+            </div>
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <select onchange="state.finProjFilter=this.value; render();" class="input-ui px-3 py-1.5 text-xs font-semibold">
+                <option value="ALL" ${state.finProjFilter==='ALL'?'selected':''}>Gabungan Semua Proyek (${s.allProjects.length})</option>
+                ${s.allProjects.map(p => `<option value="${p.id}" ${state.finProjFilter===p.id?'selected':''}>${escHtml(p.clientName)} (${p.code || p.cpoNumber})</option>`).join('')}
+              </select>
+              <button onclick="window.print()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">🖨 Cetak PDF</button>
+            </div>
+          </div>
+
+          <!-- 4 Executive KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 tabular">
+            <article class="rounded-[14px] bg-[var(--primary)] text-[var(--on-primary)] p-4 space-y-1">
+              <div class="flex justify-between items-center"><span class="opacity-85">Saldo Kas &amp; Bank</span>${state.finProjFilter==='ALL' && s.canEdit ? `<button onclick="editOpeningCash()" class="no-print text-[10px] underline opacity-85 cursor-pointer">Ubah Awal</button>` : ''}</div>
+              <div class="font-display text-2xl sm:text-3xl font-bold">${rp(s.endingCash)}</div>
+              <div class="font-mono text-[11px] opacity-80">Masuk ${rp(s.totCashIn)} · Keluar ${rp(s.totCashOut)}</div>
+            </article>
+            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
+              <div class="text-[var(--on-surface-variant)]">Pendapatan Kontrak (Aktif)</div>
+              <div class="font-display text-2xl sm:text-3xl font-bold text-[var(--secondary)]">${rp(s.revTotal)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">Piutang Klien: ${rp(Math.max(0, s.coaBal['1102']))}</div>
+            </article>
+            <article class="rounded-[14px] border p-4 space-y-1 ${s.netProfit >= 0 ? 'border-[var(--success)]/35 bg-[var(--success-container)]/35' : 'border-[var(--error)]/40 bg-[var(--error-container)]/40'}">
+              <div class="flex justify-between items-center"><span class="text-[var(--on-surface-variant)]">Laba Bersih (P&amp;L)</span><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${s.netProfit>=0?'st-ok':'st-err'}">${pct(s.netMarginPct)}</span></div>
+              <div class="font-display text-2xl sm:text-3xl font-bold ${s.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${rp(s.netProfit)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">HPP ${rp(s.totHpp)} · Ovh ${rp(s.ovhTotal + s.kasTotal)}</div>
+            </article>
+            <article class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-4 space-y-1">
+              <div class="text-[var(--on-surface-variant)]">Pajak (PPN 11% &amp; PPh)</div>
+              <div class="font-display text-2xl sm:text-3xl font-bold text-[var(--tertiary)]">${rp(s.totPpn + totWhtAll)}</div>
+              <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">PPN ${rp(s.totPpn)} · PPh ${rp(totWhtAll)}</div>
+            </article>
+          </div>
+
+          <!-- 4 Tabs Switcher -->
+          <div class="no-print inline-flex flex-wrap rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold gap-1">
+            <button onclick="state.finTab='cash'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='cash'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Buku Kas &amp; Bank (${s.cashLedger.length})</button>
+            <button onclick="state.finTab='pnl'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='pnl'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">2. Laporan Laba Rugi (P&amp;L)</button>
+            <button onclick="state.finTab='journal'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='journal'?'bg-[var(--secondary)] text-[var(--on-secondary)]':'text-[var(--on-surface-variant)]'}">3. Jurnal Otomatis &amp; Neraca</button>
+            <button onclick="state.finTab='tax'; render();" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='tax'?'bg-[var(--tertiary)] text-[var(--on-tertiary)]':'text-[var(--on-surface-variant)]'}">4. Pajak (Coretax / e-Faktur DJP) &amp; Integrasi</button>
+          </div>
+
+          ${tab === 'cash' ? `
+            <!-- TAB 1: BUKU KAS & BANK -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap justify-between items-center gap-2">
+                <div class="text-[var(--on-surface-variant)]">Seluruh mutasi uang masuk (Termin Klien) &amp; uang keluar (DP/Pelunasan Vendor, Overhead Lunas, Kasbon Disetujui).</div>
+                <div class="no-print flex flex-wrap gap-2">
+                  ${s.addTerminBtn}
+                  <button onclick="exportCashbookCSV()" class="px-3.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Buku Kas (CSV)</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+                <table class="w-full text-left border-collapse">
+                  <thead><tr class="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">Tanggal</th><th class="p-3">Referensi</th><th class="p-3">Pihak / Keterangan</th><th class="p-3 text-right">Kas Masuk (+)</th><th class="p-3 text-right">Kas Keluar (-)</th><th class="p-3 text-right">Saldo Berjalan</th></tr></thead>
+                  <tbody class="divide-y divide-[var(--outline-variant)] tabular">
+                    <tr class="bg-[var(--surface-container-low)]/40 font-semibold">
+                      <td class="p-3 font-mono">01 Des 2026</td><td class="p-3 font-mono">SALDO-AWAL</td><td class="p-3">Saldo Awal Kas &amp; Bank ${state.finProjFilter==='ALL'?'Perusahaan':'(Filter Proyek)'}</td>
+                      <td class="p-3 text-right font-mono">${rp(s.openingCash)}</td><td class="p-3 text-right font-mono">—</td><td class="p-3 text-right font-mono font-bold">${rp(s.openingCash)}</td>
+                    </tr>
+                    ${s.cashLedger.map(r => `<tr>
+                      <td class="p-3 font-mono whitespace-nowrap">${fmtDate(r.date)}</td>
+                      <td class="p-3 font-mono font-semibold text-[var(--primary)] whitespace-nowrap">${escHtml(r.ref)}</td>
+                      <td class="p-3"><div class="font-semibold">${escHtml(r.party)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(r.desc)}</div></td>
+                      <td class="p-3 text-right font-mono font-semibold text-[var(--success)] whitespace-nowrap">${r.cashIn > 0 ? '+ ' + rp(r.cashIn) : '—'}</td>
+                      <td class="p-3 text-right font-mono font-semibold text-[var(--error)] whitespace-nowrap">${r.cashOut > 0 ? '- ' + rp(r.cashOut) : '—'}</td>
+                      <td class="p-3 text-right font-mono font-bold whitespace-nowrap">${rp(r.balance)}</td>
+                    </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : tab === 'pnl' ? `
+            <!-- TAB 2: LAPORAN LABA RUGI (PROFIT & LOSS) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-7 rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
+                  <strong class="text-sm">Laporan Laba Rugi (Profit &amp; Loss) — Des 2026</strong>
+                  <span class="font-mono text-[11px] px-2 py-0.5 rounded-[5px] ${s.netProfit>=0?'st-ok':'st-err'} font-bold">Net Margin ${pct(s.netMarginPct)}</span>
+                </div>
+                <table class="w-full text-left border-collapse tabular">
+                  <tbody class="divide-y divide-[var(--outline-variant)]">
+                    <tr class="bg-[var(--surface-container-low)]/40 font-bold"><td class="p-3">PENDAPATAN USAHA (4101)</td><td class="p-3 text-right font-mono text-[var(--primary)]">${rp(s.revTotal)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Material &amp; Bahan</td><td class="p-3 text-right font-mono">- ${rp(s.hppMat)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Jasa Subkontraktor</td><td class="p-3 text-right font-mono">- ${rp(s.hppSrv)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) HPP Labour / Tenaga Kerja</td><td class="p-3 text-right font-mono">- ${rp(s.hppLab)}</td></tr>
+                    <tr class="bg-[var(--surface-container-low)]/60 font-bold"><td class="p-3">LABA KOTOR (Gross Profit · ${pct(s.grossMarginPct)})</td><td class="p-3 text-right font-mono">${rp(s.grossProfit)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Overhead Proyek &amp; Umum (6101)</td><td class="p-3 text-right font-mono text-[var(--tertiary)]">- ${rp(s.ovhTotal)}</td></tr>
+                    <tr><td class="p-3 pl-6 text-[var(--on-surface-variant)]">(-) Beban Kasbon &amp; Operasional Lapangan (6102)</td><td class="p-3 text-right font-mono text-[var(--tertiary)]">- ${rp(s.kasTotal)}</td></tr>
+                    <tr class="bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm"><td class="p-3.5">LABA BERSIH OPERASIONAL (Net Profit)</td><td class="p-3.5 text-right font-mono">${rp(s.netProfit)}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="lg:col-span-5 rounded-[14px] border border-[var(--outline-variant)] p-4 space-y-3">
+                <strong class="text-sm">Kontribusi Laba per Proyek / Perusahaan</strong>
+                <div class="space-y-2.5 tabular">
+                  ${s.allProjects.map(p => {
+                    const ps = computeFinanceSnapshot(p.id);
+                    return `<div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3 space-y-1">
+                      <div class="flex justify-between items-center"><strong class="truncate">${escHtml(p.clientName)}</strong><span class="px-1.5 py-0.5 rounded-[5px] font-mono text-[10px] font-bold ${ps.netProfit>=0?'st-ok':'st-err'}">${p.isInternal?'INTERNAL':pct(ps.netMarginPct)}</span></div>
+                      <div class="flex justify-between text-[11px] font-mono text-[var(--on-surface-variant)]"><span>Kontrak: ${rp(ps.revTotal)}</span><span>Biaya: ${rp(ps.totHpp + ps.ovhTotal + ps.kasTotal)}</span></div>
+                      <div class="flex justify-between text-xs font-mono font-bold"><span>Laba Bersih</span><span class="${ps.netProfit>=0?'text-[var(--success)]':'text-[var(--error)]'}">${rp(ps.netProfit)}</span></div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          ` : tab === 'journal' ? `
+            <!-- TAB 3: JURNAL OTOMATIS (DOUBLE-ENTRY) & NERACA RINGKAS -->
+            <div class="space-y-5">
+              <div class="rounded-[12px] p-3 flex flex-wrap justify-between items-center gap-2 ${isBalanced ? 'st-ok' : 'st-err'} font-semibold">
+                <span>${isBalanced ? '✓ Neraca &amp; Jurnal Umum SEIMBANG 100% (Balance)' : '⚠ Ketidakseimbangan terdeteksi'} — Total Debit: ${rp(s.sumDebit)} = Total Kredit: ${rp(s.sumCredit)}</span>
+                <span class="font-mono text-[11px]">Aset ${rp(s.totalAssets)} = Pasiva ${rp(s.totalLiabEq)}</span>
+              </div>
+
+              <!-- Neraca Ringkas (Balance Sheet) -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 tabular">
+                <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+                  <div class="px-4 py-2.5 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] font-bold">ASET (AKTIVA)</div>
+                  <div class="p-4 space-y-2">
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1101</code> Kas &amp; Bank Perusahaan</span><strong class="font-mono">${rp(s.coaBal['1101'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1102</code> Piutang Usaha Klien</span><strong class="font-mono">${rp(s.coaBal['1102'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">1104</code> PPN Masukan (Kredit Pajak)</span><strong class="font-mono">${rp(s.coaBal['1104'])}</strong></div>
+                    <div class="flex justify-between pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL ASET</span><span class="font-mono text-[var(--primary)]">${rp(s.totalAssets)}</span></div>
+                  </div>
+                </div>
+                <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+                  <div class="px-4 py-2.5 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] font-bold">KEWAJIBAN &amp; EKUITAS (PASIVA)</div>
+                  <div class="p-4 space-y-2">
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2101</code> Utang Usaha Vendor</span><strong class="font-mono">${rp(s.coaBal['2101'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2102</code> Utang Pajak PPh (21/23/Final)</span><strong class="font-mono">${rp(s.coaBal['2102'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">2103</code> Utang Retensi 5% Vendor</span><strong class="font-mono">${rp(s.coaBal['2103'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">3101</code> Modal Awal Kas</span><strong class="font-mono">${rp(s.coaBal['3101'])}</strong></div>
+                    <div class="flex justify-between"><span><code class="font-mono text-[11px]">3102</code> Laba Tahun Berjalan</span><strong class="font-mono text-[var(--success)]">${rp(s.netProfit)}</strong></div>
+                    <div class="flex justify-between pt-2.5 border-t border-[var(--outline-variant)] font-bold text-sm"><span>TOTAL KEWAJIBAN + EKUITAS</span><span class="font-mono text-[var(--primary)]">${rp(s.totalLiabEq)}</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Jurnal Umum Otomatis -->
+              <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
+                  <strong class="text-sm">Jurnal Umum Otomatis (${s.journals.length} Entri Double-Entry)</strong>
+                  <div class="no-print flex gap-2">
+                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">⬇ CSV Accurate</button>
+                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">⬇ CSV Mekari Jurnal</button>
+                  </div>
+                </div>
+                <table class="w-full text-left border-collapse tabular">
+                  <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-2.5">Tanggal / Ref</th><th class="p-2.5">COA &amp; Nama Akun</th><th class="p-2.5 text-right">Debit</th><th class="p-2.5 text-right">Kredit</th></tr></thead>
+                  <tbody class="divide-y divide-[var(--outline-variant)]">
+                    ${s.journals.map(j => j.lines.map((l, idx) => `
+                      <tr class="${idx===0?'border-t-2 border-[var(--outline-variant)]':''}">
+                        <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[10px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
+                        <td class="p-2.5 ${l.credit>0?'pl-7 text-[var(--on-surface-variant)]':'font-semibold'}"><code class="font-mono text-[11px] mr-1">${l.coa}</code> ${l.name}</td>
+                        <td class="p-2.5 text-right font-mono">${l.debit > 0 ? rp(l.debit) : '—'}</td>
+                        <td class="p-2.5 text-right font-mono">${l.credit > 0 ? rp(l.credit) : '—'}</td>
+                      </tr>
+                    `).join('')).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <!-- TAB 4: PAJAK (CORETAX / e-FAKTUR DJP) & OPSI INTEGRASI -->
+            <div class="space-y-5">
+              <!-- Faktur Pajak Masukan (PPN 11%) -->
+              <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <strong class="text-sm">1. Faktur Pajak Masukan (PPN 11%) — Siap Impor Coretax / e-Faktur DJP</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">Total PPN Masukan: <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong> (${s.taxPpnRows.length} dokumen). Klik NSFP untuk ubah nomor faktur.</div>
+                  </div>
+                  <div class="no-print flex flex-wrap gap-2">
+                    <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">⬇ Export XML Coretax DJP</button>
+                    <button onclick="exportEfakturCSV()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">⬇ Export CSV e-Faktur (FM)</button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse tabular">
+                    <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">NSFP (Faktur Pajak)</th><th class="p-3">Vendor &amp; NPWP</th><th class="p-3">Ref PO/Inv</th><th class="p-3 text-right">DPP</th><th class="p-3 text-right">PPN 11%</th><th class="p-3 text-right">Kredit Pajak</th></tr></thead>
+                    <tbody class="divide-y divide-[var(--outline-variant)]">
+                      ${s.taxPpnRows.map(r => `<tr>
+                        <td class="p-3 font-mono whitespace-nowrap"><button onclick="editNsfp('${r.refKey}','${escHtml(r.nsfp)}')" class="underline font-semibold text-[var(--primary)] cursor-pointer" title="Klik untuk edit NSFP">${escHtml(r.nsfp)}</button></td>
+                        <td class="p-3"><div class="font-semibold">${escHtml(r.vendorName)}</div><div class="font-mono text-[11px] text-[var(--on-surface-variant)]">NPWP ${r.npwp}</div></td>
+                        <td class="p-3 font-mono whitespace-nowrap">${r.docRef}</td>
+                        <td class="p-3 text-right font-mono">${rp(r.dpp)}</td>
+                        <td class="p-3 text-right font-mono font-bold text-[var(--primary)]">${rp(r.vat)}</td>
+                        <td class="p-3 text-right whitespace-nowrap"><span class="px-2 py-0.5 rounded-[5px] text-[10px] font-semibold ${r.creditable?'st-ok':'st-warn'}">${r.creditable?'Dapat Dikreditkan (PKP)':'Non-PKP'}</span></td>
+                      </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada transaksi PPN 11%.</td></tr>'}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- e-Bupot Unifikasi & PPh -->
+              <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
+                <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <strong class="text-sm">2. Bukti Potong PPh (e-Bupot Unifikasi · PPh 21 · PPh 23 · PPh Final SBU)</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">PPh Final SBU: <strong>${rp(s.totPphFinal)}</strong> · PPh 21 Labour: <strong>${rp(s.totPph21)}</strong> · PPh 23 Jasa: <strong>${rp(s.totPph23)}</strong></div>
+                  </div>
+                  <button onclick="exportEbupotCSV()" class="no-print px-3.5 py-1.5 rounded-[8px] badge-lab font-semibold cursor-pointer">⬇ Export CSV e-Bupot Unifikasi</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse tabular">
+                    <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">Kode Objek</th><th class="p-3">Vendor &amp; Jenis PPh</th><th class="p-3 text-right">DPP</th><th class="p-3 text-right">Tarif</th><th class="p-3 text-right">PPh Dipotong</th><th class="p-3 text-right">No. e-Bupot</th></tr></thead>
+                    <tbody class="divide-y divide-[var(--outline-variant)]">
+                      ${s.taxWhtRows.map(r => `<tr>
+                        <td class="p-3 font-mono font-semibold whitespace-nowrap">${r.objCode}</td>
+                        <td class="p-3"><div class="font-semibold">${escHtml(r.vendorName)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${r.kind} · ${r.poNumber}</div></td>
+                        <td class="p-3 text-right font-mono">${rp(r.base)}</td>
+                        <td class="p-3 text-right font-mono">${pct(r.rate)}</td>
+                        <td class="p-3 text-right font-mono font-bold text-[var(--tertiary)]">${rp(r.wht)}</td>
+                        <td class="p-3 text-right font-mono text-[11px] whitespace-nowrap">${r.ebupot}</td>
+                      </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada potongan PPh.</td></tr>'}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Opsi Integrasi Eksternal (Mandiri vs API) -->
+              <div class="rounded-[14px] border border-[var(--outline-variant)] p-4 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <strong class="text-sm">3. Opsi Integrasi Eksternal (Mandiri di Aplikasi Ini + Siap Sambung API)</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">Secara default aplikasi bekerja 100% mandiri dengan Export File. Nyalakan saklar di bawah jika perusahaan sudah memakai Accurate, Mekari Jurnal, atau PJAP DJP.</div>
+                  </div>
+                  <div class="no-print flex flex-wrap gap-2">
+                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Format Accurate</button>
+                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer">⬇ Export Format Mekari Jurnal</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  ${[
+                    ['coretaxPjap',    'Coretax / e-Faktur DJP (via PJAP)', 'Kirim langsung via PJAP resmi (KlikPajak / OnlinePajak / Pajak.io)'],
+                    ['accurateOnline', 'Accurate Online API',               'Auto-push Jurnal Umum, Faktur Pembelian & Pelunasan ke Accurate'],
+                    ['mekariJurnal',   'Mekari Jurnal API',                 'Auto-sync Buku Kas, Biaya Overhead & Tagihan ke Mekari Jurnal']
+                  ].map(([k, t, d]) => `
+                    <label class="p-3.5 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] flex items-start justify-between gap-3 cursor-pointer">
+                      <div class="space-y-1">
+                        <div class="font-semibold">${t}</div>
+                        <div class="text-[11px] text-[var(--on-surface-variant)]">${d}</div>
+                        <span class="inline-block px-2 py-0.5 rounded-[5px] font-mono text-[10px] font-semibold ${state.integrations[k]?'st-ok':'badge-mix'}">${state.integrations[k]?'✓ API Tersambung (Simulasi)':'Mode Mandiri (Export File)'}</span>
+                      </div>
+                      <input type="checkbox" ${state.integrations[k]?'checked':''} onchange="toggleIntegration('${k}')" class="w-4 h-4 accent-[var(--primary)] mt-1 shrink-0 cursor-pointer" />
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+
     function render() {
       applyTheme();
       saveState();
@@ -3033,6 +3670,7 @@
       else if (state.view === 'matching') el.innerHTML = renderMatching();
       else if (state.view === 'catalog') el.innerHTML = renderCatalog();
       else if (state.view === 'vendors') el.innerHTML = renderVendors();
+      else if (state.view === 'finance') el.innerHTML = renderFinanceTax();
       else if (state.view === 'policy') el.innerHTML = renderPolicy();
       else if (state.view === 'portal') el.innerHTML = renderPortal();
       else el.innerHTML = renderRAB();
