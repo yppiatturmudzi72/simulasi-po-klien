@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pilihan Desain — Simulasi Aplikasi Purchase Order</title>
+  <title>Pilihan Desain · Simulasi Aplikasi Purchase Order</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Red+Hat+Text:wght@600;700&family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -20,7 +20,10 @@
     h1, h2 { text-wrap: balance; }
     .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: #005D42; color: #FFFFFF; font-size: 12px; font-weight: 600; }
     .skip-link:focus { left: 12px; }
-    @media (max-width: 640px) { main a { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; } }
+    a[href], button:not(:disabled), summary, [role="button"] { cursor: pointer; }
+    :disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+    a[href]:active, button:not(:disabled):active { transform: translateY(1px); }
+    @media (max-width: 768px) { main a, button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
   </style>
 </head>
