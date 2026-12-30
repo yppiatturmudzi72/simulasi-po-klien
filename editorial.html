@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LedgerFlow Editorial — Simulasi PO v2.0 (10 Layar · Monokrom 0px)</title>
+  <title>LedgerFlow Editorial · Simulasi PO v2.0 (10 Layar · Monokrom 0px)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* LedgerFlow Editorial V2.0 — Sharp Monochrome 0px Tokens */
+    /* LedgerFlow Editorial V2.0 · Sharp Monochrome 0px Tokens */
     .em-theme {
       --primary: #000000;
       --on-primary: #FFFFFF;
@@ -83,13 +83,17 @@
     .em-theme :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .em-theme h1, .em-theme h2 { text-wrap: balance; }
     .kpi-num { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(1.05rem, 1.45vw, 1.55rem); line-height: 1.15; font-weight: 700; }
-    .kpi-rp { font-size: 0.58em; font-weight: 600; opacity: 0.72; }
-    .kpi-sub { font-size: 11px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-rp { font-size: 0.58em; font-weight: 600; opacity: 0.86; }
+    .kpi-sub { font-size: 11px; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    a[href], button:not(:disabled), summary, select:not(:disabled), label[for], input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), [role="button"], [role="tab"], [role="switch"] { cursor: pointer; }
+    :disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+    button:not(:disabled):active { transform: translateY(1px); }
+    .em-theme :is(input, select, textarea) { border-color: var(--outline); }
     details.info-fold > summary { list-style: none; cursor: pointer; }
     details.info-fold > summary::-webkit-details-marker { display: none; }
     .skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 8px 14px; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 600; }
     .skip-link:focus { left: 12px; }
-    @media (max-width: 640px) { .em-theme button, .em-theme select { min-height: 40px; } }
+    @media (max-width: 768px) { .em-theme button, .em-theme select { min-height: 44px; } }
     @media (prefers-reduced-motion: reduce) { .surface-enter, *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
     @media print { .no-print { display: none !important; } body { background: white !important; color: black !important; } #modalBackdrop { position: static !important; background: transparent !important; padding: 0 !important; } }
   </style>
@@ -130,7 +134,7 @@
     </div>
   </header>
 
-  <!-- EDITORIAL TOP-NAVIGATION SHELL (No Left Sidebar — Clean Swiss Horizontal Nav!) -->
+  <!-- EDITORIAL TOP-NAVIGATION SHELL (No Left Sidebar · Clean Swiss Horizontal Nav!) -->
   <div id="app" class="flex flex-col pb-12">
     <header id="erpTopBar" class="no-print sticky top-0 z-20 bg-[#FFFFFF] border-b-2 border-[#18181B]">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -447,7 +451,7 @@
       approvals: [
         {
           id: 'APR-1', docType: 'PO', docRef: 'PO-2026-0843', poId: 'PO-843',
-          title: 'PO Jasa Penyambungan & Uji Tekan Pipa — CV Karya Teknik Mandiri',
+          title: 'PO Jasa Penyambungan & Uji Tekan Pipa · CV Karya Teknik Mandiri',
           amount: 19980000, rabImpactPct: 2.4, rabSafe: true, tier: 'Tier 1/2 · PM → Direktur',
           sla: '03j 40m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-28'
         },
@@ -459,7 +463,7 @@
         },
         {
           id: 'APR-3', docType: 'INVOICE_TERMIN', docRef: 'INV-2026-301', poId: 'PO-842',
-          title: 'Invoice Termin 1 (Progres BAST 1) — PT Bangun Jaya Perkasa',
+          title: 'Invoice Termin 1 (Progres BAST 1) · PT Bangun Jaya Perkasa',
           amount: 74950000, rabImpactPct: 0.0, rabSafe: true, tier: 'Tier 1/1 · Finance Controller',
           sla: '18j 00m tersisa', slaUrgent: false, status: 'PENDING', revisionNote: '', date: '2026-12-28'
         }
@@ -670,7 +674,7 @@
     function ownersOf(perm) { return RBAC_ROLES.filter(r => r.perms.includes(perm)).map(r => r.title).join(' / '); }
     function requirePerm(perm, actionName) {
       if (can(perm)) return true;
-      toast(`🔒 Akses RBAC Ditolak (${currentUser().title}): "${actionName}" khusus untuk ${ownersOf(perm)}.`, 'error');
+      toast(`Akses RBAC Ditolak (${currentUser().title}): "${actionName}" khusus untuk ${ownersOf(perm)}.`, 'error');
       return false;
     }
 
@@ -810,7 +814,7 @@
       const list = UOM_LIST.filter(u => !q || u.code.toLowerCase().includes(q) || u.label.toLowerCase().includes(q) || u.kw.includes(q));
       const rec = list.filter(u => u.types.includes(itemType));
       const oth = list.filter(u => !u.types.includes(itemType));
-      const row = (u) => `<button type="button" onmousedown="event.preventDefault(); pickUom(${idx},'${u.code}')" class="w-full px-2.5 py-1.5 text-left flex justify-between text-xs hover:bg-[var(--surface-container-low)] cursor-pointer ${cur===u.code?'badge-mat font-semibold':''}"><span><strong class="font-mono">${u.code}</strong> <span class="text-[var(--on-surface-variant)]">— ${u.label}</span></span>${cur===u.code?'<span>✓</span>':''}</button>`;
+      const row = (u) => `<button type="button" onmousedown="event.preventDefault(); pickUom(${idx},'${u.code}')" class="w-full px-2.5 py-1.5 text-left flex justify-between text-xs hover:bg-[var(--surface-container-low)] cursor-pointer ${cur===u.code?'badge-mat font-semibold':''}"><span><strong class="font-mono">${u.code}</strong> <span class="text-[var(--on-surface-variant)]">- ${u.label}</span></span>${cur===u.code?'<span>✓</span>':''}</button>`;
       let out = '';
       if (rec.length) out += `<div class="px-2.5 py-1 text-[10px] font-semibold uppercase bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]">Rekomendasi</div>` + rec.map(row).join('');
       if (oth.length) out += `<div class="px-2.5 py-1 text-[10px] font-semibold uppercase bg-[var(--surface-container-low)] text-[var(--on-surface-variant)]">Satuan Lainnya</div>` + oth.map(row).join('');
@@ -874,7 +878,7 @@
       else if (preset === 'KONTRAKTOR') state.policy = { requirePRBeforePO: false, hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true, enableDirectCash: true, enableFieldControls: true };
       else state.policy = { requirePRBeforePO: true, hardLockRab: true, threeWayMatch: true, kycSbuMandatory: true, retention5Pct: true, approvalMatrix: true, enableDirectCash: true, enableFieldControls: true };
       logAudit(`Policy Engine diubah ke preset ${preset}`);
-      toast(`Preset "${preset}" aktif — menu sidebar & aturan kontrol langsung menyesuaikan!`, 'success');
+      toast(`Preset "${preset}" aktif · menu sidebar & aturan kontrol langsung menyesuaikan!`, 'success');
       render();
     }
     function togglePolicyKey(k) {
@@ -921,13 +925,13 @@
       if (!v) return render();
       if (!v.pkp) {
         (state.draftPO.items || []).forEach(it => { it.vatCode = 'NONE'; });
-        toast(`Vendor ${v.name} berstatus Non-PKP — PPN seluruh baris otomatis diatur 0% sesuai aturan DJP.`, 'info');
+        toast(`Vendor ${v.name} berstatus Non-PKP · PPN seluruh baris otomatis diatur 0% sesuai aturan DJP.`, 'info');
       } else {
         (state.draftPO.items || []).forEach(it => {
           if (it.itemType !== 'LABOR' && it.vatCode === 'NONE') it.vatCode = 'PPN11';
           if (it.itemType === 'SERVICE' && v.whtDefault) it.whtCode = v.whtDefault;
         });
-        toast(`Vendor ${v.name} berstatus PKP (${v.sbuType}) — PPN 11% & PPh SBU disesuaikan otomatis.`, 'info');
+        toast(`Vendor ${v.name} berstatus PKP (${v.sbuType}) · PPN 11% & PPh SBU disesuaikan otomatis.`, 'info');
       }
       render();
     }
@@ -956,7 +960,7 @@
       const d = activeDraft();
       d.items = [];
       if (state.createMode === 'PR') d.title = ''; else d.sourcePrNumber = null;
-      toast(`Form ${state.createMode} dikosongkan — silakan tambah baris item dari awal.`, 'info');
+      toast(`Form ${state.createMode} dikosongkan · silakan tambah baris item dari awal.`, 'info');
       render();
     }
 
@@ -977,7 +981,7 @@
       if (state.policy.approvalMatrix) {
         state.approvals.unshift({
           id: 'APR-' + (state.approvals.length + 1), docType: 'PR', docRef: num, prId: id, poId: null,
-          title: `PR Internal — ${pr.title}`, amount: c.grandTotal,
+          title: `PR Internal · ${pr.title}`, amount: c.grandTotal,
           rabImpactPct: Number(((c.dpp / state.project.rabTotal) * 100).toFixed(1)), rabSafe: true,
           tier: 'Tier 1/1 · Project Manager', sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-28'
         });
@@ -1015,11 +1019,11 @@
 
     function openAttachmentModal(attId) {
       const a = state.attachments.find(x => x.id === attId); if (!a) return;
-      document.getElementById('modalTitle').textContent = `Lampiran — ${a.fileName}`;
+      document.getElementById('modalTitle').textContent = `Lampiran · ${a.fileName}`;
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = a.previewUrl
         ? `<div class="flex justify-center"><img src="${a.previewUrl}" class="max-h-[60vh] rounded-[12px] object-contain" /></div>`
-        : `<div class="rounded-[12px] border border-dashed border-[var(--outline-variant)] p-8 text-center text-[var(--on-surface-variant)]"><div class="font-mono font-bold text-sm text-[var(--on-surface)]">📎 ${escHtml(a.fileName)}</div><div class="mt-1">${a.docRef} · ${a.category} (${a.sizeKb} KB · ${fmtDate(a.date)})</div></div>`;
+        : `<div class="rounded-[12px] border border-dashed border-[var(--outline-variant)] p-8 text-center text-[var(--on-surface-variant)]"><div class="font-mono font-bold text-sm text-[var(--on-surface)]">${escHtml(a.fileName)}</div><div class="mt-1">${a.docRef} · ${a.category} (${a.sizeKb} KB · ${fmtDate(a.date)})</div></div>`;
       document.getElementById('modalBackdrop').classList.remove('hidden');
     }
 
@@ -1056,7 +1060,7 @@
       if (f && f.files && f.files.length) uploadAttachment(f, num, 'Struk Kasbon');
       state.approvals.unshift({
         id: 'APR-' + (state.approvals.length + 1), docType: 'KASBON', docRef: num, kasId: id, poId: null,
-        title: `Struk Kasbon Tunai (${tp}) — ${m} (${desc})`, amount: amt,
+        title: `Struk Kasbon Tunai (${tp}) · ${m} (${desc})`, amount: amt,
         rabImpactPct: Number(((amt / state.project.rabTotal) * 100).toFixed(2)), rabSafe: true,
         tier: 'Tier 1/1 · Project Manager', sla: '06j 00m tersisa', slaUrgent: false, status: 'PENDING', revisionNote: '', date: '2026-12-28'
       });
@@ -1085,7 +1089,7 @@
     function openOverheadModal(cpoId) {
       if (!requirePerm('MANAGE_OVERHEAD', 'Mencatat Biaya Overhead Proyek')) return;
       const cpo = clientPoById(cpoId);
-      document.getElementById('modalTitle').textContent = `Catat Biaya Overhead — ${cpo ? cpo.cpoNumber : state.project.code}`;
+      document.getElementById('modalTitle').textContent = `Catat Biaya Overhead · ${cpo ? cpo.cpoNumber : state.project.code}`;
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-3">
@@ -1190,9 +1194,9 @@
         id, cpoNumber: num, refSpk: spk, clientName: client, projectName: proj,
         date: '2026-12-29', contractValue: val, overheadPct: ovh, minMarginPct: mar,
         scopes: [
-          { id: id + '-S1', itemType: 'MATERIAL', desc: `Paket Pengadaan Material — ${proj}`, qty: 100, uom: 'UNIT', clientPrice: Math.round(matVal / 100), allocatedQty: 0, assignedPOs: [] },
-          { id: id + '-S2', itemType: 'SERVICE',  desc: `Paket Jasa Subkon / Instalasi — ${proj}`, qty: 1, uom: 'LS', clientPrice: srvVal, allocatedQty: 0, assignedPOs: [] },
-          { id: id + '-S3', itemType: 'LABOR',    desc: `Paket Tenaga Kerja Lapangan — ${proj}`, qty: 60, uom: 'HOK', clientPrice: Math.round(labVal / 60), allocatedQty: 0, assignedPOs: [] }
+          { id: id + '-S1', itemType: 'MATERIAL', desc: `Paket Pengadaan Material · ${proj}`, qty: 100, uom: 'UNIT', clientPrice: Math.round(matVal / 100), allocatedQty: 0, assignedPOs: [] },
+          { id: id + '-S2', itemType: 'SERVICE',  desc: `Paket Jasa Subkon / Instalasi · ${proj}`, qty: 1, uom: 'LS', clientPrice: srvVal, allocatedQty: 0, assignedPOs: [] },
+          { id: id + '-S3', itemType: 'LABOR',    desc: `Paket Tenaga Kerja Lapangan · ${proj}`, qty: 60, uom: 'HOK', clientPrice: Math.round(labVal / 60), allocatedQty: 0, assignedPOs: [] }
         ]
       });
       state.selectedClientPoId = id;
@@ -1210,7 +1214,7 @@
       const rem = Math.max(0, sc.qty - sc.allocatedQty);
       if (rem <= 0) return toast('Pekerjaan ini sudah terbagi penuh.', 'info');
       const defHpp = Math.round(sc.clientPrice * 0.78);
-      document.getElementById('modalTitle').textContent = `Bagi / Split Pekerjaan — ${cpo.cpoNumber}`;
+      document.getElementById('modalTitle').textContent = `Bagi / Split Pekerjaan · ${cpo.cpoNumber}`;
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-3.5 text-xs">
@@ -1256,7 +1260,7 @@
       const price = Math.max(1, Number(document.getElementById('spPrice').value) || 1);
       const v = vendorById(vId);
       if (state.policy.kycSbuMandatory && v.kyc !== 'VERIFIED') {
-        return toast(`🔒 Policy KYC/SBU Aktif: "${v.name}" belum Terverifikasi KYC! Pilih vendor lain atau verifikasi dulu di menu Vendor.`, 'error');
+        return toast(`Policy KYC/SBU Aktif: "${v.name}" belum Terverifikasi KYC! Pilih vendor lain atau verifikasi dulu di menu Vendor.`, 'error');
       }
       const vatCode = (!v.pkp || sc.itemType === 'LABOR') ? 'NONE' : 'PPN11';
       const whtCode = sc.itemType === 'MATERIAL' ? 'NONE' : (sc.itemType === 'LABOR' ? 'PPH21_TER' : v.whtDefault);
@@ -1305,7 +1309,7 @@
       if (state.policy.approvalMatrix) {
         state.approvals.unshift({
           id: 'APR-' + (state.approvals.length + 1), docType: 'PO', docRef: num, poId: id,
-          title: `Sub-PO Split (${cpo.cpoNumber}) — ${v.name}`, amount: c.grandTotal,
+          title: `Sub-PO Split (${cpo.cpoNumber}) · ${v.name}`, amount: c.grandTotal,
           rabImpactPct: Number(((c.dpp / state.project.rabTotal) * 100).toFixed(1)), rabSafe: true,
           tier: c.grandTotal > 20000000 ? 'Tier 1/2 · PM → Direktur' : 'Tier 1/1 · Project Manager',
           sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-29'
@@ -1317,7 +1321,7 @@
       toast(
         mAfter.marginSafe
           ? `Sub-PO ${num} diterbitkan ke ${v.name}! Estimasi Margin proyek: ${pct(mAfter.marginPct)}.`
-          : `Sub-PO ${num} diterbitkan, namun ⚠ Margin proyek turun ke ${pct(mAfter.marginPct)} (di bawah target ${cpo.minMarginPct}%)!`,
+          : `Sub-PO ${num} diterbitkan, namun Perhatian: Margin proyek turun ke ${pct(mAfter.marginPct)} (di bawah target ${cpo.minMarginPct}%)!`,
         mAfter.marginSafe ? 'success' : 'warn'
       );
       render();
@@ -1358,7 +1362,7 @@
       const po = poById(poId);
       const workItems = po.items.filter(i => i.itemType === 'LABOR' || i.itemType === 'SERVICE');
       if (!workItems.length) return toast('PO ini tidak memiliki item Jasa/Labour.', 'warn');
-      document.getElementById('modalTitle').textContent = `Log Kerja Harian — ${po.poNumber}`;
+      document.getElementById('modalTitle').textContent = `Log Kerja Harian · ${po.poNumber}`;
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-3">
@@ -1386,7 +1390,7 @@
       if (!it) return;
       it.received = Math.min(it.qty, it.received + (it.itemType === 'LABOR' ? workers : 0));
       state.dailyLogs.unshift({ id: 'DL-' + (state.dailyLogs.length + 1), date: dt, poId: po.id, poNumber: po.poNumber, itemDesc: it.desc, workers, note });
-      logAudit(`Daily Log ${po.poNumber}: ${workers} org hadir (${it.desc}) — otomatis masuk realisasi Timesheet`);
+      logAudit(`Daily Log ${po.poNumber}: ${workers} org hadir (${it.desc}) · otomatis masuk realisasi Timesheet`);
       closeModal();
       toast(`Log harian tercatat & otomatis diakumulasi ke Timesheet (${it.received}/${it.qty} ${it.uom})!`, 'success');
       render();
@@ -1396,7 +1400,7 @@
       if (!requirePerm('RECEIVE_GRN', 'Mencatat Pengambilan Barang Pegawai (Material Out)')) return;
       const cat = state.catalog.find(x => x.sku === sku);
       if (!cat || cat.stock <= 0) return toast('Stok gudang kosong.', 'warn');
-      document.getElementById('modalTitle').textContent = `Serah Terima Barang (Material Out) — ${cat.name}`;
+      document.getElementById('modalTitle').textContent = `Serah Terima Barang (Material Out) · ${cat.name}`;
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-3">
@@ -1443,18 +1447,18 @@
       if (!requirePerm('CREATE_PO', 'Mengajukan Purchase Order Baru')) return;
       const d = state.draftPO;
       if (state.policy.requirePRBeforePO && !d.sourcePrNumber) {
-        return toast('🔒 Aturan "Wajib PR Sebelum PO" aktif — konversi dari PR yang disetujui atau buat PR dulu di tab 1.', 'error');
+        return toast('Aturan "Wajib PR Sebelum PO" aktif · konversi dari PR yang disetujui atau buat PR dulu di tab 1.', 'error');
       }
       if (!d.items.length) return toast('Tambahkan minimal 1 item.', 'error');
       const v = vendorById(d.vendorId);
       if (state.policy.kycSbuMandatory && v.kyc !== 'VERIFIED') {
-        return toast(`🔒 Policy KYC/SBU Aktif: "${v.name}" belum berstatus KYC Terverifikasi!`, 'error');
+        return toast(`Policy KYC/SBU Aktif: "${v.name}" belum berstatus KYC Terverifikasi!`, 'error');
       }
       const c = calcPO(d);
       const cats = state.project.categories;
       const sisa = state.project.rabTotal - Object.values(cats).reduce((s, x) => s + x.committed + x.spent, 0);
       if (state.policy.hardLockRab && c.dpp > sisa) {
-        return toast(`🔒 Hard-Lock RAB Aktif: Nilai PO (${rp(c.dpp)}) melebihi sisa RAB (${rp(sisa)})!`, 'error');
+        return toast(`Hard-Lock RAB Aktif: Nilai PO (${rp(c.dpp)}) melebihi sisa RAB (${rp(sisa)})!`, 'error');
       }
       const types = [...new Set(d.items.map(i => i.itemType))];
       const poType = types.length > 1 ? 'MIXED' : types[0];
@@ -1474,7 +1478,7 @@
       if (state.policy.approvalMatrix) {
         state.approvals.unshift({
           id: 'APR-' + (state.approvals.length + 1), docType: 'PO', docRef: num, poId: id,
-          title: `PO ${poType} Baru — ${v.name}`, amount: c.grandTotal,
+          title: `PO ${poType} Baru · ${v.name}`, amount: c.grandTotal,
           rabImpactPct: Number(((c.dpp / state.project.rabTotal) * 100).toFixed(1)), rabSafe: true,
           tier: c.grandTotal > 20000000 ? 'Tier 1/2 · PM → Direktur' : 'Tier 1/1 · Project Manager',
           sla: '04j 00m tersisa', slaUrgent: true, status: 'PENDING', revisionNote: '', date: '2026-12-28'
@@ -1514,7 +1518,7 @@
       if (stage === 1) { po.bast1Approved = true; logAudit(`BAST 1 (PHO) ${po.poNumber} disetujui oleh ${currentUser().name}`); toast(`BAST 1 (PHO) ${po.poNumber} disetujui!`, 'success'); }
       else {
         po.bast2Approved = true; po.retentionReleased = true;
-        logAudit(`BAST 2 (FHO) ${po.poNumber} disetujui — Retensi 5% siap dicairkan!`);
+        logAudit(`BAST 2 (FHO) ${po.poNumber} disetujui · Retensi 5% siap dicairkan!`);
         toast(`BAST 2 (FHO) disetujui! Retensi 5% pada ${po.poNumber} kini terbuka untuk pencairan.`, 'success');
       }
       render();
@@ -1525,10 +1529,10 @@
       const inv = state.invoices.find(x => x.id === invId); if (!inv) return;
       const po = poById(inv.poId);
       if (po && po.qcStatus === 'NEEDS_REWORK') {
-        return toast(`🔒 Pembayaran Ditahan (Punch List QC): Selesaikan temuan QC pada ${po.poNumber} di menu Penerimaan dulu!`, 'error');
+        return toast(`Pembayaran Ditahan (Punch List QC): Selesaikan temuan QC pada ${po.poNumber} di menu Penerimaan dulu!`, 'error');
       }
       if (state.policy.threeWayMatch && inv.matchStatus !== 'MATCHED') {
-        return toast('🔒 Policy 3-Way Match Aktif: Tidak dapat melunasi tagihan yang masih Selisih (Mismatch)!', 'error');
+        return toast('Policy 3-Way Match Aktif: Tidak dapat melunasi tagihan yang masih Selisih (Mismatch)!', 'error');
       }
       inv.payStatus = 'PAID';
       inv.ebupot = `EBUPOT/2026/12/${String(state.seqInv++).padStart(4, '0')}`;
@@ -1543,7 +1547,7 @@
       inv.billedBase = inv.receivedBase;
       inv.matchStatus = 'MATCHED';
       logAudit(`Rekonsiliasi 3-Way Match ${inv.invNumber} disesuaikan ke realisasi ${rp(inv.receivedBase)}`);
-      toast(`Tagihan disesuaikan ke realisasi lapangan — status kini COCOK (3-Way Match)!`, 'success');
+      toast(`Tagihan disesuaikan ke realisasi lapangan · status kini COCOK (3-Way Match)!`, 'success');
       render();
     }
 
@@ -1625,7 +1629,7 @@
                 ${RBAC_PERMS.map(p => `
                   <tr>
                     <td class="p-2.5 font-medium">${p.label}</td>
-                    ${RBAC_ROLES.map(r => `<td class="p-2.5 text-center">${r.perms.includes(p.id) ? '<span class="px-1.5 py-0.5 rounded-[6px] st-ok font-mono font-bold">✓</span>' : '<span class="text-[var(--on-surface-variant)]">—</span>'}</td>`).join('')}
+                    ${RBAC_ROLES.map(r => `<td class="p-2.5 text-center">${r.perms.includes(p.id) ? '<span class="px-1.5 py-0.5 rounded-[6px] st-ok font-mono font-bold">✓</span>' : '<span class="text-[var(--on-surface-variant)]">-</span>'}</td>`).join('')}
                   </tr>
                 `).join('')}
               </tbody>
@@ -1644,7 +1648,7 @@
       document.getElementById('modalPrintBtn').classList.add('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-2">
-          ${state.auditLogs.map(l => `<div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3 flex justify-between gap-3"><div><strong>${l.actor}</strong> — ${l.text}</div><span class="font-mono text-[11px] text-[var(--on-surface-variant)] shrink-0">${l.at}</span></div>`).join('')}
+          ${state.auditLogs.map(l => `<div class="rounded-[10px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] p-3 flex justify-between gap-3"><div><strong>${l.actor}</strong> · ${l.text}</div><span class="font-mono text-[11px] text-[var(--on-surface-variant)] shrink-0">${l.at}</span></div>`).join('')}
         </div>
       `;
       document.getElementById('modalBackdrop').classList.remove('hidden');
@@ -1652,7 +1656,7 @@
 
     function openPrintPO(poId) {
       const po = poById(poId); const v = vendorById(po.vendorId); const c = calcPO(po);
-      document.getElementById('modalTitle').textContent = `Cetak Purchase Order — ${po.poNumber}`;
+      document.getElementById('modalTitle').textContent = `Cetak Purchase Order · ${po.poNumber}`;
       document.getElementById('modalPrintBtn').classList.remove('hidden');
       document.getElementById('modalBody').innerHTML = `
         <div class="space-y-4 tabular">
@@ -1797,7 +1801,7 @@
                 </div>
                 <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-4 space-y-2 text-xs">
                   <div class="font-mono text-[10px] font-semibold text-[var(--primary)]">AKUN TERPILIH</div>
-                  <div class="font-semibold text-sm">${sel.title} — ${sel.name}</div>
+                  <div class="font-semibold text-sm">${sel.title} · ${sel.name}</div>
                   <div class="text-[var(--success)] text-[11px]">✓ Diizinkan: ${sel.canTxt}</div>
                   <div class="text-[var(--error)] text-[11px]">✕ Dibatasi: ${sel.blockTxt}</div>
                 </div>
@@ -1956,7 +1960,7 @@
                 <label class="no-print px-2.5 py-1 rounded-[8px] badge-mat font-semibold cursor-pointer">+ Upload Struk<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${state.project.code}','Struk Proyek')" /></label>
               </div>
               <div class="space-y-1.5 max-h-48 overflow-y-auto">
-                ${state.attachments.map(a => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex justify-between items-center gap-2"><div class="truncate"><strong class="font-mono">📎 ${escHtml(a.fileName)}</strong> <span class="text-[var(--on-surface-variant)]">· ${a.docRef} (${a.category})</span></div><button onclick="openAttachmentModal('${a.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] font-semibold cursor-pointer shrink-0">Lihat</button></div>`).join('')}
+                ${state.attachments.map(a => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex justify-between items-center gap-2"><div class="truncate"><strong class="font-mono">${escHtml(a.fileName)}</strong> <span class="text-[var(--on-surface-variant)]">· ${a.docRef} (${a.category})</span></div><button onclick="openAttachmentModal('${a.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] font-semibold cursor-pointer shrink-0">Lihat</button></div>`).join('')}
               </div>
             </div>
           </section>
@@ -1964,11 +1968,11 @@
           <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
             <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
               <h3 class="font-semibold text-sm">Rekap Serah Terima Barang Pegawai (${state.materialHandovers.length})</h3>
-              ${state.materialHandovers.map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> — <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Alat Pinjaman]</span>' : ''}</div>`).join('')}
+              ${state.materialHandovers.map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> · <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Alat Pinjaman]</span>' : ''}</div>`).join('')}
             </div>
             <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
               <h3 class="font-semibold text-sm">Rekap Log Kerja Harian Lapangan (${state.dailyLogs.length})</h3>
-              ${state.dailyLogs.map(dl => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> — ${escHtml(dl.itemDesc)}: <strong>${dl.workers} org hadir</strong> (${escHtml(dl.note)})</div>`).join('')}
+              ${state.dailyLogs.map(dl => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> · ${escHtml(dl.itemDesc)}: <strong>${dl.workers} org hadir</strong> (${escHtml(dl.note)})</div>`).join('')}
             </div>
           </section>
         </div>
@@ -2032,7 +2036,7 @@
 
           ${!canSplit ? `
             <div class="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/60 p-3 flex flex-wrap justify-between items-center gap-2 text-[var(--on-warning-container)]">
-              <div><strong>🔒 Info RBAC:</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>. Anda dapat memantau profit &amp; overhead, namun untuk memecah PO Masuk ke Vendor gunakan peran <strong>Staf Pengadaan</strong> atau <strong>PM / Direktur</strong>.</div>
+              <div><strong>Info RBAC:</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>. Anda dapat memantau profit &amp; overhead, namun untuk memecah PO Masuk ke Vendor gunakan peran <strong>Staf Pengadaan</strong> atau <strong>PM / Direktur</strong>.</div>
               <button onclick="loginAs('PROCUREMENT'); openScreenView('client_po');" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer shrink-0">Ganti ke Staf Pengadaan</button>
             </div>
           ` : ''}
@@ -2194,7 +2198,7 @@
                         <div class="font-semibold truncate mt-0.5">${escHtml(v.name)}</div>
                         <div class="text-[11px] text-[var(--on-surface-variant)]">${p.items.length} baris item · DPP ${rp(c.dpp)}</div>
                       </div>
-                      <button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer shrink-0">🖨 PO</button>
+                      <button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer shrink-0">PO</button>
                     </div>
                   `;
                 }).join('') : `<div class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada Sub-PO yang diterbitkan. Klik <strong>Bagi / Split ke Vendor</strong> di tabel kiri untuk membagi pekerjaan!</div>`}
@@ -2218,10 +2222,10 @@
 
           ${state.prs.filter(p => p.status === 'APPROVED').length ? `
             <div class="rounded-[14px] border border-[var(--secondary)]/30 bg-[var(--secondary-container)]/40 p-4 space-y-2 text-xs">
-              <div class="font-semibold text-[var(--on-secondary-container)]">PR Sudah Disetujui — Siap Dikonversi 1-Klik Jadi PO:</div>
+              <div class="font-semibold text-[var(--on-secondary-container)]">PR Sudah Disetujui · Siap Dikonversi 1-Klik Jadi PO:</div>
               ${state.prs.filter(p => p.status === 'APPROVED').map(pr => `
                 <div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-3 flex flex-wrap justify-between items-center gap-2">
-                  <div><strong class="font-mono">${pr.prNumber}</strong> — ${escHtml(pr.title)} <span class="text-[var(--on-surface-variant)] font-mono">(${rp(calcPO(pr).grandTotal)})</span></div>
+                  <div><strong class="font-mono">${pr.prNumber}</strong> · ${escHtml(pr.title)} <span class="text-[var(--on-surface-variant)] font-mono">(${rp(calcPO(pr).grandTotal)})</span></div>
                   <button onclick="convertPRToPO('${pr.id}')" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">Konversi PR Jadi PO →</button>
                 </div>
               `).join('')}
@@ -2232,14 +2236,14 @@
             <!-- Left Queue List (7 col) -->
             <div class="lg:col-span-7 space-y-2.5">
               ${state.approvals.map(a => `
-                <div onclick="state.selectedApprovalId='${a.id}'; render();" class="rounded-[14px] border p-4 cursor-pointer transition-colors duration-[120ms] ${sel && sel.id===a.id ? 'border-[var(--primary)] bg-[var(--surface-container-low)] ring-1 ring-[var(--primary)]' : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)]'}">
+                <button type="button" onclick="state.selectedApprovalId='${a.id}'; render();" class="w-full text-left rounded-[14px] border p-4 transition-colors duration-[120ms] ${sel && sel.id===a.id ? 'border-[var(--primary)] bg-[var(--surface-container-low)] ring-1 ring-[var(--primary)]' : 'border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)]'}">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="px-2 py-0.5 rounded-[6px] ${a.docType==='PO'?'badge-mat':a.docType==='ADDENDUM_RAB'?'badge-lab':'badge-srv'} font-mono text-[10px] font-semibold">${a.docType}</span>
                       <strong class="font-mono text-xs">${a.docRef}</strong>
                       ${badgeSt(a.status)}
                     </div>
-                    <span class="px-2 py-0.5 rounded-[6px] ${a.slaUrgent && a.status==='PENDING' ? 'st-warn' : 'st-mut'} font-mono text-[11px] font-semibold">⏱ ${a.sla}</span>
+                    <span class="px-2 py-0.5 rounded-[6px] ${a.slaUrgent && a.status==='PENDING' ? 'st-warn' : 'st-mut'} font-mono text-[11px] font-semibold">SLA ${a.sla}</span>
                   </div>
                   <div class="font-semibold text-[13px] mt-2">${a.title}</div>
                   <div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-[var(--outline-variant)]/70 text-[11px] text-[var(--on-surface-variant)]">
@@ -2249,7 +2253,7 @@
                       <strong class="font-mono text-xs text-[var(--on-surface)] tabular">${rp(a.amount)}</strong>
                     </div>
                   </div>
-                </div>
+                </button>
               `).join('')}
             </div>
 
@@ -2404,7 +2408,7 @@
                           <td class="p-3 whitespace-nowrap">${badgeSt(p.status)}</td>
                           <td class="p-3 text-right font-mono text-[11px] whitespace-nowrap"><div class="text-[var(--primary)]">+${rp(c.vat)}</div><div class="text-[var(--tertiary)]">-${rp(c.wht)}</div></td>
                           <td class="p-3 text-right font-mono font-semibold whitespace-nowrap">${rp(c.grandTotal)}</td>
-                          <td class="p-3 text-right whitespace-nowrap"><button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] font-semibold cursor-pointer">🖨 Cetak PO</button></td>
+                          <td class="p-3 text-right whitespace-nowrap"><button onclick="openPrintPO('${p.id}')" class="px-2.5 py-1 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] hover:border-[var(--primary)] font-semibold cursor-pointer">Cetak PO</button></td>
                         </tr>
                       `;
                     }).join('')}
@@ -2443,7 +2447,7 @@
           ${needsRoleSwitch ? `
             <div class="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning-container)]/60 p-3.5 flex flex-wrap justify-between items-center gap-3 text-[var(--on-warning-container)]">
               <div>
-                <strong>🔒 Info Hak Akses (RBAC):</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>.
+                <strong>Info Hak Akses (RBAC):</strong> Anda sedang login sebagai <strong>${currentUser().title}</strong>.
                 Anda tetap bisa melihat form ${isPR ? 'PR' : 'PO'} ini, namun untuk menyimpan &amp; mengajukan ${isPR ? 'PR' : 'PO'} gunakan peran <strong>${isPR ? 'Pengawas Lapangan atau Staf Pengadaan' : 'Staf Pengadaan'}</strong>.
               </div>
               <div class="flex flex-wrap gap-2 shrink-0">
@@ -2667,7 +2671,7 @@
                       </div>
                     `).join('')}
                   </div>
-                  ${state.materialHandovers.length ? `<div class="pt-2 border-t border-[var(--outline-variant)] space-y-1">${state.materialHandovers.slice(0,3).map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> — <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Pinjaman Alat]</span>' : ''}</div>`).join('')}</div>` : ''}
+                  ${state.materialHandovers.length ? `<div class="pt-2 border-t border-[var(--outline-variant)] space-y-1">${state.materialHandovers.slice(0,3).map(h => `<div class="text-[var(--on-surface-variant)]"><span class="font-mono">${fmtDate(h.date)}</span> · <strong class="text-[var(--on-surface)]">${escHtml(h.takenBy)}</strong> ambil <strong>${h.qty} ${h.uom} ${escHtml(h.itemName)}</strong> (${escHtml(h.purpose)})${h.isTool ? ' <span class="text-[var(--tertiary)] font-semibold">[Pinjaman Alat]</span>' : ''}</div>`).join('')}</div>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -2685,15 +2689,15 @@
                       <div class="flex justify-between"><span>BAST 1 (PHO · Serah Terima Awal)</span><strong>${p.bast1Approved ? '<span class="text-[var(--success)]">✓ Disetujui</span>' : '<span class="text-[var(--warning)]">Menunggu</span>'}</strong></div>
                       <div class="flex justify-between"><span>BAST 2 (FHO · Akhir Pemeliharaan)</span><strong>${p.bast2Approved ? '<span class="text-[var(--success)]">✓ Disetujui</span>' : '<span class="text-[var(--on-surface-variant)]">Belum</span>'}</strong></div>
                       <div class="flex justify-between"><span>Retensi 5% (${rp(c.retention)})</span><strong class="font-mono ${p.retentionReleased?'text-[var(--success)]':'text-[var(--tertiary)]'}">${p.retentionReleased ? '✓ Siap Dicairkan' : 'Ditahan s/d BAST 2'}</strong></div>
-                      <div class="flex justify-between"><span>Mutu QC &amp; Punch List</span><strong>${p.qcStatus==='NEEDS_REWORK'?'<span class="text-[var(--error)]">⚠ Punch List (Tahan Bayar)</span>':'<span class="text-[var(--success)]">✓ Lolos QC</span>'}</strong></div>
+                      <div class="flex justify-between"><span>Mutu QC &amp; Punch List</span><strong>${p.qcStatus==='NEEDS_REWORK'?'<span class="text-[var(--error)]">Perhatian: Punch List (Tahan Bayar)</span>':'<span class="text-[var(--success)]">✓ Lolos QC</span>'}</strong></div>
                       ${p.qcNote ? `<div class="text-[11px] text-[var(--on-surface-variant)] pt-1 border-t border-[var(--outline-variant)]/60">Catatan QC: ${escHtml(p.qcNote)}</div>` : ''}
                     </div>
                     <div class="flex flex-wrap gap-2">
                       ${!p.bast1Approved ? `<button onclick="approveBAST('${p.id}',1)" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--secondary)] text-[var(--on-secondary)] font-semibold cursor-pointer">✓ Sahkan BAST 1</button>` : ''}
                       ${p.bast1Approved && !p.bast2Approved ? `<button onclick="approveBAST('${p.id}',2)" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Sahkan BAST 2 &amp; Cairkan Retensi</button>` : ''}
                       ${state.policy.enableFieldControls ? `
-                        <button onclick="setQcStatus('${p.id}','${p.qcStatus==='NEEDS_REWORK'?'PASSED':'NEEDS_REWORK'}')" class="px-3 py-1.5 rounded-[8px] ${p.qcStatus==='NEEDS_REWORK'?'st-ok':'st-warn'} font-semibold cursor-pointer">${p.qcStatus==='NEEDS_REWORK'?'✓ Tandai Lolos QC':'⚠ Catat Punch List'}</button>
-                        <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📷 Foto QC<input type="file" accept="image/*" class="hidden" onchange="uploadAttachment(this,'${p.poNumber}','Foto QC / BAST')" /></label>
+                        <button onclick="setQcStatus('${p.id}','${p.qcStatus==='NEEDS_REWORK'?'PASSED':'NEEDS_REWORK'}')" class="px-3 py-1.5 rounded-[8px] ${p.qcStatus==='NEEDS_REWORK'?'st-ok':'st-warn'} font-semibold cursor-pointer">${p.qcStatus==='NEEDS_REWORK'?'✓ Tandai Lolos QC':'Perhatian: Catat Punch List'}</button>
+                        <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Foto QC<input type="file" accept="image/*" class="hidden" onchange="uploadAttachment(this,'${p.poNumber}','Foto QC / BAST')" /></label>
                       ` : ''}
                     </div>
                   </article>
@@ -2726,7 +2730,7 @@
             ${state.policy.enableFieldControls ? `
               <div class="rounded-[14px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)]/50 p-4 space-y-2">
                 <strong class="text-sm">Riwayat Log Kerja Harian (Auto-Akumulasi ke Timesheet)</strong>
-                ${state.dailyLogs.map(dl => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex flex-wrap justify-between gap-2"><div><span class="font-mono font-semibold">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> (${escHtml(dl.itemDesc)}) — ${escHtml(dl.note)}</div><span class="px-2 py-0.5 rounded-[6px] badge-lab font-mono font-semibold">${dl.workers} org hadir</span></div>`).join('')}
+                ${state.dailyLogs.map(dl => `<div class="rounded-[10px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] p-2.5 flex flex-wrap justify-between gap-2"><div><span class="font-mono font-semibold">${fmtDate(dl.date)}</span> · <strong>${dl.poNumber}</strong> (${escHtml(dl.itemDesc)}) · ${escHtml(dl.note)}</div><span class="px-2 py-0.5 rounded-[6px] badge-lab font-mono font-semibold">${dl.workers} org hadir</span></div>`).join('')}
               </div>
             ` : ''}
           `}
@@ -2766,7 +2770,7 @@
                   </div>
                   <div class="flex flex-wrap justify-between items-center gap-2">
                     <div class="font-mono text-[11px] text-[var(--on-surface-variant)]">
-                      ${inv.ebupot ? `<span class="text-[var(--success)] font-semibold">✓ e-Bupot Terbit: ${inv.ebupot}</span>` : diff !== 0 ? `<span class="text-[var(--error)] font-semibold">⚠ Selisih ${rp(diff)} antara tagihan &amp; realisasi lapangan</span>` : 'Siap dilunasi sesuai 3-Way Match'}
+                      ${inv.ebupot ? `<span class="text-[var(--success)] font-semibold">✓ e-Bupot Terbit: ${inv.ebupot}</span>` : diff !== 0 ? `<span class="text-[var(--error)] font-semibold">Perhatian: Selisih ${rp(diff)} antara tagihan &amp; realisasi lapangan</span>` : 'Siap dilunasi sesuai 3-Way Match'}
                     </div>
                     <div class="flex gap-2">
                       ${inv.matchStatus === 'MISMATCH' ? `<button onclick="resolveMismatch('${inv.id}')" class="px-3.5 py-2 rounded-[8px] st-warn font-semibold cursor-pointer">Sesuaikan ke Realisasi</button>` : ''}
@@ -2846,14 +2850,14 @@
       `;
     }
 
-    // LAYAR 9: MODUL 0 — POLICY ENGINE (3 PRESET + DYNAMIC SIDEBAR)
+    // LAYAR 9: MODUL 0 · POLICY ENGINE (3 PRESET + DYNAMIC SIDEBAR)
     function renderPolicy() {
       const p = state.policy;
       const sw = (k, title, desc) => `
-        <div onclick="togglePolicyKey('${k}')" class="rounded-[12px] border ${p[k]?'border-[var(--primary)]':'border-[var(--outline-variant)]'} bg-[var(--surface-container-low)]/60 p-4 flex items-center justify-between gap-4 cursor-pointer">
-          <div><div class="font-semibold text-xs">${title}</div><div class="text-[11px] text-[var(--on-surface-variant)] mt-0.5">${desc}</div></div>
-          <div class="switch-track ${p[k]?'on':''}"><div class="switch-thumb"></div></div>
-        </div>
+        <button type="button" role="switch" aria-checked="${p[k]?'true':'false'}" onclick="togglePolicyKey('${k}')" class="w-full text-left rounded-[12px] border ${p[k]?'border-[var(--primary)]':'border-[var(--outline-variant)]'} bg-[var(--surface-container-low)]/60 p-4 flex items-center justify-between gap-4">
+          <span><span class="block font-semibold text-xs">${title}</span><span class="block text-[11px] text-[var(--on-surface-variant)] mt-0.5">${desc}</span></span>
+          <span class="switch-track ${p[k]?'on':''}" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </button>
       `;
       return `
         <div class="space-y-6 text-xs">
@@ -2902,7 +2906,7 @@
           <div class="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--outline-variant)] pb-4">
             <div>
               <span class="font-mono text-[11px] text-[var(--primary)] font-semibold">RUANG KERJA EKSTERNAL TERISOLASI (TANPA SIDEBAR ERP)</span>
-              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">${tab === 'mitra' ? 'PORTAL VENDOR — PT BANGUN JAYA PERKASA' : 'PORTAL KLIEN PROYEK — VERIFIKASI BAST'}</h1>
+              <h1 class="font-display text-3xl font-bold tracking-tight mt-0.5">${tab === 'mitra' ? 'PORTAL VENDOR · PT BANGUN JAYA PERKASA' : 'PORTAL KLIEN PROYEK · VERIFIKASI BAST'}</h1>
             </div>
             <div class="inline-flex rounded-[10px] p-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] font-semibold">
               <button onclick="state.portalTab='mitra'; loginAs('MITRA');" class="px-3.5 py-1.5 rounded-[8px] cursor-pointer ${tab==='mitra'?'bg-[var(--primary)] text-[var(--on-primary)]':'text-[var(--on-surface-variant)]'}">1. Portal Vendor</button>
@@ -2922,11 +2926,11 @@
                       <div class="text-[var(--on-surface-variant)] mt-1 font-mono">Nilai PO: <strong>${rp(c.grandTotal)}</strong> · Retensi 5%: ${rp(c.retention)}</div>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                      <button onclick="openPrintPO('${po.id}')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">🖨 Cetak PO</button>
+                      <button onclick="openPrintPO('${po.id}')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Cetak PO</button>
                       ${!po.mitraConfirmed ? `<button onclick="mitraConfirmPO('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">✓ Konfirmasi PO</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-ok font-semibold">✓ PO Dikonfirmasi</span>'}
-                      ${!po.sjSent ? `<button onclick="mitraSendSJ('${po.id}')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">🚚 Kirim Surat Jalan</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-info font-semibold">✓ SJ Terkirim</span>'}
+                      ${!po.sjSent ? `<button onclick="mitraSendSJ('${po.id}')" class="px-3 py-1.5 rounded-[8px] badge-srv font-semibold cursor-pointer">Kirim Surat Jalan</button>` : '<span class="px-2.5 py-1.5 rounded-[8px] st-info font-semibold">✓ SJ Terkirim</span>'}
                       <button onclick="mitraSubmitTerminInv('${po.id}')" class="px-3 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">+ Ajukan Invoice Termin</button>
-                      <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">📎 Upload Struk / SJ<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${po.poNumber}','Lampiran Vendor')" /></label>
+                      <label class="px-3 py-1.5 rounded-[8px] border border-dashed border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer">Upload Struk / SJ<input type="file" multiple accept="image/*,.pdf" class="hidden" onchange="uploadAttachment(this,'${po.poNumber}','Lampiran Vendor')" /></label>
                     </div>
                   </div>
                 `;
@@ -3085,7 +3089,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-2 py-0.5 rounded-[6px] bg-[var(--primary)] text-[var(--on-primary)] font-mono text-[11px] font-semibold">RBAC · ${u.initials}</span>
             <strong>${u.name}</strong>
-            <span class="text-[var(--on-surface-variant)]">(${u.title}) — ${u.canTxt}</span>
+            <span class="text-[var(--on-surface-variant)]">(${u.title}) · ${u.canTxt}</span>
           </div>
           <button onclick="openRbacMatrixModal()" class="px-2.5 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-semibold cursor-pointer shrink-0">Matriks RBAC</button>
         </div>
@@ -3156,7 +3160,7 @@
         const pName = p.clientName;
         if (!p.isInternal && p.contractValue > 0) {
           revTotal += p.contractValue;
-          pushJournal(p.date || '2026-12-15', p.code || p.cpoNumber, pName, `Pengakuan Kontrak / PO Masuk — ${p.projectName}`, [
+          pushJournal(p.date || '2026-12-15', p.code || p.cpoNumber, pName, `Pengakuan Kontrak / PO Masuk · ${p.projectName}`, [
             { coa: '1102', name: 'Piutang Usaha Klien', debit: p.contractValue, credit: 0 },
             { coa: '4101', name: 'Pendapatan Kontrak Proyek', debit: 0, credit: p.contractValue }
           ]);
@@ -3191,7 +3195,7 @@
         if (whtR > 0) jLines.push({ coa: '2102', name: 'Utang Pajak PPh (21/23/Final)', debit: 0, credit: whtR });
         if (retHeld > 0) jLines.push({ coa: '2103', name: 'Utang Retensi 5% Vendor', debit: 0, credit: retHeld });
         jLines.push({ coa: '2101', name: 'Utang Usaha Vendor', debit: 0, credit: apNet });
-        pushJournal(p.date, p.poNumber, prj.clientName, `Pengakuan PO ${p.poType} — ${v.name}`, jLines);
+        pushJournal(p.date, p.poNumber, prj.clientName, `Pengakuan PO ${p.poType} · ${v.name}`, jLines);
 
         if (p.dpPaid > 0) {
           cashLedger.push({ date: p.date, ref: `DP-${p.poNumber}`, party: v.name, desc: `Pembayaran DP PO ${p.poNumber}`, cashIn: 0, cashOut: p.dpPaid });
@@ -3245,7 +3249,7 @@
         const paidNet = Math.max(0, Math.round(inv.billedBase + inv.vatAmt - inv.whtAmt - inv.retentionAmt - inv.dpDeducted));
         if (paidNet > 0) {
           cashLedger.push({ date: inv.date, ref: inv.invNumber, party: v.name, desc: `Pelunasan ${inv.termin} (${inv.ebupot || 'Lunas'})`, cashIn: 0, cashOut: paidNet });
-          pushJournal(inv.date, inv.invNumber, prj.clientName, `Pelunasan Invoice ${inv.invNumber} — ${v.name}`, [
+          pushJournal(inv.date, inv.invNumber, prj.clientName, `Pelunasan Invoice ${inv.invNumber} · ${v.name}`, [
             { coa: '2101', name: 'Utang Usaha Vendor', debit: paidNet, credit: 0 },
             { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: paidNet }
           ]);
@@ -3259,12 +3263,12 @@
         ovhTotal += o.amount;
         if (o.status === 'PAID') {
           cashLedger.push({ date: o.date, ref: o.code, party: o.category, desc: `Overhead Lunas: ${o.desc}`, cashIn: 0, cashOut: o.amount });
-          pushJournal(o.date, o.code, prj.clientName, `Biaya Overhead Lunas — ${o.desc}`, [
+          pushJournal(o.date, o.code, prj.clientName, `Biaya Overhead Lunas · ${o.desc}`, [
             { coa: '6101', name: 'Beban Overhead Proyek', debit: o.amount, credit: 0 },
             { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: o.amount }
           ]);
         } else {
-          pushJournal(o.date, o.code, prj.clientName, `Komitmen Overhead — ${o.desc}`, [
+          pushJournal(o.date, o.code, prj.clientName, `Komitmen Overhead · ${o.desc}`, [
             { coa: '6101', name: 'Beban Overhead Proyek', debit: o.amount, credit: 0 },
             { coa: '2101', name: 'Utang Usaha Vendor', debit: 0, credit: o.amount }
           ]);
@@ -3277,7 +3281,7 @@
         const prj = projMap[_ftProjIdOfKas(k)] || { clientName: 'Proyek Utama' };
         kasTotal += k.amount;
         cashLedger.push({ date: k.date, ref: k.num, party: k.merchant, desc: `Kasbon Tunai (${k.itemType || 'UMUM'}): ${k.desc}`, cashIn: 0, cashOut: k.amount });
-        pushJournal(k.date, k.num, prj.clientName, `Beban Kasbon Lapangan — ${k.merchant}`, [
+        pushJournal(k.date, k.num, prj.clientName, `Beban Kasbon Lapangan · ${k.merchant}`, [
           { coa: '6102', name: 'Beban Kasbon & Operasional', debit: k.amount, credit: 0 },
           { coa: '1101', name: 'Kas & Bank Perusahaan', debit: 0, credit: k.amount }
         ]);
@@ -3326,7 +3330,7 @@
 
     function editOpeningCash() {
       _ftEnsureState();
-      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah Saldo Awal Kas.', 'error');
+      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('Akses ditolak: Hanya Finance / PM yang dapat mengubah Saldo Awal Kas.', 'error');
       const val = prompt('Masukkan Saldo Awal Kas & Bank Perusahaan (Rp):', String(state.openingCash || 450000000));
       if (val === null) return;
       const n = Number(String(val).replace(/[^0-9]/g, ''));
@@ -3338,7 +3342,7 @@
 
     function editNsfp(refKey, cur) {
       _ftEnsureState();
-      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah NSFP Faktur Pajak.', 'error');
+      if (!can('MATCH_PAY') && !can('MANAGE_POLICY')) return toast('Akses ditolak: Hanya Finance / PM yang dapat mengubah NSFP Faktur Pajak.', 'error');
       const val = prompt('Masukkan Nomor Seri Faktur Pajak (NSFP) Vendor:', cur || '010.004-26.00018421');
       if (!val || !val.trim()) return;
       state.nsfpMap[refKey] = val.trim();
@@ -3348,7 +3352,7 @@
 
     function toggleIntegration(key) {
       _ftEnsureState();
-      if (!can('MANAGE_POLICY') && !can('MATCH_PAY')) return toast('🔒 Hanya Finance / PM yang dapat mengubah konektor integrasi.', 'error');
+      if (!can('MANAGE_POLICY') && !can('MATCH_PAY')) return toast('Akses ditolak: Hanya Finance / PM yang dapat mengubah konektor integrasi.', 'error');
       state.integrations[key] = !state.integrations[key];
       const names = { coretaxPjap: 'Coretax / e-Faktur DJP (via PJAP)', accurateOnline: 'Accurate Online API', mekariJurnal: 'Mekari Jurnal API' };
       toast(`${names[key]}: ${state.integrations[key] ? 'Mode Koneksi API AKTIF (Simulasi)' : 'Mode Mandiri (Export File)'}.`, 'info');
@@ -3542,14 +3546,14 @@
                   <tbody class="divide-y divide-[var(--outline-variant)] tabular">
                     <tr class="bg-[var(--surface-container-low)]/40 font-semibold">
                       <td class="p-3 font-mono whitespace-nowrap">01 Des 2026</td><td class="p-3 font-mono whitespace-nowrap">SALDO-AWAL</td><td class="p-3">Saldo Awal Kas &amp; Bank ${state.finProjFilter==='ALL'?'Perusahaan':'(Filter Proyek)'}</td>
-                      <td class="p-3 text-right font-mono whitespace-nowrap">${rp(s.openingCash)}</td><td class="p-3 text-right font-mono">—</td><td class="p-3 text-right font-mono font-bold whitespace-nowrap">${rp(s.openingCash)}</td>
+                      <td class="p-3 text-right font-mono whitespace-nowrap">${rp(s.openingCash)}</td><td class="p-3 text-right font-mono">-</td><td class="p-3 text-right font-mono font-bold whitespace-nowrap">${rp(s.openingCash)}</td>
                     </tr>
                     ${s.cashLedger.map(r => `<tr>
                       <td class="p-3 font-mono whitespace-nowrap">${fmtDate(r.date)}</td>
                       <td class="p-3 font-mono font-semibold text-[var(--primary)] whitespace-nowrap">${escHtml(r.ref)}</td>
                       <td class="p-3"><div class="font-semibold">${escHtml(r.party)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${escHtml(r.desc)}</div></td>
-                      <td class="p-3 text-right font-mono font-semibold text-[var(--success)] whitespace-nowrap">${r.cashIn > 0 ? '+ ' + rp(r.cashIn) : '—'}</td>
-                      <td class="p-3 text-right font-mono font-semibold text-[var(--error)] whitespace-nowrap">${r.cashOut > 0 ? '- ' + rp(r.cashOut) : '—'}</td>
+                      <td class="p-3 text-right font-mono font-semibold text-[var(--success)] whitespace-nowrap">${r.cashIn > 0 ? '+ ' + rp(r.cashIn) : '-'}</td>
+                      <td class="p-3 text-right font-mono font-semibold text-[var(--error)] whitespace-nowrap">${r.cashOut > 0 ? '- ' + rp(r.cashOut) : '-'}</td>
                       <td class="p-3 text-right font-mono font-bold whitespace-nowrap">${rp(r.balance)}</td>
                     </tr>`).join('')}
                   </tbody>
@@ -3561,7 +3565,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div class="lg:col-span-7 rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                 <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex justify-between items-center">
-                  <strong class="text-sm">Laporan Laba Rugi (Profit &amp; Loss) — Des 2026</strong>
+                  <strong class="text-sm">Laporan Laba Rugi (Profit &amp; Loss) · Des 2026</strong>
                   <span class="font-mono text-[11px] px-2 py-0.5 rounded-[5px] ${s.netProfit>=0?'st-ok':'st-err'} font-bold">Net Margin ${pct(s.netMarginPct)}</span>
                 </div>
                 <table class="w-full text-left border-collapse tabular">
@@ -3639,8 +3643,8 @@
                       <tr class="${idx===0?'border-t-2 border-[var(--outline-variant)]':''}">
                         <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
                         <td class="p-2.5 ${l.credit>0?'pl-7 text-[var(--on-surface-variant)]':'font-semibold'}"><code class="font-mono text-[11px] mr-1">${l.coa}</code> ${l.name}</td>
-                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.debit > 0 ? rp(l.debit) : '—'}</td>
-                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.credit > 0 ? rp(l.credit) : '—'}</td>
+                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.debit > 0 ? rp(l.debit) : '-'}</td>
+                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.credit > 0 ? rp(l.credit) : '-'}</td>
                       </tr>
                     `).join('')).join('')}
                   </tbody>
@@ -3664,11 +3668,11 @@
                 </div>
               </details>
 
-              <!-- Faktur Pajak Masukan (PPN 11% Efektif — PMK 131/2024) -->
+              <!-- Faktur Pajak Masukan (PPN 11% Efektif · PMK 131/2024) -->
               <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                 <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
                   <div>
-                    <strong class="text-sm">1. Faktur Pajak Masukan — Coretax / e-Faktur DJP</strong>
+                    <strong class="text-sm">1. Faktur Pajak Masukan · Coretax / e-Faktur DJP</strong>
                     <div class="text-[11px] text-[var(--on-surface-variant)]">${s.taxPpnRows.length} dokumen PKP · Total PPN <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong></div>
                   </div>
                   <div class="no-print flex flex-wrap gap-2">
