@@ -211,16 +211,18 @@
     ];
 
     const TAX_VAT = [
-      { code: 'PPN11', label: 'PPN 11%', rate: 11 },
-      { code: 'NONE',  label: 'Non-PPN (0%)', rate: 0 }
+      { code: 'PPN11',       label: 'PPN 11% (PMK 131: 12% × 11/12)', rate: 11 },
+      { code: 'PPN12_MEWAH', label: 'PPN 12% (Barang Mewah / PPnBM)', rate: 12 },
+      { code: 'NONE',        label: 'Non-PPN (0%)',                   rate: 0 }
     ];
     const TAX_WHT = [
-      { code: 'NONE',       label: 'Tanpa PPh (0%)',          rate: 0 },
-      { code: 'PPH21',      label: 'PPh 21 Labour (2,5%)',    rate: 2.5 },
-      { code: 'PPH23',      label: 'PPh 23 Jasa (2%)',        rate: 2 },
-      { code: 'PPH42_175',  label: 'PPh Final SBU Kecil (1,75%)',   rate: 1.75 },
-      { code: 'PPH42_265',  label: 'PPh Final SBU Menengah (2,65%)',rate: 2.65 },
-      { code: 'PPH42_400',  label: 'PPh Final Non-SBU (4%)',        rate: 4 }
+      { code: 'NONE',       label: 'Tanpa PPh (0%)',                       rate: 0 },
+      { code: 'PPH21_TER',  label: 'PPh 21 Harian TER (≤450rb=0% / 0,5%)', rate: 0, isTerHarian: true },
+      { code: 'PPH21',      label: 'PPh 21 Borongan/Mandor (2,5%)',        rate: 2.5 },
+      { code: 'PPH23',      label: 'PPh 23 Jasa Umum (2%)',                rate: 2 },
+      { code: 'PPH42_175',  label: 'PPh Final SBU Kecil (1,75%)',          rate: 1.75 },
+      { code: 'PPH42_265',  label: 'PPh Final SBU Menengah/Besar (2,65%)', rate: 2.65 },
+      { code: 'PPH42_400',  label: 'PPh Final Non-SBU (4%)',               rate: 4 }
     ];
 
     const RBAC_PERMS = [
@@ -595,25 +597,40 @@
     function escHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function vatRateOf(c) { return (TAX_VAT.find(x => x.code === c) || { rate: 0 }).rate; }
     function whtRateOf(c) { return (TAX_WHT.find(x => x.code === c) || { rate: 0 }).rate; }
+    function effectiveWhtRate(it) {
+      if (!it) return 0;
+      if (it.whtCode === 'PPH21_TER') {
+        const daily = Number(it.price) || 0;
+        if (daily <= 450000) return 0;       // PMK 168/2023: Upah harian <= Rp 450.000 bebas PPh 21
+        if (daily <= 2500000) return 0.5;    // PMK 168/2023: TER Harian 0,5%
+        return 2.5;                          // > Rp 2,5 jt/hr: 5% x 50% DPP
+      }
+      return whtRateOf(it.whtCode);
+    }
     function vendorById(id) { return state.vendors.find(v => v.id === id) || state.vendors[0]; }
     function poById(id) { return state.pos.find(p => p.id === id) || state.pos[0]; }
 
     function calcPO(obj) {
-      let subMat = 0, subSrv = 0, subLab = 0, vat = 0, wht = 0;
+      const v = obj && obj.vendorId ? vendorById(obj.vendorId) : null;
+      const isPkp = v ? !!v.pkp : true;
+      let subMat = 0, subSrv = 0, subLab = 0, dppVat11 = 0, vat = 0, wht = 0;
       (obj.items || []).forEach(it => {
         const base = (Number(it.qty) || 0) * (Number(it.price) || 0);
         if (it.itemType === 'MATERIAL') subMat += base;
         else if (it.itemType === 'SERVICE') subSrv += base;
         else subLab += base;
-        vat += base * (vatRateOf(it.vatCode) / 100);
-        wht += base * (whtRateOf(it.whtCode) / 100);
+        const vRate = isPkp ? vatRateOf(it.vatCode) : 0;
+        if (vRate === 11) dppVat11 += base;
+        vat += base * (vRate / 100);
+        wht += base * (effectiveWhtRate(it) / 100);
       });
       const dpp = subMat + subSrv + subLab;
-      const materai = (dpp + vat) >= 5000000 ? 10000 : 0;
+      const dppNilaiLain = Math.round(dppVat11 * 11 / 12); // PMK 131/2024: DPP Nilai Lain 11/12 x 12% = 11% efektif
+      const materai = (dpp + vat) > 5000000 ? 10000 : 0;   // UU No. 10/2020: transaksi > Rp 5.000.000
       const grandTotal = dpp + vat + materai;
       const retPct = state.policy.retention5Pct && subSrv > 0 ? (Number(obj.retentionPct) || 5) : 0;
       const retention = subSrv * (retPct / 100);
-      return { subMat, subSrv, subLab, dpp, vat, materai, grandTotal, wht, retention, retPct, netEst: grandTotal - wht - retention };
+      return { subMat, subSrv, subLab, dpp, dppNilaiLain, vat, materai, grandTotal, wht, retention, retPct, isPkp, netEst: grandTotal - wht - retention };
     }
 
     function currentUser() { return RBAC_ROLES.find(r => r.id === state.role) || RBAC_ROLES[0]; }
@@ -852,12 +869,31 @@
       render();
     }
 
+    function onDraftVendorChange(vendorId) {
+      state.draftPO.vendorId = vendorId;
+      const v = vendorById(vendorId);
+      if (!v) return render();
+      if (!v.pkp) {
+        (state.draftPO.items || []).forEach(it => { it.vatCode = 'NONE'; });
+        toast(`Vendor ${v.name} berstatus Non-PKP — PPN seluruh baris otomatis diatur 0% sesuai aturan DJP.`, 'info');
+      } else {
+        (state.draftPO.items || []).forEach(it => {
+          if (it.itemType !== 'LABOR' && it.vatCode === 'NONE') it.vatCode = 'PPN11';
+          if (it.itemType === 'SERVICE' && v.whtDefault) it.whtCode = v.whtDefault;
+        });
+        toast(`Vendor ${v.name} berstatus PKP (${v.sbuType}) — PPN 11% & PPh SBU disesuaikan otomatis.`, 'info');
+      }
+      render();
+    }
     function addDraftRow(type) {
+      const isPO = state.createMode === 'PO';
+      const v = isPO ? vendorById(state.draftPO.vendorId) : null;
+      const allowVat = !isPO || !v || !!v.pkp;
       const def = type === 'MATERIAL'
-        ? { sku: 'MAT-NEW', itemType: 'MATERIAL', desc: '', qty: 10, uom: 'PCS', price: 100000, vatCode: 'PPN11', whtCode: 'NONE' }
+        ? { sku: 'MAT-NEW', itemType: 'MATERIAL', desc: '', qty: 10, uom: 'PCS', price: 100000, vatCode: allowVat ? 'PPN11' : 'NONE', whtCode: 'NONE' }
         : type === 'SERVICE'
-        ? { sku: 'SRV-NEW', itemType: 'SERVICE',  desc: '', qty: 1,  uom: 'LS',  price: 10000000, vatCode: 'PPN11', whtCode: 'PPH42_265' }
-        : { sku: 'LBR-NEW', itemType: 'LABOR',    desc: '', qty: 10, uom: 'HOK', price: 225000, vatCode: 'NONE', whtCode: 'PPH21', manpower: 2, duration: 5 };
+        ? { sku: 'SRV-NEW', itemType: 'SERVICE',  desc: '', qty: 1,  uom: 'LS',  price: 10000000, vatCode: allowVat ? 'PPN11' : 'NONE', whtCode: (v && v.whtDefault) || 'PPH42_265' }
+        : { sku: 'LBR-NEW', itemType: 'LABOR',    desc: '', qty: 10, uom: 'HOK', price: 225000, vatCode: 'NONE', whtCode: 'PPH21_TER', manpower: 2, duration: 5 };
       activeDraft().items.push(def);
       render();
     }
@@ -1176,8 +1212,8 @@
       if (state.policy.kycSbuMandatory && v.kyc !== 'VERIFIED') {
         return toast(`🔒 Policy KYC/SBU Aktif: "${v.name}" belum Terverifikasi KYC! Pilih vendor lain atau verifikasi dulu di menu Vendor.`, 'error');
       }
-      const vatCode = sc.itemType === 'LABOR' ? 'NONE' : 'PPN11';
-      const whtCode = sc.itemType === 'MATERIAL' ? 'NONE' : (sc.itemType === 'LABOR' ? 'PPH21' : v.whtDefault);
+      const vatCode = (!v.pkp || sc.itemType === 'LABOR') ? 'NONE' : 'PPN11';
+      const whtCode = sc.itemType === 'MATERIAL' ? 'NONE' : (sc.itemType === 'LABOR' ? 'PPH21_TER' : v.whtDefault);
 
       if (mode === 'EDITOR') {
         state.createMode = 'PO';
@@ -2406,9 +2442,9 @@
               ` : `
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div class="sm:col-span-2">
-                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Vendor (KYC &amp; SBU)</label>
-                    <select onchange="state.draftPO.vendorId=this.value; render();" class="input-ui w-full px-3 py-2">
-                      ${state.vendors.map(v => `<option value="${v.id}" ${v.id===d.vendorId?'selected':''}>${v.name} · ${v.sbuType} [${v.kyc}]</option>`).join('')}
+                    <label class="block font-semibold text-[var(--on-surface-variant)] mb-1">Vendor (KYC, SBU &amp; Status PKP)</label>
+                    <select onchange="onDraftVendorChange(this.value)" class="input-ui w-full px-3 py-2">
+                      ${state.vendors.map(v => `<option value="${v.id}" ${v.id===d.vendorId?'selected':''}>${v.name} · ${v.pkp?'PKP (PPN 11%)':'Non-PKP (PPN 0%)'} · ${v.sbuType} [${v.kyc}]</option>`).join('')}
                     </select>
                   </div>
                   <div>
@@ -2416,6 +2452,7 @@
                     <input type="date" value="${d.dueDate}" onchange="state.draftPO.dueDate=this.value" class="input-ui w-full px-3 py-2 font-mono" />
                   </div>
                 </div>
+                ${!c.isPkp ? `<div class="rounded-[10px] p-2.5 st-warn text-[11px]"><strong>Aturan PPN DJP (Vendor Non-PKP):</strong> Vendor ini bukan Pengusaha Kena Pajak (omzet &lt; Rp 4,8 M/thn), sehingga <strong>PPN otomatis dikunci 0%</strong>.</div>` : ''}
               `}
 
               <div class="space-y-3">
@@ -2437,8 +2474,11 @@
 
                 ${d.items.map((it, i) => {
                   const base = (Number(it.qty)||0) * (Number(it.price)||0);
-                  const vatA = base * (vatRateOf(it.vatCode)/100);
-                  const whtA = base * (whtRateOf(it.whtCode)/100);
+                  const effVatR = (!isPR && !c.isPkp) ? 0 : vatRateOf(it.vatCode);
+                  const effWhtR = effectiveWhtRate(it);
+                  const vatA = base * (effVatR/100);
+                  const whtA = base * (effWhtR/100);
+                  const terNote = it.whtCode === 'PPH21_TER' ? (effWhtR === 0 ? ' (TER ≤450rb=0%)' : ` (TER ${pct(effWhtR)})`) : '';
                   return `
                     <div class="rounded-[12px] border border-[var(--outline-variant)] p-3.5 space-y-2.5">
                       <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
@@ -2474,10 +2514,12 @@
                       </div>
                       <div class="pt-2 border-t border-[var(--outline-variant)]/60 flex flex-wrap justify-between items-center gap-2">
                         <div class="flex flex-wrap gap-2">
-                          <select onchange="updateDraftRow(${i},'vatCode',this.value)" class="input-ui px-2 py-1 text-xs">${TAX_VAT.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
+                          ${(!isPR && !c.isPkp)
+                            ? `<select disabled class="input-ui px-2 py-1 text-xs opacity-65 cursor-not-allowed"><option>Non-PKP · PPN 0%</option></select>`
+                            : `<select onchange="updateDraftRow(${i},'vatCode',this.value)" class="input-ui px-2 py-1 text-xs">${TAX_VAT.map(t=>`<option value="${t.code}" ${it.vatCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>`}
                           <select onchange="updateDraftRow(${i},'whtCode',this.value)" class="input-ui px-2 py-1 text-xs">${TAX_WHT.map(t=>`<option value="${t.code}" ${it.whtCode===t.code?'selected':''}>${t.label}</option>`).join('')}</select>
                         </div>
-                        <span class="font-mono text-[11px] text-[var(--on-surface-variant)]">PPN +${rp(vatA)} · PPh -${rp(whtA)}</span>
+                        <span class="font-mono text-[11px] text-[var(--on-surface-variant)]">PPN +${rp(vatA)} · PPh -${rp(whtA)}${terNote}</span>
                       </div>
                     </div>
                   `;
@@ -2498,8 +2540,9 @@
               </div>
               <div class="pt-3 border-t border-[var(--outline-variant)] space-y-1.5">
                 <div class="flex justify-between"><span>Subtotal DPP</span><span class="font-mono font-semibold">${rp(c.dpp)}</span></div>
-                <div class="flex justify-between"><span>PPN 11% (+)</span><span class="font-mono text-[var(--primary)]">+${rp(c.vat)}</span></div>
-                <div class="flex justify-between"><span>Bea Materai (+)</span><span class="font-mono">${rp(c.materai)}</span></div>
+                ${c.dppNilaiLain > 0 ? `<div class="flex justify-between text-[11px] text-[var(--on-surface-variant)]"><span>DPP Nilai Lain (11/12 · PMK 131)</span><span class="font-mono">${rp(c.dppNilaiLain)}</span></div>` : ''}
+                <div class="flex justify-between"><span>PPN ${c.isPkp ? '11% Efektif' : '(Non-PKP 0%)'} (+)</span><span class="font-mono text-[var(--primary)]">+${rp(c.vat)}</span></div>
+                <div class="flex justify-between"><span>Bea Materai (&gt; Rp 5 Jt) (+)</span><span class="font-mono">${rp(c.materai)}</span></div>
                 <div class="flex justify-between text-sm font-bold border-t border-[var(--outline-variant)] pt-2"><span>Grand Total PO</span><span class="font-mono">${rp(c.grandTotal)}</span></div>
                 <div class="flex justify-between text-[var(--tertiary)]"><span>Potongan PPh (-)</span><span class="font-mono">-${rp(c.wht)}</span></div>
                 ${c.retention > 0 ? `<div class="flex justify-between text-[var(--tertiary)]"><span>Retensi ${c.retPct}% (BAST 2)</span><span class="font-mono">-${rp(c.retention)}</span></div>` : ''}
@@ -3115,22 +3158,35 @@
           ]);
         }
 
-        // Collect Tax PPN & WHT rows
+        // Collect Tax PPN (PMK 131/2024: DPP Nilai Lain 11/12 x 12% = 11% efektif) & WHT rows
         if (vatR > 0) {
-          const dppTaxable = Math.round((p.items || []).reduce((acc, it) => acc + (vatRateOf(it.vatCode) > 0 ? (Number(it.qty) || 0) * (Number(it.price) || 0) : 0), 0));
+          let dppTaxable = 0, dppVat11 = 0, dppVat12 = 0;
+          (p.items || []).forEach(it => {
+            const vr = v.pkp ? vatRateOf(it.vatCode) : 0;
+            const b = (Number(it.qty) || 0) * (Number(it.price) || 0);
+            if (vr > 0) dppTaxable += b;
+            if (vr === 11) dppVat11 += b;
+            if (vr === 12) dppVat12 += b;
+          });
+          const dppNilaiLain = Math.round(dppVat11 * 11 / 12) + Math.round(dppVat12);
           const invMatch = invs.find(x => x.poId === p.id);
           const refKey = invMatch ? invMatch.id : p.id;
           const nsfp = (state.nsfpMap && state.nsfpMap[refKey]) || `010.004-26.000${p.poNumber.slice(-4)}`;
-          taxPpnRows.push({ refKey, date: p.date, docRef: invMatch ? invMatch.invNumber : p.poNumber, poNumber: p.poNumber, vendorName: v.name, npwp: v.npwp, pkp: v.pkp, nsfp, dpp: dppTaxable, vat: vatR, creditable: !!v.pkp });
+          taxPpnRows.push({
+            refKey, date: p.date, docRef: invMatch ? invMatch.invNumber : p.poNumber,
+            poNumber: p.poNumber, vendorName: v.name, npwp: v.npwp, pkp: v.pkp, nsfp,
+            dpp: Math.round(dppTaxable), dppNilaiLain, vatRateNom: 12, vat: vatR, creditable: !!v.pkp
+          });
         }
         p.items.forEach(it => {
           const base = Math.round((Number(it.qty) || 0) * (Number(it.price) || 0));
-          const r = whtRateOf(it.whtCode);
+          const r = typeof effectiveWhtRate === 'function' ? effectiveWhtRate(it) : whtRateOf(it.whtCode);
           if (r > 0 && base > 0) {
             const amt = Math.round(base * (r / 100));
             let objCode = '28-409-01', kind = 'PPh Final Konstruksi SBU';
-            if (it.whtCode === 'PPH21') { totPph21 += amt; objCode = '21-100-01'; kind = 'PPh 21 Upah / Mandor'; }
-            else if (it.whtCode === 'PPH23') { totPph23 += amt; objCode = '24-104-01'; kind = 'PPh 23 Jasa'; }
+            if (it.whtCode === 'PPH21_TER') { totPph21 += amt; objCode = '21-100-03'; kind = 'PPh 21 Harian TER (PMK 168)'; }
+            else if (it.whtCode === 'PPH21') { totPph21 += amt; objCode = '21-100-07'; kind = 'PPh 21 Borongan / Mandor'; }
+            else if (it.whtCode === 'PPH23') { totPph23 += amt; objCode = '24-104-01'; kind = 'PPh 23 Jasa Umum'; }
             else { totPphFinal += amt; objCode = '28-409-01'; kind = `PPh Final (${v.sbuType})`; }
             const invMatch = invs.find(x => x.poId === p.id && x.ebupot);
             taxWhtRows.push({ date: p.date, poNumber: p.poNumber, vendorName: v.name, npwp: v.npwp, objCode, kind, rate: r, base, wht: amt, ebupot: invMatch ? invMatch.ebupot : 'Menunggu Pelunasan' });
@@ -3319,22 +3375,22 @@
 
     function exportCoretaxXML() {
       const s = computeFinanceSnapshot(state.finProjFilter);
-      const itemsXml = s.taxPpnRows.map(r => `    <TaxInvoice>\n      <InvoiceDate>${r.date}</InvoiceDate>\n      <NSFP>${r.nsfp}</NSFP>\n      <Reference>${r.docRef}</Reference>\n      <SellerNPWP>${r.npwp.replace(/[^0-9]/g,'')}</SellerNPWP>\n      <SellerName>${r.vendorName.replace(/&/g,'&amp;')}</SellerName>\n      <DPP>${r.dpp}</DPP>\n      <PPN>${r.vat}</PPN>\n      <Creditable>${r.creditable ? 'YES' : 'NO'}</Creditable>\n    </TaxInvoice>`).join('\n');
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<TaxInvoiceBulk xmlns="urn:djp:coretax:efaktur:v1">\n  <TIN>019998887412000</TIN>\n  <TaxPeriod>2026-12</TaxPeriod>\n  <ListOfTaxInvoice>\n${itemsXml}\n  </ListOfTaxInvoice>\n</TaxInvoiceBulk>`;
+      const itemsXml = s.taxPpnRows.map(r => `    <TaxInvoice>\n      <InvoiceDate>${r.date}</InvoiceDate>\n      <NSFP>${r.nsfp}</NSFP>\n      <Reference>${r.docRef}</Reference>\n      <SellerNPWP>${r.npwp.replace(/[^0-9]/g,'')}</SellerNPWP>\n      <SellerName>${r.vendorName.replace(/&/g,'&amp;')}</SellerName>\n      <TaxBase>${r.dpp}</TaxBase>\n      <OtherTaxBase>${r.dppNilaiLain}</OtherTaxBase>\n      <VATRate>${r.vatRateNom || 12}</VATRate>\n      <VAT>${r.vat}</VAT>\n      <Creditable>${r.creditable ? 'YES' : 'NO'}</Creditable>\n    </TaxInvoice>`).join('\n');
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<TaxInvoiceBulk xmlns="urn:djp:coretax:efaktur:v1">\n  <TIN>019998887412000</TIN>\n  <TaxPeriod>2026-12</TaxPeriod>\n  <Regulation>PMK-131-2024</Regulation>\n  <ListOfTaxInvoice>\n${itemsXml}\n  </ListOfTaxInvoice>\n</TaxInvoiceBulk>`;
       _downloadFile('Coretax_DJP_FakturMasukan_202612.xml', xml, 'application/xml;charset=utf-8;');
-      toast(`File XML Coretax DJP (${s.taxPpnRows.length} Faktur Pajak Masukan) berhasil diunduh!`, 'success');
+      toast(`File XML Coretax DJP PMK 131 (${s.taxPpnRows.length} Faktur Pajak Masukan) berhasil diunduh!`, 'success');
     }
 
     function exportEfakturCSV() {
       const s = computeFinanceSnapshot(state.finProjFilter);
-      const lines = ['FM,KD_JENIS_TRANSAKSI,FG_PENGGANTI,NOMOR_FAKTUR,MASA_PAJAK,TAHUN_PAJAK,TANGGAL_FAKTUR,NPWP,NAMA,JUMLAH_DPP,JUMLAH_PPN,IS_CREDITABLE'];
+      const lines = ['FM,KD_JENIS_TRANSAKSI,FG_PENGGANTI,NOMOR_FAKTUR,MASA_PAJAK,TAHUN_PAJAK,TANGGAL_FAKTUR,NPWP,NAMA,DPP_HARGA_JUAL,DPP_NILAI_LAIN_11_12,TARIF_PPN,JUMLAH_PPN,IS_CREDITABLE'];
       s.taxPpnRows.forEach(r => {
         const cleanNpwp = r.npwp.replace(/[^0-9]/g,'');
         const num = r.nsfp.replace(/[^0-9]/g,'').slice(-13);
-        lines.push(`FM,01,0,${num},12,2026,${r.date},${cleanNpwp},"${r.vendorName}",${r.dpp},${r.vat},${r.creditable?1:0}`);
+        lines.push(`FM,04,0,${num},12,2026,${r.date},${cleanNpwp},"${r.vendorName}",${r.dpp},${r.dppNilaiLain},12,${r.vat},${r.creditable?1:0}`);
       });
       _downloadFile('eFaktur_DJP_FM_202612.csv', lines.join('\n'), 'text/csv;charset=utf-8;');
-      toast(`CSV e-Faktur DJP (${s.taxPpnRows.length} baris FM) siap diimpor ke portal DJP!`, 'success');
+      toast(`CSV e-Faktur DJP PMK 131 (${s.taxPpnRows.length} baris FM) siap diimpor ke portal DJP!`, 'success');
     }
 
     function exportEbupotCSV() {
@@ -3549,12 +3605,21 @@
           ` : `
             <!-- TAB 4: PAJAK (CORETAX / e-FAKTUR DJP) & OPSI INTEGRASI -->
             <div class="space-y-5">
-              <!-- Faktur Pajak Masukan (PPN 11%) -->
+              <!-- Ringkasan Kepatuhan Aturan Pajak DJP -->
+              <div class="rounded-[12px] border border-[var(--primary)]/30 bg-[var(--surface-container-low)] p-3.5 text-[11px] flex flex-wrap gap-x-5 gap-y-1.5 items-center">
+                <strong class="text-[var(--primary)]">✓ Aturan Pajak DJP Aktif:</strong>
+                <span><strong>PPN (PMK 131/2024):</strong> Khusus Vendor PKP (omzet &gt; Rp 4,8M) · DPP Nilai Lain 11/12 × 12% = <strong>11% Efektif</strong> (Non-PKP dikunci 0%)</span>
+                <span><strong>PPh 21 (PMK 168/2023):</strong> Harian ≤ Rp 450rb = <strong>0%</strong> · &gt;450rb–2,5jt = <strong>0,5%</strong> · Mandor Borongan = <strong>2,5%</strong></span>
+                <span><strong>PPh Konstruksi (PP 9/2022):</strong> 1,75% / 2,65% / 4%</span>
+                <span><strong>Bea Materai:</strong> Rp 10.000 (&gt; Rp 5 Jt)</span>
+              </div>
+
+              <!-- Faktur Pajak Masukan (PPN 11% Efektif — PMK 131/2024) -->
               <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                 <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
                   <div>
-                    <strong class="text-sm">1. Faktur Pajak Masukan (PPN 11%) — Siap Impor Coretax / e-Faktur DJP</strong>
-                    <div class="text-[11px] text-[var(--on-surface-variant)]">Total PPN Masukan: <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong> (${s.taxPpnRows.length} dokumen). Klik NSFP untuk ubah nomor faktur.</div>
+                    <strong class="text-sm">1. Faktur Pajak Masukan (PPN 11% Efektif · PMK 131/2024) — Siap Impor Coretax / e-Faktur DJP</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">Total PPN Masukan: <strong class="font-mono text-[var(--primary)]">${rp(s.totPpn)}</strong> (${s.taxPpnRows.length} dokumen PKP). Klik NSFP untuk ubah nomor faktur.</div>
                   </div>
                   <div class="no-print flex flex-wrap gap-2">
                     <button onclick="exportCoretaxXML()" class="px-3.5 py-1.5 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] font-semibold cursor-pointer">⬇ Export XML Coretax DJP</button>
@@ -3563,16 +3628,16 @@
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-left border-collapse tabular">
-                    <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">NSFP (Faktur Pajak)</th><th class="p-3">Vendor &amp; NPWP</th><th class="p-3">Ref PO/Inv</th><th class="p-3 text-right">DPP</th><th class="p-3 text-right">PPN 11%</th><th class="p-3 text-right">Kredit Pajak</th></tr></thead>
+                    <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-3">NSFP (Faktur Pajak)</th><th class="p-3">Vendor &amp; NPWP</th><th class="p-3">Ref PO/Inv</th><th class="p-3 text-right">DPP / Nilai Lain (11/12)</th><th class="p-3 text-right">PPN (12% × NL)</th><th class="p-3 text-right">Kredit Pajak</th></tr></thead>
                     <tbody class="divide-y divide-[var(--outline-variant)]">
                       ${s.taxPpnRows.map(r => `<tr>
-                        <td class="p-3 font-mono whitespace-nowrap"><button onclick="editNsfp('${r.refKey}','${escHtml(r.nsfp)}')" class="underline font-semibold text-[var(--primary)] cursor-pointer" title="Klik untuk edit NSFP">${escHtml(r.nsfp)}</button></td>
+                        <td class="p-3 font-mono whitespace-nowrap">${s.canEdit ? `<button onclick="editNsfp('${r.refKey}','${escHtml(r.nsfp)}')" class="underline font-semibold text-[var(--primary)] cursor-pointer" title="Klik untuk edit NSFP">${escHtml(r.nsfp)}</button>` : escHtml(r.nsfp)}</td>
                         <td class="p-3"><div class="font-semibold">${escHtml(r.vendorName)}</div><div class="font-mono text-[11px] text-[var(--on-surface-variant)]">NPWP ${r.npwp}</div></td>
                         <td class="p-3 font-mono whitespace-nowrap">${r.docRef}</td>
-                        <td class="p-3 text-right font-mono">${rp(r.dpp)}</td>
+                        <td class="p-3 text-right font-mono"><div>${rp(r.dpp)}</div><div class="text-[10px] text-[var(--on-surface-variant)]">NL 11/12: ${rp(r.dppNilaiLain)}</div></td>
                         <td class="p-3 text-right font-mono font-bold text-[var(--primary)]">${rp(r.vat)}</td>
                         <td class="p-3 text-right whitespace-nowrap"><span class="px-2 py-0.5 rounded-[5px] text-[10px] font-semibold ${r.creditable?'st-ok':'st-warn'}">${r.creditable?'Dapat Dikreditkan (PKP)':'Non-PKP'}</span></td>
-                      </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada transaksi PPN 11%.</td></tr>'}
+                      </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-[var(--on-surface-variant)]">Belum ada transaksi PPN dari Vendor PKP.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
