@@ -11,70 +11,70 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --primary: #0F4C81;
+      --primary: #0B4A7D;
       --on-primary: #FFFFFF;
       --primary-container: #0369A1;
       --on-primary-container: #E0F2FE;
       --secondary: #0F766E;
       --on-secondary: #FFFFFF;
-      --secondary-container: rgba(204, 251, 241, 0.90);
+      --secondary-container: rgba(204, 251, 241, 0.72);
       --on-secondary-container: #134E4A;
       --tertiary: #9A3412;
       --on-tertiary: #FFFFFF;
-      --tertiary-container: rgba(255, 237, 213, 0.92);
+      --tertiary-container: rgba(255, 237, 213, 0.76);
       --on-tertiary-container: #7C2D12;
       --success: #15803D;
-      --success-container: rgba(220, 252, 231, 0.92);
+      --success-container: rgba(220, 252, 231, 0.76);
       --on-success-container: #14532D;
       --warning: #B45309;
-      --warning-container: rgba(254, 243, 199, 0.92);
+      --warning-container: rgba(254, 243, 199, 0.80);
       --on-warning-container: #78350F;
       --error: #B91C1C;
-      --error-container: rgba(254, 226, 226, 0.92);
+      --error-container: rgba(254, 226, 226, 0.80);
       --on-error-container: #991B1B;
-      --surface: #EAF2F8;
-      --surface-container-lowest: rgba(255, 255, 255, 0.78);
-      --surface-container-low: rgba(255, 255, 255, 0.56);
-      --surface-container: rgba(241, 247, 252, 0.72);
-      --surface-container-high: rgba(226, 238, 248, 0.84);
+      --surface: #DCEAF7;
+      --surface-container-lowest: rgba(255, 255, 255, 0.48);
+      --surface-container-low: rgba(255, 255, 255, 0.34);
+      --surface-container: rgba(255, 255, 255, 0.42);
+      --surface-container-high: rgba(226, 240, 252, 0.62);
       --on-surface: #0F172A;
-      --on-surface-variant: #334155;
+      --on-surface-variant: #1E293B;
       --outline: #475569;
-      --outline-variant: rgba(15, 23, 42, 0.16);
+      --outline-variant: rgba(255, 255, 255, 0.68);
       --inverse-surface: #0F172A;
       --inverse-on-surface: #F1F5F9;
     }
     html.dark {
       --primary: #38BDF8;
-      --on-primary: #0B1220;
+      --on-primary: #07101E;
       --primary-container: #0369A1;
       --on-primary-container: #E0F2FE;
       --secondary: #5EEAD4;
-      --on-secondary: #0B1220;
-      --secondary-container: rgba(17, 94, 89, 0.62);
+      --on-secondary: #07101E;
+      --secondary-container: rgba(17, 94, 89, 0.48);
       --on-secondary-container: #CCFBF1;
       --tertiary: #FDBA74;
       --on-tertiary: #431407;
-      --tertiary-container: rgba(124, 45, 18, 0.62);
+      --tertiary-container: rgba(124, 45, 18, 0.48);
       --on-tertiary-container: #FFEDD5;
       --success: #6EE7B7;
-      --success-container: rgba(6, 78, 59, 0.74);
+      --success-container: rgba(6, 78, 59, 0.56);
       --on-success-container: #D1FAE5;
       --warning: #FCD34D;
-      --warning-container: rgba(120, 53, 15, 0.74);
+      --warning-container: rgba(120, 53, 15, 0.58);
       --on-warning-container: #FEF3C7;
       --error: #FCA5A5;
-      --error-container: rgba(127, 29, 29, 0.74);
+      --error-container: rgba(127, 29, 29, 0.58);
       --on-error-container: #FEE2E2;
-      --surface: #0B1220;
-      --surface-container-lowest: rgba(15, 23, 42, 0.70);
-      --surface-container-low: rgba(30, 41, 59, 0.56);
-      --surface-container: rgba(15, 23, 42, 0.62);
-      --surface-container-high: rgba(30, 41, 59, 0.80);
-      --on-surface: #F1F5F9;
+      --surface: #07101F;
+      --surface-container-lowest: rgba(15, 28, 52, 0.48);
+      --surface-container-low: rgba(30, 48, 78, 0.36);
+      --surface-container: rgba(15, 28, 52, 0.42);
+      --surface-container-high: rgba(30, 52, 84, 0.62);
+      --on-surface: #F8FAFC;
       --on-surface-variant: #CBD5E1;
       --outline: #94A3B8;
-      --outline-variant: rgba(148, 163, 184, 0.26);
+      --outline-variant: rgba(255, 255, 255, 0.18);
       --inverse-surface: #F1F5F9;
       --inverse-on-surface: #0B1220;
     }
@@ -136,29 +136,97 @@
       #modalCard { box-shadow: none !important; border: none !important; max-width: 100% !important; max-height: none !important; }
     }
 
+    /* Vivid Ambient Refraction Backdrop (makes frosted glass pop unmistakably) */
     body {
       background:
-        radial-gradient(920px 540px at 8% -4%, rgba(56, 189, 248, 0.24), transparent 62%),
-        radial-gradient(780px 500px at 95% 8%, rgba(20, 184, 166, 0.22), transparent 58%),
-        linear-gradient(150deg, #E8F1F9 0%, #F1F6FA 48%, #E6F2F2 100%) !important;
+        radial-gradient(680px 460px at 6% 4%, rgba(14, 165, 233, 0.50), transparent 62%),
+        radial-gradient(620px 480px at 94% 12%, rgba(20, 184, 166, 0.46), transparent 60%),
+        radial-gradient(760px 520px at 52% 96%, rgba(99, 102, 241, 0.36), transparent 62%),
+        radial-gradient(480px 360px at 28% 58%, rgba(56, 189, 248, 0.32), transparent 65%),
+        linear-gradient(135deg, #D2E6F8 0%, #E5EFF9 45%, #CBEBE7 100%) !important;
       background-attachment: fixed !important;
     }
     html.dark body {
       background:
-        radial-gradient(920px 540px at 10% -4%, rgba(56, 189, 248, 0.17), transparent 62%),
-        radial-gradient(800px 500px at 92% 10%, rgba(20, 184, 166, 0.16), transparent 58%),
-        linear-gradient(155deg, #070C16 0%, #0D1628 52%, #0A1B22 100%) !important;
+        radial-gradient(680px 460px at 8% 6%, rgba(14, 165, 233, 0.40), transparent 60%),
+        radial-gradient(620px 480px at 92% 14%, rgba(20, 184, 166, 0.34), transparent 58%),
+        radial-gradient(760px 520px at 50% 96%, rgba(59, 130, 246, 0.30), transparent 62%),
+        linear-gradient(140deg, #060E1E 0%, #0B1B36 52%, #08232B 100%) !important;
       background-attachment: fixed !important;
     }
-    aside, header, #modalCard, [class*="bg-[var(--surface-container-lowest)]"], [class*="bg-[var(--surface-container-low)]"] {
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
+
+    /* Floating Rounded Glass Sidebar (NOT boxy flush edge) */
+    #erpSidebar {
+      margin: 14px 0 14px 14px !important;
+      height: calc(100vh - 28px) !important;
+      top: 14px !important;
+      border-radius: 26px !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.36) 100%) !important;
+      backdrop-filter: blur(28px) saturate(190%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.35) !important;
+      overflow: hidden !important;
+    }
+    html.dark #erpSidebar {
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      background: linear-gradient(165deg, rgba(22, 40, 72, 0.66) 0%, rgba(10, 20, 40, 0.48) 100%) !important;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.62), inset 0 1.5px 1px rgba(255, 255, 255, 0.20) !important;
+    }
+    @media (max-width: 1023px) {
+      #erpSidebar {
+        margin: 10px !important;
+        height: calc(100vh - 20px) !important;
+        top: 0 !important;
+        border-radius: 24px !important;
+      }
+    }
+
+    /* Floating Frosted Top Bar */
+    #erpTopBar {
+      margin: 14px 16px 0 16px !important;
+      top: 14px !important;
+      border-radius: 20px !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      background: rgba(255, 255, 255, 0.50) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+    }
+    html.dark #erpTopBar {
+      border: 1px solid rgba(255, 255, 255, 0.20) !important;
+      background: rgba(15, 28, 52, 0.56) !important;
+      box-shadow: 0 12px 34px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+    }
+
+    /* True Translucent Frosted Acrylic Cards & Modal */
+    #modalCard,
+    [class*="bg-[var(--surface-container-lowest)]"],
+    [class*="bg-[var(--surface-container-low)]"] {
+      backdrop-filter: blur(22px) saturate(175%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
     }
     [class*="rounded-[16px]"], [class*="rounded-[14px]"], [class*="rounded-[20px]"] {
-      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.74) !important;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.85) !important;
+      border-radius: 20px !important;
     }
     html.dark [class*="rounded-[16px]"], html.dark [class*="rounded-[14px]"], html.dark [class*="rounded-[20px]"] {
-      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.50), inset 0 1px 1px rgba(255, 255, 255, 0.16) !important;
+    }
+    .input-ui {
+      background: rgba(255, 255, 255, 0.58) !important;
+      border: 1px solid rgba(71, 85, 105, 0.42) !important;
+      border-radius: 12px !important;
+      backdrop-filter: blur(10px);
+    }
+    html.dark .input-ui {
+      background: rgba(15, 23, 42, 0.56) !important;
+      border: 1px solid rgba(148, 163, 184, 0.45) !important;
+    }
+    .switch-track {
+      backdrop-filter: blur(8px);
     }
   </style>
 </head>
