@@ -3627,28 +3627,69 @@
                 </div>
               </div>
 
-              <!-- Jurnal Umum Otomatis -->
-              <div class="overflow-x-auto rounded-[14px] border border-[var(--outline-variant)]">
+              <!-- Jurnal Umum Otomatis (Grouped Double-Entry Voucher Layout) -->
+              <div class="rounded-[14px] border border-[var(--outline-variant)] overflow-hidden">
                 <div class="px-4 py-3 bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)] flex flex-wrap justify-between items-center gap-2">
-                  <strong class="text-sm">Jurnal Umum Otomatis (${s.journals.length} Entri Double-Entry)</strong>
-                  <div class="no-print flex gap-2">
-                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Accurate</span></button>
-                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1 rounded-[6px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Mekari Jurnal</span></button>
+                  <div>
+                    <strong class="text-sm">Jurnal Umum Otomatis</strong>
+                    <div class="text-[11px] text-[var(--on-surface-variant)]">${s.journals.length} bukti transaksi double-entry · Total <span class="font-mono font-semibold text-[var(--on-surface)]">${rp(s.sumDebit)}</span></div>
+                  </div>
+                  <div class="no-print flex flex-wrap gap-2">
+                    <button onclick="exportAccountingSoftwareCSV('accurate')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Accurate</span></button>
+                    <button onclick="exportAccountingSoftwareCSV('jurnal')" class="px-3 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] font-semibold cursor-pointer inline-flex items-center gap-1"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>CSV Mekari Jurnal</span></button>
                   </div>
                 </div>
-                <table class="w-full text-left border-collapse tabular">
-                  <thead><tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[var(--on-surface-variant)]"><th class="p-2.5">Tanggal / Ref</th><th class="p-2.5">COA &amp; Nama Akun</th><th class="p-2.5 text-right">Debit</th><th class="p-2.5 text-right">Kredit</th></tr></thead>
-                  <tbody class="divide-y divide-[var(--outline-variant)]">
-                    ${s.journals.map(j => j.lines.map((l, idx) => `
-                      <tr class="${idx===0?'border-t-2 border-[var(--outline-variant)]':''}">
-                        <td class="p-2.5 whitespace-nowrap">${idx===0 ? `<div class="font-mono font-semibold text-[var(--primary)]">${escHtml(j.ref)}</div><div class="text-[11px] text-[var(--on-surface-variant)]">${fmtDate(j.date)} · ${escHtml(j.desc)}</div>` : ''}</td>
-                        <td class="p-2.5 ${l.credit>0?'pl-7 text-[var(--on-surface-variant)]':'font-semibold'}"><code class="font-mono text-[11px] mr-1">${l.coa}</code> ${l.name}</td>
-                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.debit > 0 ? rp(l.debit) : '-'}</td>
-                        <td class="p-2.5 text-right font-mono whitespace-nowrap">${l.credit > 0 ? rp(l.credit) : '-'}</td>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse tabular min-w-[600px]">
+                    <thead>
+                      <tr class="bg-[var(--surface-container-lowest)] border-b border-[var(--outline-variant)] text-[11px] uppercase tracking-wide text-[var(--on-surface-variant)]">
+                        <th class="px-3.5 py-2.5 w-24">Kode COA</th>
+                        <th class="px-3.5 py-2.5">Nama Akun &amp; Posisi</th>
+                        <th class="px-3.5 py-2.5 text-right w-40">Debit (Rp)</th>
+                        <th class="px-3.5 py-2.5 text-right w-40">Kredit (Rp)</th>
                       </tr>
-                    `).join('')).join('')}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody class="text-xs">
+                      ${s.journals.map(j => {
+                        const jDebit = j.lines.reduce((a, x) => a + (x.debit || 0), 0);
+                        const jCredit = j.lines.reduce((a, x) => a + (x.credit || 0), 0);
+                        const jOk = Math.round(jDebit) === Math.round(jCredit);
+                        return `
+                          <tr class="bg-[var(--surface-container-low)]/85 border-t-2 border-[var(--outline-variant)]">
+                            <td colspan="4" class="px-3.5 py-2">
+                              <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                  <span class="px-2 py-0.5 rounded-[6px] bg-[var(--surface-container-lowest)] border border-[var(--outline-variant)] font-mono text-[11px] font-bold text-[var(--primary)] whitespace-nowrap">${escHtml(j.ref)}</span>
+                                  <span class="font-mono text-[11px] text-[var(--on-surface-variant)] whitespace-nowrap">${fmtDate(j.date)}</span>
+                                  <span class="font-semibold text-[var(--on-surface)] break-words">${escHtml(j.desc)}</span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-[6px] font-mono text-[10px] font-bold shrink-0 ${jOk ? 'st-ok' : 'st-err'}">${jOk ? 'SEIMBANG' : 'SELISIH'} · ${rp(jDebit)}</span>
+                              </div>
+                            </td>
+                          </tr>
+                          ${j.lines.map(l => {
+                            const isCr = l.credit > 0;
+                            return `
+                              <tr class="border-t border-[var(--outline-variant)]/55 bg-[var(--surface-container-lowest)]/60 hover:bg-[var(--surface-container-low)]/50">
+                                <td class="px-3.5 py-2 font-mono text-[11px] ${isCr ? 'text-[var(--on-surface-variant)]' : 'font-semibold text-[var(--on-surface)]'} whitespace-nowrap">${l.coa}</td>
+                                <td class="px-3.5 py-2 ${isCr ? 'pl-8 text-[var(--on-surface-variant)]' : 'font-semibold text-[var(--on-surface)]'}">${isCr ? '<span class="mr-1 opacity-70" aria-hidden="true">↳</span>' : ''}${escHtml(l.name)}</td>
+                                <td class="px-3.5 py-2 text-right font-mono whitespace-nowrap ${l.debit > 0 ? 'font-semibold text-[var(--on-surface)]' : 'text-[var(--on-surface-variant)]/60'}">${l.debit > 0 ? rp(l.debit) : '-'}</td>
+                                <td class="px-3.5 py-2 text-right font-mono whitespace-nowrap ${l.credit > 0 ? 'font-semibold text-[var(--on-surface)]' : 'text-[var(--on-surface-variant)]/60'}">${l.credit > 0 ? rp(l.credit) : '-'}</td>
+                              </tr>
+                            `;
+                          }).join('')}
+                        `;
+                      }).join('')}
+                    </tbody>
+                    <tfoot>
+                      <tr class="border-t-2 border-[var(--outline)] bg-[var(--surface-container-low)] font-bold text-xs">
+                        <td colspan="2" class="px-3.5 py-3">TOTAL KESELURUHAN (${s.journals.length} Jurnal)</td>
+                        <td class="px-3.5 py-3 text-right font-mono text-[var(--primary)] whitespace-nowrap">${rp(s.sumDebit)}</td>
+                        <td class="px-3.5 py-3 text-right font-mono text-[var(--primary)] whitespace-nowrap">${rp(s.sumCredit)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
               </div>
             </div>
           ` : `
