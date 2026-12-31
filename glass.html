@@ -228,6 +228,93 @@
     .switch-track {
       backdrop-filter: blur(8px);
     }
+
+    /* Layered 3D Frosted Glassmorphism Icon System */
+    .glass-icon {
+      position: relative;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(186, 230, 253, 0.42) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      color: #0B4A7D;
+      backdrop-filter: blur(14px) saturate(180%);
+      -webkit-backdrop-filter: blur(14px) saturate(180%);
+      box-shadow:
+        0 6px 16px rgba(14, 116, 144, 0.18),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(15, 76, 129, 0.12);
+      flex-shrink: 0;
+      transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+    }
+    .glass-icon::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(20, 184, 166, 0.35));
+      transform: rotate(-7deg) translate(-1px, 2px);
+      z-index: -1;
+      opacity: 0.62;
+      filter: blur(0.4px);
+    }
+    .glass-icon-lg {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+    }
+    .glass-icon-lg::before {
+      border-radius: 15px;
+      inset: -3px;
+    }
+    .glass-icon-teal {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(153, 246, 228, 0.46) 100%);
+      color: #0F766E;
+    }
+    .glass-icon-teal::before {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.52), rgba(56, 189, 248, 0.35));
+    }
+    .glass-icon-emerald {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(167, 243, 208, 0.48) 100%);
+      color: #14532D;
+    }
+    .glass-icon-emerald::before {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.50), rgba(56, 189, 248, 0.30));
+    }
+    .glass-icon-amber {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(253, 230, 138, 0.50) 100%);
+      color: #92400E;
+    }
+    .glass-icon-amber::before {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.48), rgba(249, 115, 22, 0.34));
+    }
+    html.dark .glass-icon {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.30) 0%, rgba(15, 28, 52, 0.62) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #E0F2FE;
+      box-shadow:
+        0 8px 20px rgba(2, 6, 23, 0.52),
+        inset 0 1px 1px rgba(255, 255, 255, 0.32);
+    }
+    html.dark .glass-icon-teal {
+      background: linear-gradient(145deg, rgba(45, 212, 191, 0.28) 0%, rgba(15, 28, 52, 0.62) 100%);
+      color: #CCFBF1;
+    }
+    html.dark .glass-icon-emerald {
+      background: linear-gradient(145deg, rgba(52, 211, 153, 0.28) 0%, rgba(15, 28, 52, 0.62) 100%);
+      color: #D1FAE5;
+    }
+    html.dark .glass-icon-amber {
+      background: linear-gradient(145deg, rgba(251, 191, 36, 0.28) 0%, rgba(15, 28, 52, 0.62) 100%);
+      color: #FEF3C7;
+    }
+    button:hover > .glass-icon,
+    a:hover > .glass-icon {
+      transform: translateY(-1px) scale(1.04);
+    }
   </style>
 </head>
 <body class="min-h-screen">
@@ -273,7 +360,7 @@
   <header id="extPortalTopBar" class="hidden no-print sticky top-0 z-40 border-b border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
     <div class="max-w-[1360px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield_person</span></div>
+        <div class="glass-icon glass-icon-teal" aria-hidden="true"><span class="material-symbols-outlined text-[18px]">shield_person</span></div>
         <div>
           <div class="font-display text-lg font-bold leading-none">PROCUREFLOW · PORTAL EKSTERNAL</div>
           <div class="text-[11px] text-[var(--on-surface-variant)]">Ruang Kerja Terisolasi (Vendor &amp; Klien Proyek)</div>
@@ -298,7 +385,7 @@
       <div class="p-3.5 border-b border-[var(--outline-variant)] space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <button type="button" class="flex items-center gap-2 cursor-pointer text-left" onclick="goToLanding()">
-            <div class="w-8 h-8 rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">workspaces</span></div>
+            <div class="glass-icon glass-icon-lg" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">workspaces</span></div>
             <div>
               <div class="font-display text-lg font-bold leading-none">PROCUREFLOW</div>
               <div id="sidebarPresetLabel" class="text-[11px] text-[var(--on-surface-variant)] mt-0.5">Workspace · Kontraktor</div>
@@ -343,7 +430,7 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button onclick="toggleTheme()" aria-label="Ganti mode terang atau gelap" class="px-2.5 py-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] text-xs cursor-pointer flex items-center gap-1" title="Ganti Light/Dark">
-              <span id="themeIcon" class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+              <span class="glass-icon glass-icon-amber" style="width:22px;height:22px;border-radius:7px;"><span id="themeIcon" class="material-symbols-outlined text-[14px]" aria-hidden="true">dark_mode</span></span>
               <span id="themeLabel" class="hidden sm:inline font-medium">Dark</span>
             </button>
             <div id="roleBar" class="flex items-center gap-1 bg-[var(--surface-container-low)] border border-[var(--outline-variant)] rounded-[8px] px-1.5 py-0.5"></div>
@@ -1940,7 +2027,7 @@
           <header class="border-b border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] sticky top-0 z-30">
             <div class="max-w-[1320px] mx-auto px-5 h-16 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-[10px] bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">workspaces</span></div>
+                <div class="glass-icon glass-icon-lg" aria-hidden="true"><span class="material-symbols-outlined text-[21px]">workspaces</span></div>
                 <div><div class="font-display text-2xl font-bold leading-none">PRISM GLASS WORKSPACE</div><div class="text-[11px] text-[var(--on-surface-variant)]">Desain 03 · Project-Centric PO + Progress Bar 5 Tahap</div></div>
               </div>
               <div class="flex items-center gap-2">
@@ -2053,7 +2140,7 @@
       const totInbox = pendApr + pendInv;
       inboxHost.innerHTML = `
         <button onclick="openUtility('inbox')" class="w-full px-3 py-2 rounded-[10px] flex items-center justify-between text-xs font-semibold cursor-pointer transition-colors ${state.mode==='inbox'?'bg-[var(--primary)] text-[var(--on-primary)]':'bg-[var(--surface-container-low)] hover:bg-[var(--surface-container-high)] text-[var(--on-surface)]'}">
-          <span class="flex items-center gap-2"><span class="material-symbols-outlined text-[17px]">inbox</span><span>Inbox Tugas Lintas Proyek</span></span>
+          <span class="flex items-center gap-2.5"><span class="glass-icon glass-icon-amber"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">inbox</span></span><span>Inbox Tugas Lintas Proyek</span></span>
           ${totInbox ? `<span class="px-1.5 py-0.5 rounded-full st-warn font-mono text-[10px] font-bold">${totInbox}</span>` : ''}
         </button>
       `;
@@ -2107,7 +2194,7 @@
       ];
       utilHost.innerHTML = utils.map(it => `
         <button ${state.mode===it.id ? 'aria-current="page"' : ''} onclick="openUtility('${it.id}')" class="w-full px-2.5 py-1.5 rounded-[8px] flex items-center gap-2 text-xs font-medium cursor-pointer transition-colors ${state.mode===it.id?'badge-mat font-semibold':'text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-lowest)] hover:text-[var(--on-surface)]'}">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${it.icon}</span>
+          <span class="glass-icon glass-icon-teal" style="width:26px;height:26px;border-radius:8px;"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">${it.icon}</span></span>
           <span class="truncate">${it.label}</span>
         </button>
       `).join('');
