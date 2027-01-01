@@ -49,6 +49,21 @@ Ganti desain langsung dari bilah atas aplikasi (tersimpan di PostgreSQL per peng
 * **6 Ekspor (`ExportService`)**: XML Coretax (`PMK-131-2024`), CSV e-Faktur FM, CSV e-Bupot PPh, CSV Buku Kas, CSV Accurate, CSV Mekari Jurnal.
 * **Monitoring & Produktivitas**: Upload foto bukti nyata (GRN/BAST/QC/Kasbon), scan struk otomatis (OCR), cetak PDF resmi + QR verifikasi (`/verify/{code}`), aksi 1-klik (Duplikat PO, Konversi PR ke PO), revisi/addendum PO (`v1 -> v2`), onboarding wizard 3 langkah (kop surat & logo PT), pengingat WA/Email, serta PWA + offline draft.
 
+## Deploy Preview Online (1-Klik Tanpa PostgreSQL · Pakai SQLite)
+Repository ini sudah dilengkapi **`Dockerfile`**, **`docker-entrypoint.sh`**, dan **`render.yaml`** yang otomatis membuat database SQLite, menjalankan migrasi, serta mengisi data demo 7 akun RBAC saat server menyala:
+
+* **Render (Gratis / Blueprint 1-Klik):**
+  1. Buka https://render.com lalu login dengan GitHub.
+  2. Klik **New + → Blueprint** (atau **Web Service → Docker**).
+  3. Pilih repo **`yppiatturmudzi72/simulasi-po-klien`**.
+  4. Render otomatis membaca `render.yaml`, membangun Docker, dan menerbitkan URL publik `https://procureflow-po-preview.onrender.com`.
+* **Railway (Alternatif Super Cepat):**
+  1. Buka https://railway.app → **New Project → Deploy from GitHub Repo**.
+  2. Pilih **`yppiatturmudzi72/simulasi-po-klien`** (Dockerfile langsung terdeteksi dengan SQLite default).
+  3. Klik **Generate Domain** di tab *Settings* untuk mendapatkan link publik HTTPS.
+
+> Saat siap pindah ke **PostgreSQL 16** di produksi nanti, cukup ubah environment variable `DB_CONNECTION=pgsql` beserta `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` (ekstensi `pdo_pgsql` sudah terpasang di dalam `Dockerfile`).
+
 ## Cara Menjalankan Aplikasi Produksi (PostgreSQL 16)
 
 ```bash
