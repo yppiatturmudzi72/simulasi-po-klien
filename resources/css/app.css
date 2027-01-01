@@ -1,0 +1,421 @@
+@import "tailwindcss";
+
+/* ── DESIGN 01: LedgerFlow Editorial (Sharp Monochrome 0px, Top Bar) ── */
+:root,
+[data-theme="editorial"] {
+  --surface: #FAFAFA;
+  --surface-low: #F4F4F5;
+  --surface-card: #FFFFFF;
+  --surface-high: #E4E4E7;
+  --on-surface: #0A0A0A;
+  --on-surface-var: #52525B;
+  --outline: #18181B;
+  --outline-var: #D4D4D8;
+  --primary: #000000;
+  --on-primary: #FFFFFF;
+  --secondary: #09090B;
+  --secondary-container: #F4F4F5;
+  --tertiary: #27272A;
+  --tertiary-container: #E4E4E7;
+  --success: #14532D;
+  --success-bg: #DCFCE7;
+  --warning: #78350F;
+  --warning-bg: #FEF3C7;
+  --error: #991B1B;
+  --error-bg: #FEE2E2;
+  --radius-card: 0px;
+  --radius-ctl: 0px;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+/* ── DESIGN 02: Apex Ledger (Light & Dark ERP, Sidebar 240px) ── */
+[data-theme="apex"] {
+  --surface: #F8FAFC;
+  --surface-low: #F1F5F9;
+  --surface-card: #FFFFFF;
+  --surface-high: #E2E8F0;
+  --on-surface: #0F172A;
+  --on-surface-var: #475569;
+  --outline: #64748B;
+  --outline-var: #E2E8F0;
+  --primary: #0369A1;
+  --on-primary: #FFFFFF;
+  --secondary: #0369A1;
+  --secondary-container: #E0F2FE;
+  --tertiary: #B45309;
+  --tertiary-container: #FEF3C7;
+  --success: #047857;
+  --success-bg: #D1FAE5;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --error: #B91C1C;
+  --error-bg: #FEE2E2;
+  --radius-card: 12px;
+  --radius-ctl: 8px;
+  --font-display: "Red Hat Text", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+}
+
+[data-theme="apex"][data-mode="dark"] {
+  --surface: #0B0F17;
+  --surface-low: #111827;
+  --surface-card: #151C28;
+  --surface-high: #1E293B;
+  --on-surface: #F8FAFC;
+  --on-surface-var: #94A3B8;
+  --outline: #64748B;
+  --outline-var: #263244;
+  --primary: #38BDF8;
+  --on-primary: #0B0F17;
+  --secondary: #38BDF8;
+  --secondary-container: #0C2D48;
+  --tertiary: #FBBF24;
+  --tertiary-container: #451A03;
+  --success: #34D399;
+  --success-bg: #064E3B;
+  --warning: #FBBF24;
+  --warning-bg: #451A03;
+  --error: #F87171;
+  --error-bg: #450A0A;
+}
+
+/* ── DESIGN 03: ProcureFlow Emerald Workspace (Light & Dark) ── */
+[data-theme="emerald"] {
+  --surface: #F6FBF5;
+  --surface-low: #F0F5F0;
+  --surface-card: #FFFFFF;
+  --surface-high: #E5E9E4;
+  --on-surface: #181D1A;
+  --on-surface-var: #3E4943;
+  --outline: #6E7A73;
+  --outline-var: #BDC9C1;
+  --primary: #005D42;
+  --on-primary: #FFFFFF;
+  --secondary: #133155;
+  --secondary-container: #D5E3FF;
+  --tertiary: #532200;
+  --tertiary-container: #FFDBCA;
+  --success: #14532D;
+  --success-bg: #DCFCE7;
+  --warning: #78350F;
+  --warning-bg: #FEF3C7;
+  --error: #93000A;
+  --error-bg: #FFDAD6;
+  --radius-card: 16px;
+  --radius-ctl: 8px;
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+}
+
+[data-theme="emerald"][data-mode="dark"] {
+  --surface: #101412;
+  --surface-low: #181D1A;
+  --surface-card: #1C211E;
+  --surface-high: #262B28;
+  --on-surface: #DFE4DF;
+  --on-surface-var: #BDC9C1;
+  --outline: #88938C;
+  --outline-var: #3E4943;
+  --primary: #7BD8B1;
+  --on-primary: #003827;
+  --secondary: #D5E3FF;
+  --secondary-container: #2F4A70;
+  --tertiary: #FFDBCA;
+  --tertiary-container: #763300;
+  --success: #9FFDD3;
+  --success-bg: #047857;
+  --warning: #FEF3C7;
+  --warning-bg: #78350F;
+  --error: #FFDAD6;
+  --error-bg: #93000A;
+}
+
+/* ── DESIGN 04: Prism Glass (Floating Emerald Glassmorphism · Same 5-Stage Content as Desain 03) ── */
+[data-theme="glass"] {
+  --surface: #E4F2EB;
+  --surface-low: rgba(240, 253, 244, 0.42);
+  --surface-card: rgba(255, 255, 255, 0.54);
+  --surface-high: rgba(209, 250, 229, 0.64);
+  --on-surface: #0D241C;
+  --on-surface-var: #1F4034;
+  --outline: #3D6153;
+  --outline-var: rgba(255, 255, 255, 0.78);
+  --primary: #005D42;
+  --on-primary: #FFFFFF;
+  --secondary: #15803D;
+  --secondary-container: rgba(209, 250, 229, 0.80);
+  --tertiary: #7C2D12;
+  --tertiary-container: rgba(255, 237, 213, 0.82);
+  --success: #14532D;
+  --success-bg: rgba(220, 252, 231, 0.82);
+  --warning: #78350F;
+  --warning-bg: rgba(254, 243, 199, 0.84);
+  --error: #991B1B;
+  --error-bg: rgba(254, 226, 226, 0.84);
+  --radius-card: 22px;
+  --radius-ctl: 12px;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+[data-theme="glass"][data-mode="dark"] {
+  --surface: #061510;
+  --surface-low: rgba(16, 48, 36, 0.42);
+  --surface-card: rgba(10, 32, 24, 0.54);
+  --surface-high: rgba(20, 62, 46, 0.64);
+  --on-surface: #ECFDF5;
+  --on-surface-var: #B7E4D1;
+  --outline: #6EE7B7;
+  --outline-var: rgba(167, 243, 208, 0.22);
+  --primary: #34D399;
+  --on-primary: #052E16;
+  --secondary: #6EE7B7;
+  --secondary-container: rgba(6, 78, 59, 0.58);
+  --tertiary: #FDBA74;
+  --tertiary-container: rgba(124, 45, 18, 0.52);
+  --success: #6EE7B7;
+  --success-bg: rgba(6, 78, 59, 0.64);
+  --warning: #FCD34D;
+  --warning-bg: rgba(120, 53, 15, 0.62);
+  --error: #FCA5A5;
+  --error-bg: rgba(127, 29, 29, 0.62);
+}
+
+[data-theme="glass"] body {
+  background:
+    radial-gradient(720px 480px at 6% 4%, rgba(16, 185, 129, 0.42), transparent 62%),
+    radial-gradient(640px 480px at 94% 12%, rgba(52, 211, 153, 0.38), transparent 60%),
+    radial-gradient(760px 520px at 52% 96%, rgba(4, 120, 87, 0.30), transparent 62%),
+    radial-gradient(500px 380px at 26% 56%, rgba(110, 231, 183, 0.34), transparent 65%),
+    linear-gradient(135deg, #D5EFE2 0%, #EAF7F0 46%, #CBEAD9 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="glass"][data-mode="dark"] body {
+  background:
+    radial-gradient(720px 480px at 8% 6%, rgba(16, 185, 129, 0.32), transparent 60%),
+    radial-gradient(640px 480px at 92% 14%, rgba(5, 150, 105, 0.30), transparent 58%),
+    radial-gradient(760px 520px at 50% 96%, rgba(4, 120, 87, 0.28), transparent 62%),
+    linear-gradient(140deg, #04100C 0%, #08231A 52%, #061D15 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="glass"] aside {
+  margin: 14px 0 14px 14px;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.64) 0%, rgba(236, 253, 245, 0.40) 100%);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  box-shadow: 0 20px 50px rgba(0, 93, 66, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
+}
+
+[data-theme="glass"][data-mode="dark"] aside {
+  border: 1px solid rgba(167, 243, 208, 0.22);
+  background: linear-gradient(165deg, rgba(16, 52, 38, 0.68) 0%, rgba(6, 24, 18, 0.52) 100%);
+  box-shadow: 0 24px 60px rgba(2, 12, 8, 0.64), inset 0 1.5px 1px rgba(167, 243, 208, 0.20);
+}
+
+[data-theme="glass"] header {
+  margin: 14px 16px 0 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  background: rgba(255, 255, 255, 0.54);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  box-shadow: 0 10px 30px rgba(0, 93, 66, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+[data-theme="glass"][data-mode="dark"] header {
+  border: 1px solid rgba(167, 243, 208, 0.20);
+  background: rgba(10, 34, 25, 0.58);
+  box-shadow: 0 12px 34px rgba(2, 12, 8, 0.50), inset 0 1px 0 rgba(167, 243, 208, 0.16);
+}
+
+[data-theme="glass"] .theme-card {
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  box-shadow: 0 14px 36px rgba(0, 93, 66, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.88);
+}
+
+[data-theme="glass"][data-mode="dark"] .theme-card {
+  border: 1px solid rgba(167, 243, 208, 0.20);
+  box-shadow: 0 16px 40px rgba(2, 12, 8, 0.52), inset 0 1px 1px rgba(167, 243, 208, 0.16);
+}
+
+[data-theme="glass"] .theme-btn-primary {
+  background: linear-gradient(135deg, #005D42 0%, #047857 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(0, 93, 66, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+[data-theme="glass"][data-mode="dark"] .theme-btn-primary {
+  background: linear-gradient(135deg, #34D399 0%, #10B981 100%);
+  color: #052E16;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+[data-theme="glass"] .theme-btn-outline {
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(0, 93, 66, 0.34);
+  color: #005D42;
+}
+[data-theme="glass"] .theme-btn-outline:hover:not(:disabled) {
+  background: rgba(209, 250, 229, 0.62);
+}
+[data-theme="glass"][data-mode="dark"] .theme-btn-outline {
+  background: rgba(10, 32, 24, 0.56);
+  border-color: rgba(110, 231, 183, 0.35);
+  color: #ECFDF5;
+}
+
+/* Layered 3D Frosted Glassmorphism Icon Chips (Desain 04 only) */
+[data-theme="glass"] .brand-icon-wrap {
+  position: relative;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(186, 230, 253, 0.45) 100%) !important;
+  color: #0B4A7D !important;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 12px !important;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 8px 18px rgba(14, 116, 144, 0.2), inset 0 1.5px 1px rgba(255, 255, 255, 0.95);
+}
+[data-theme="glass"] .brand-icon-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.5), rgba(20, 184, 166, 0.4));
+  transform: rotate(-7deg) translate(-1px, 2px);
+  z-index: -1;
+  opacity: 0.7;
+}
+[data-theme="glass"][data-mode="dark"] .brand-icon-wrap {
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.34) 0%, rgba(15, 28, 52, 0.68) 100%) !important;
+  color: #E0F2FE !important;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+[data-theme="glass"] .nav-icon-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.75), rgba(204, 251, 241, 0.42));
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  color: #0F766E;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 140ms ease-out;
+}
+[data-theme="glass"][data-mode="dark"] .nav-icon-chip {
+  background: linear-gradient(145deg, rgba(45, 212, 191, 0.26), rgba(15, 28, 52, 0.62));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #CCFBF1;
+}
+[data-theme="glass"] a[aria-current="page"] .nav-icon-chip {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.14));
+  border-color: rgba(255, 255, 255, 0.45);
+  color: inherit;
+}
+
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+}
+
+.font-display { font-family: var(--font-display); }
+.font-mono-code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+.theme-card {
+  background: var(--surface-card);
+  border: 1px solid var(--outline-var);
+  border-radius: var(--radius-card);
+}
+
+[data-theme="editorial"] .theme-card {
+  border-top: 2px solid var(--outline);
+}
+
+.theme-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius-ctl);
+  font-weight: 600;
+  transition: opacity 120ms ease-out, transform 120ms ease-out;
+}
+.theme-btn-primary:hover:not(:disabled) { opacity: 0.9; }
+
+.theme-btn-outline {
+  background: var(--surface-card);
+  color: var(--on-surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-ctl);
+  font-weight: 500;
+  transition: background-color 120ms ease-out, transform 120ms ease-out;
+}
+.theme-btn-outline:hover:not(:disabled) { background: var(--surface-low); }
+
+.theme-input {
+  background: var(--surface-card);
+  color: var(--on-surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-ctl);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+.theme-input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.kpi-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.05rem, 1.45vw, 1.55rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+.kpi-rp { font-size: 0.58em; font-weight: 600; opacity: 0.86; }
+
+a[href], button:not(:disabled), summary, select:not(:disabled), label[for],
+input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled),
+[role="button"], [role="tab"], [role="switch"] { cursor: pointer; }
+
+:disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+button:not(:disabled):active { transform: translateY(1px); }
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius-ctl);
+  font-size: 12px;
+  font-weight: 600;
+}
+.skip-link:focus { left: 12px; }
+
+@media (max-width: 768px) {
+  button, select, .tap-target { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

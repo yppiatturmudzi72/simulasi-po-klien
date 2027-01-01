@@ -1,0 +1,16 @@
+{
+  "name": "ProcureFlow PO v2.0",
+  "short_name": "ProcureFlow",
+  "description": "Platform Purchase Order, Kontrol Proyek, Akuntansi Double-Entry & Pajak DJP",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#F6FBF5",
+  "theme_color": "#005D42",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
