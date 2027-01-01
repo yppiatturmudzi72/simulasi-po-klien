@@ -11,72 +11,72 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --primary: #0B4A7D;
+      --primary: #005D42;
       --on-primary: #FFFFFF;
-      --primary-container: #0369A1;
-      --on-primary-container: #E0F2FE;
-      --secondary: #0F766E;
+      --primary-container: #047857;
+      --on-primary-container: #ECFDF5;
+      --secondary: #15803D;
       --on-secondary: #FFFFFF;
-      --secondary-container: rgba(204, 251, 241, 0.72);
-      --on-secondary-container: #134E4A;
+      --secondary-container: rgba(209, 250, 229, 0.80);
+      --on-secondary-container: #064E3B;
       --tertiary: #9A3412;
       --on-tertiary: #FFFFFF;
-      --tertiary-container: rgba(255, 237, 213, 0.76);
+      --tertiary-container: rgba(255, 237, 213, 0.82);
       --on-tertiary-container: #7C2D12;
       --success: #15803D;
-      --success-container: rgba(220, 252, 231, 0.76);
+      --success-container: rgba(220, 252, 231, 0.82);
       --on-success-container: #14532D;
       --warning: #B45309;
-      --warning-container: rgba(254, 243, 199, 0.80);
+      --warning-container: rgba(254, 243, 199, 0.84);
       --on-warning-container: #78350F;
       --error: #B91C1C;
-      --error-container: rgba(254, 226, 226, 0.80);
+      --error-container: rgba(254, 226, 226, 0.84);
       --on-error-container: #991B1B;
-      --surface: #DCEAF7;
-      --surface-container-lowest: rgba(255, 255, 255, 0.48);
-      --surface-container-low: rgba(255, 255, 255, 0.34);
-      --surface-container: rgba(255, 255, 255, 0.42);
-      --surface-container-high: rgba(226, 240, 252, 0.62);
-      --on-surface: #0F172A;
-      --on-surface-variant: #1E293B;
-      --outline: #475569;
-      --outline-variant: rgba(255, 255, 255, 0.68);
-      --inverse-surface: #0F172A;
-      --inverse-on-surface: #F1F5F9;
+      --surface: #E4F2EB;
+      --surface-container-lowest: rgba(255, 255, 255, 0.54);
+      --surface-container-low: rgba(240, 253, 244, 0.42);
+      --surface-container: rgba(236, 253, 245, 0.48);
+      --surface-container-high: rgba(209, 250, 229, 0.62);
+      --on-surface: #0D241C;
+      --on-surface-variant: #1F4034;
+      --outline: #3D6153;
+      --outline-variant: rgba(255, 255, 255, 0.76);
+      --inverse-surface: #0D241C;
+      --inverse-on-surface: #ECFDF5;
     }
     html.dark {
-      --primary: #38BDF8;
-      --on-primary: #07101E;
-      --primary-container: #0369A1;
-      --on-primary-container: #E0F2FE;
-      --secondary: #5EEAD4;
-      --on-secondary: #07101E;
-      --secondary-container: rgba(17, 94, 89, 0.48);
-      --on-secondary-container: #CCFBF1;
+      --primary: #34D399;
+      --on-primary: #052E16;
+      --primary-container: #047857;
+      --on-primary-container: #ECFDF5;
+      --secondary: #6EE7B7;
+      --on-secondary: #052E16;
+      --secondary-container: rgba(6, 78, 59, 0.58);
+      --on-secondary-container: #D1FAE5;
       --tertiary: #FDBA74;
       --on-tertiary: #431407;
-      --tertiary-container: rgba(124, 45, 18, 0.48);
+      --tertiary-container: rgba(124, 45, 18, 0.52);
       --on-tertiary-container: #FFEDD5;
       --success: #6EE7B7;
-      --success-container: rgba(6, 78, 59, 0.56);
+      --success-container: rgba(6, 78, 59, 0.64);
       --on-success-container: #D1FAE5;
       --warning: #FCD34D;
-      --warning-container: rgba(120, 53, 15, 0.58);
+      --warning-container: rgba(120, 53, 15, 0.62);
       --on-warning-container: #FEF3C7;
       --error: #FCA5A5;
-      --error-container: rgba(127, 29, 29, 0.58);
+      --error-container: rgba(127, 29, 29, 0.62);
       --on-error-container: #FEE2E2;
-      --surface: #07101F;
-      --surface-container-lowest: rgba(15, 28, 52, 0.48);
-      --surface-container-low: rgba(30, 48, 78, 0.36);
-      --surface-container: rgba(15, 28, 52, 0.42);
-      --surface-container-high: rgba(30, 52, 84, 0.62);
-      --on-surface: #F8FAFC;
-      --on-surface-variant: #CBD5E1;
-      --outline: #94A3B8;
-      --outline-variant: rgba(255, 255, 255, 0.18);
-      --inverse-surface: #F1F5F9;
-      --inverse-on-surface: #0B1220;
+      --surface: #061510;
+      --surface-container-lowest: rgba(10, 32, 24, 0.54);
+      --surface-container-low: rgba(16, 48, 36, 0.42);
+      --surface-container: rgba(12, 38, 28, 0.48);
+      --surface-container-high: rgba(20, 62, 46, 0.64);
+      --on-surface: #ECFDF5;
+      --on-surface-variant: #B7E4D1;
+      --outline: #6EE7B7;
+      --outline-variant: rgba(167, 243, 208, 0.22);
+      --inverse-surface: #ECFDF5;
+      --inverse-on-surface: #061510;
     }
 
     * { box-sizing: border-box; }
@@ -138,19 +138,19 @@
 
     body {
       background:
-        radial-gradient(680px 460px at 6% 4%, rgba(14, 165, 233, 0.50), transparent 62%),
-        radial-gradient(620px 480px at 94% 12%, rgba(20, 184, 166, 0.46), transparent 60%),
-        radial-gradient(760px 520px at 52% 96%, rgba(99, 102, 241, 0.36), transparent 62%),
-        radial-gradient(480px 360px at 28% 58%, rgba(56, 189, 248, 0.32), transparent 65%),
-        linear-gradient(135deg, #D2E6F8 0%, #E5EFF9 45%, #CBEBE7 100%) !important;
+        radial-gradient(720px 480px at 6% 4%, rgba(16, 185, 129, 0.42), transparent 62%),
+        radial-gradient(640px 480px at 94% 12%, rgba(52, 211, 153, 0.38), transparent 60%),
+        radial-gradient(760px 520px at 52% 96%, rgba(4, 120, 87, 0.30), transparent 62%),
+        radial-gradient(500px 380px at 26% 56%, rgba(110, 231, 183, 0.34), transparent 65%),
+        linear-gradient(135deg, #D5EFE2 0%, #EAF7F0 46%, #CBEAD9 100%) !important;
       background-attachment: fixed !important;
     }
     html.dark body {
       background:
-        radial-gradient(680px 460px at 8% 6%, rgba(14, 165, 233, 0.40), transparent 60%),
-        radial-gradient(620px 480px at 92% 14%, rgba(20, 184, 166, 0.34), transparent 58%),
-        radial-gradient(760px 520px at 50% 96%, rgba(59, 130, 246, 0.30), transparent 62%),
-        linear-gradient(140deg, #060E1E 0%, #0B1B36 52%, #08232B 100%) !important;
+        radial-gradient(720px 480px at 8% 6%, rgba(16, 185, 129, 0.32), transparent 60%),
+        radial-gradient(640px 480px at 92% 14%, rgba(5, 150, 105, 0.30), transparent 58%),
+        radial-gradient(760px 520px at 50% 96%, rgba(4, 120, 87, 0.28), transparent 62%),
+        linear-gradient(140deg, #04100C 0%, #08231A 52%, #061D15 100%) !important;
       background-attachment: fixed !important;
     }
     #erpSidebar {
@@ -158,17 +158,17 @@
       height: calc(100vh - 28px) !important;
       top: 14px !important;
       border-radius: 26px !important;
-      border: 1px solid rgba(255, 255, 255, 0.78) !important;
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.36) 100%) !important;
-      backdrop-filter: blur(28px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.35) !important;
+      border: 1px solid rgba(255, 255, 255, 0.80) !important;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.64) 0%, rgba(236, 253, 245, 0.40) 100%) !important;
+      backdrop-filter: blur(28px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(185%) !important;
+      box-shadow: 0 20px 50px rgba(0, 93, 66, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.40) !important;
       overflow: hidden !important;
     }
     html.dark #erpSidebar {
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      background: linear-gradient(165deg, rgba(22, 40, 72, 0.66) 0%, rgba(10, 20, 40, 0.48) 100%) !important;
-      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.62), inset 0 1.5px 1px rgba(255, 255, 255, 0.20) !important;
+      border: 1px solid rgba(167, 243, 208, 0.22) !important;
+      background: linear-gradient(165deg, rgba(16, 52, 38, 0.68) 0%, rgba(6, 24, 18, 0.52) 100%) !important;
+      box-shadow: 0 24px 60px rgba(2, 12, 8, 0.64), inset 0 1.5px 1px rgba(167, 243, 208, 0.20) !important;
     }
     @media (max-width: 1023px) {
       #erpSidebar { margin: 10px !important; height: calc(100vh - 20px) !important; top: 0 !important; border-radius: 24px !important; }
@@ -177,39 +177,80 @@
       margin: 14px 16px 0 16px !important;
       top: 14px !important;
       border-radius: 20px !important;
-      border: 1px solid rgba(255, 255, 255, 0.78) !important;
-      background: rgba(255, 255, 255, 0.50) !important;
-      backdrop-filter: blur(26px) saturate(185%) !important;
-      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+      border: 1px solid rgba(255, 255, 255, 0.80) !important;
+      background: rgba(255, 255, 255, 0.54) !important;
+      backdrop-filter: blur(26px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+      box-shadow: 0 10px 30px rgba(0, 93, 66, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
     }
     html.dark #erpTopBar {
-      border: 1px solid rgba(255, 255, 255, 0.20) !important;
-      background: rgba(15, 28, 52, 0.56) !important;
-      box-shadow: 0 12px 34px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+      border: 1px solid rgba(167, 243, 208, 0.20) !important;
+      background: rgba(10, 34, 25, 0.58) !important;
+      box-shadow: 0 12px 34px rgba(2, 12, 8, 0.50), inset 0 1px 0 rgba(167, 243, 208, 0.16) !important;
     }
     #modalCard, [class*="bg-[var(--surface-container-lowest)]"], [class*="bg-[var(--surface-container-low)]"] {
       backdrop-filter: blur(22px) saturate(175%) !important;
       -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
     }
     [class*="rounded-[16px]"], [class*="rounded-[14px]"], [class*="rounded-[20px]"] {
-      border: 1px solid rgba(255, 255, 255, 0.74) !important;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.85) !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      box-shadow: 0 14px 36px rgba(0, 93, 66, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.88) !important;
       border-radius: 20px !important;
     }
     html.dark [class*="rounded-[16px]"], html.dark [class*="rounded-[14px]"], html.dark [class*="rounded-[20px]"] {
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.50), inset 0 1px 1px rgba(255, 255, 255, 0.16) !important;
+      border: 1px solid rgba(167, 243, 208, 0.20) !important;
+      box-shadow: 0 16px 40px rgba(2, 12, 8, 0.52), inset 0 1px 1px rgba(167, 243, 208, 0.16) !important;
+    }
+    /* Harmonized Emerald Glass Buttons */
+    button[class*="bg-[var(--primary)]"],
+    a[class*="bg-[var(--primary)]"] {
+      background: linear-gradient(135deg, #005D42 0%, #047857 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 6px 18px rgba(0, 93, 66, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      border-radius: 10px !important;
+    }
+    button[class*="bg-[var(--primary)]"]:hover,
+    a[class*="bg-[var(--primary)]"]:hover {
+      background: linear-gradient(135deg, #047857 0%, #059669 100%) !important;
+    }
+    html.dark button[class*="bg-[var(--primary)]"],
+    html.dark a[class*="bg-[var(--primary)]"] {
+      background: linear-gradient(135deg, #34D399 0%, #10B981 100%) !important;
+      color: #052E16 !important;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+    button[class*="bg-[var(--secondary)]"],
+    a[class*="bg-[var(--secondary)]"] {
+      background: linear-gradient(135deg, #15803D 0%, #047857 100%) !important;
+      color: #FFFFFF !important;
+    }
+    html.dark button[class*="bg-[var(--secondary)]"],
+    html.dark a[class*="bg-[var(--secondary)]"] {
+      background: linear-gradient(135deg, #6EE7B7 0%, #34D399 100%) !important;
+      color: #052E16 !important;
+    }
+    button[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]),
+    a[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]) {
+      border-color: rgba(0, 93, 66, 0.28) !important;
+    }
+    button[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]):hover,
+    a[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]):hover {
+      background: rgba(209, 250, 229, 0.56) !important;
+      border-color: rgba(0, 93, 66, 0.48) !important;
+    }
+    html.dark button[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]),
+    html.dark a[class*="border-[var(--outline-variant)]"]:not([class*="bg-[var(--primary)]"]) {
+      border-color: rgba(110, 231, 183, 0.30) !important;
     }
     .input-ui {
-      background: rgba(255, 255, 255, 0.58) !important;
-      border: 1px solid rgba(71, 85, 105, 0.42) !important;
+      background: rgba(255, 255, 255, 0.62) !important;
+      border: 1px solid rgba(0, 93, 66, 0.36) !important;
       border-radius: 12px !important;
       backdrop-filter: blur(10px);
     }
     html.dark .input-ui {
-      background: rgba(15, 23, 42, 0.56) !important;
-      border: 1px solid rgba(148, 163, 184, 0.45) !important;
+      background: rgba(10, 32, 24, 0.58) !important;
+      border: 1px solid rgba(110, 231, 183, 0.40) !important;
     }
     .po-glass-svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
     .po-glass-brand { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -3772,7 +3813,7 @@
       },
       {
         id: 'pr-requisition', name: 'Purchase Request (PR)', entity: 'PurchaseRequest',
-        cat: 'procurement', catLabel: 'Procurement', palette: ['#38BDF8', '#0284C7', '#075985'],
+        cat: 'procurement', catLabel: 'Procurement', palette: ['#34D399', '#059669', '#065F46'],
         back: '<rect x="20" y="8" width="32" height="40" rx="9" transform="rotate(6 36 28)" fill="{bg}"/>',
         glass: '<rect x="12" y="14" width="38" height="42" rx="10" fill="{glass}" stroke="{edge}" stroke-width="1.4"/>',
         clip: '<rect x="12" y="14" width="38" height="42" rx="10"/>',
@@ -3805,7 +3846,7 @@
       },
       {
         id: 'item-service', name: 'Jasa / Service (MEP)', entity: 'ItemType: SERVICE',
-        cat: 'operations', catLabel: 'Operasional', palette: ['#38BDF8', '#0369A1', '#0C4A6E'],
+        cat: 'operations', catLabel: 'Operasional', palette: ['#2DD4BF', '#0D9488', '#115E59'],
         back: '<circle cx="40" cy="24" r="16" fill="{bg}"/><rect x="14" y="34" width="22" height="18" rx="6" fill="{bg}" opacity="0.65"/>',
         glass: '<rect x="10" y="14" width="42" height="40" rx="12" fill="{glass}" stroke="{edge}" stroke-width="1.4"/>',
         clip: '<rect x="10" y="14" width="42" height="40" rx="12"/>',
@@ -3845,7 +3886,7 @@
       },
       {
         id: 'profit-loss', name: 'Laba Rugi (P&L)', entity: 'ProfitAndLossReport',
-        cat: 'finance', catLabel: 'Keuangan', palette: ['#2DD4BF', '#0284C7', '#075985'],
+        cat: 'finance', catLabel: 'Keuangan', palette: ['#34D399', '#047857', '#064E3B'],
         back: '<rect x="18" y="8" width="36" height="36" rx="11" transform="rotate(6 36 26)" fill="{bg}"/>',
         glass: '<rect x="10" y="15" width="42" height="39" rx="10" fill="{glass}" stroke="{edge}" stroke-width="1.4"/>',
         clip: '<rect x="10" y="15" width="42" height="39" rx="10"/>',
@@ -3853,7 +3894,7 @@
       },
       {
         id: 'ledger-balance', name: 'Jurnal Umum & Neraca', entity: 'GeneralLedger / Balance',
-        cat: 'finance', catLabel: 'Keuangan', palette: ['#60A5FA', '#2563EB', '#1E3A8A'],
+        cat: 'finance', catLabel: 'Keuangan', palette: ['#10B981', '#059669', '#064E3B'],
         back: '<circle cx="38" cy="22" r="16" fill="{bg}"/><rect x="14" y="30" width="34" height="20" rx="8" fill="{bg}" opacity="0.6"/>',
         glass: '<rect x="10" y="14" width="42" height="40" rx="10" fill="{glass}" stroke="{edge}" stroke-width="1.4"/>',
         clip: '<rect x="10" y="14" width="42" height="40" rx="10"/>',
@@ -3887,7 +3928,7 @@
       },
       {
         id: 'policy-engine', name: 'Policy Engine & Plafon', entity: 'PolicyRules / Threshold',
-        cat: 'governance', catLabel: 'Aturan', palette: ['#38BDF8', '#0369A1', '#1E3A8A'],
+        cat: 'governance', catLabel: 'Aturan', palette: ['#34D399', '#059669', '#064E3B'],
         back: '<rect x="18" y="8" width="36" height="36" rx="10" transform="rotate(-7 36 26)" fill="{bg}"/>',
         glass: '<rect x="10" y="15" width="42" height="38" rx="10" fill="{glass}" stroke="{edge}" stroke-width="1.4"/>',
         clip: '<rect x="10" y="15" width="42" height="38" rx="10"/>',
